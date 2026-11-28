@@ -61,7 +61,7 @@ export function ProductOwnerCell({
   return (
     <div className="flex min-w-0 items-center gap-2" title={owner.email}>
       <ProductMemberAvatar member={owner} className="size-5" />
-      <span className="truncate text-sm font-medium">{owner.name}</span>
+      <span className="truncate text-body-s text-foreground">{owner.name}</span>
     </div>
   );
 }

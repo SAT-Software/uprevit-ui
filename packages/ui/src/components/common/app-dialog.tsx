@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { IconSvgElement } from "@hugeicons/react";
-import { CancelSquareIcon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 
 import { cn } from "@uprevit/ui/lib/utils";
 import { Icon } from "@uprevit/ui/components/common/Icon";
@@ -158,33 +158,31 @@ function AppDialogContent({
       )}
       {...props}
     >
-      <div className="shrink-0">
-        <DialogTitle className="flex h-10 w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3 pr-2 text-sm font-medium">
-          <span className="min-w-0 truncate">{title}</span>
+      <div className="shrink-0 border-b border-separator bg-card px-5 pt-5 pb-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <DialogTitle className="font-sans text-[17px] leading-6 font-medium tracking-[-0.02em] text-foreground">
+              {title}
+            </DialogTitle>
+            {subtitle || description ? (
+              <DialogDescription className="text-body-s leading-[18px] text-muted-foreground">
+                {subtitle ?? description}
+              </DialogDescription>
+            ) : null}
+          </div>
           <DialogClose asChild>
             <Button
               type="button"
               variant="ghost"
               size="icon-xs"
               aria-label="Close dialog"
-              className="group"
+              className="size-7 shrink-0 rounded-md text-icon transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-foreground"
             >
-              <Icon
-                icon={CancelSquareIcon}
-                className="text-muted-foreground/60 group-hover:text-foreground"
-              />
+              <Icon icon={Cancel01Icon} size={15} strokeWidth={2} />
             </Button>
           </DialogClose>
-        </DialogTitle>
-        {subtitle ? (
-          <div className="border-b border-border bg-muted/20 px-3 py-2 text-sm text-muted-foreground">
-            {subtitle}
-          </div>
-        ) : null}
-        {headerExtra}
-        {description ? (
-          <DialogDescription className="sr-only">{description}</DialogDescription>
-        ) : null}
+        </div>
+        {headerExtra ? <div className="mt-3">{headerExtra}</div> : null}
       </div>
 
       {bodyContent ? (
@@ -194,7 +192,7 @@ function AppDialogContent({
           type="always"
         >
           {wrapBodyInFieldGroup ? (
-            <FieldGroup className="p-4">{bodyContent}</FieldGroup>
+            <FieldGroup className="p-5">{bodyContent}</FieldGroup>
           ) : (
             bodyContent
           )}
@@ -202,7 +200,7 @@ function AppDialogContent({
       ) : null}
 
       {showDefaultFooter ? (
-        <DialogFooter className="flex h-10 shrink-0 flex-row items-center justify-end border-t border-border bg-muted/60 px-2">
+        <DialogFooter className="flex shrink-0 flex-row items-center justify-end gap-2 border-t border-separator bg-card px-5 py-3.5">
           {footer ?? (
             <AppDialogFooterActions
               primaryAction={primaryAction}
@@ -253,14 +251,17 @@ function AppDialogFooterActions({
         <DialogClose asChild>
           <Button
             type={secondaryAction.type ?? "button"}
-            variant={secondaryAction.variant ?? "secondary"}
+            variant={secondaryAction.variant ?? "outline"}
             size="sm"
             disabled={secondaryAction.disabled || secondaryAction.loading}
             onClick={secondaryAction.onClick}
-            className={secondaryAction.className}
+            className={cn(
+              "h-[34px] rounded-md px-3.5 text-body-s transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97]",
+              secondaryAction.className,
+            )}
           >
             {secondaryAction.icon ? (
-              <Icon icon={secondaryAction.icon} size={16} strokeWidth={2} />
+              <Icon icon={secondaryAction.icon} size={15} strokeWidth={2} />
             ) : null}
             {secondaryAction.loading && secondaryAction.loadingLabel
               ? secondaryAction.loadingLabel
@@ -276,13 +277,16 @@ function AppDialogFooterActions({
           form={primaryAction.form}
           disabled={primaryAction.disabled || primaryAction.loading}
           onClick={primaryAction.onClick}
-          className={primaryAction.className}
+          className={cn(
+            "h-[34px] rounded-md px-3.5 text-body-s transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.97]",
+            primaryAction.className,
+          )}
           aria-busy={primaryAction.loading}
         >
           {primaryAction.loading ? (
             <Spinner />
           ) : primaryAction.icon ? (
-            <Icon icon={primaryAction.icon} size={16} strokeWidth={2} />
+            <Icon icon={primaryAction.icon} size={15} strokeWidth={2} />
           ) : null}
           {primaryAction.loading && primaryAction.loadingLabel
             ? primaryAction.loadingLabel

@@ -1,159 +1,69 @@
 "use client";
 
-import { EmptyState } from "@/components/common/EmptyState";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
+import type { ProjectProps } from "@/features/workspace/common/ProjectCard";
+import ProjectCreateDialog from "@/features/workspace/projects/ProjectCreateDialog";
 import { useGetAllProjects } from "@/hooks/project/useGetAllProjects";
-import { ArrowUpRight01Icon, KanbanIcon } from "@hugeicons/core-free-icons";
-import { Icon } from "@uprevit/ui/components/common/Icon";
+import { KanbanIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@uprevit/ui/components/ui/button";
-import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
-import Link from "next/link";
-import ProjectCard from "../common/ProjectCard";
 import {
-  ErrorState,
-  CARDS_STATE_MIN_HEIGHT,
-} from "@/components/common/ErrorState";
+  DASHBOARD_LIST_LIMIT,
+  DashboardListCard,
+  type DashboardListItem,
+} from "./DashboardListCard";
+import { pluralize } from "@/utils/pluralize";
 
-interface ProjectUser {
-  _id: string;
-  name: string;
-  email: string;
-  profileAvatar?: string;
+type DashboardProject = ProjectProps & {
+  department?: { _id: string; department_name: string } | null;
+  productCount?: number;
+};
+
+function toListItem(project: DashboardProject): DashboardListItem {
+  const products = pluralize(project.productCount ?? 0, "product");
+  const departmentName = project.department?.department_name;
+
+  return {
+    id: project._id,
+    href: `/projects/${project._id}`,
+    title: project.project_name,
+    subtitle: departmentName ? `${departmentName} · ${products}` : products,
+    image: project.image,
+    users: project.users ?? [],
+  };
 }
 
-export interface ProjectProps {
-  _id: string;
-  image?: string;
-  project_name: string;
-  project_number?: string;
-  project_description: string;
-  date?: string;
-  project_manager?: string;
-  users?: ProjectUser[];
-  members?: { name: string; src: string }[];
-  membersCount?: number;
-  auditLogs?: { actionAt: string; action: string }[];
-}
-
-function ProjectsCardHeader() {
-  return (
-    <div className="w-full flex items-center justify-between border-b h-10 pl-3 pr-2 bg-muted/60">
-      <div className="flex items-center gap-2">
-        <h2 className="text-sm font-medium">Projects</h2>
-        <InfoTooltip content="Projects sit between departments and products. Each project belongs to one department and holds multiple products." />
-      </div>
-      <Button asChild size="sm" variant="secondary" className="shrink-0 group">
-        <Link href="/projects" aria-label="Show all projects">
-          Show all
-          <Icon
-            icon={ArrowUpRight01Icon}
-            size={16}
-            strokeWidth={2}
-            className="text-foreground/40 group-hover:text-foreground transition-colors duration-150 ease-out"
-          />
-        </Link>
-      </Button>
-    </div>
-  );
-}
-
-function DashboardProjectsCard() {
-  const {
-    data: projectsData,
-    isPending: isLoading,
-    isError: isQueryError,
-    refetch,
-  } = useGetAllProjects({ limit: 5, sort: "actionAt", order: "desc" });
-
-  const isError = isQueryError && !projectsData;
-  const projects = projectsData?.result?.projects ?? [];
-
-  if (isLoading) {
-    return (
-      <div className="w-full min-w-0 flex-1 border border-border rounded-2xl overflow-hidden">
-        <ProjectsCardHeader />
-        <div className="flex w-full min-w-0 flex-col items-start">
-          {[...Array(2)].map((_, index) => (
-            <ProjectLoadingCard key={index} />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className="w-full min-w-0 flex-1 border border-border rounded-2xl overflow-hidden">
-        <ProjectsCardHeader />
-        <ErrorState
-          variant="panel"
-          embedded
-          icon={KanbanIcon}
-          title="Failed to load projects"
-          onRetry={() => refetch()}
-          className={CARDS_STATE_MIN_HEIGHT}
-        />
-      </div>
-    );
-  }
-
-  const filteredProjects = (projects || [])?.slice(0, 2);
-
-  if (filteredProjects.length === 0) {
-    return (
-      <div className="w-full min-w-0 flex-1 border border-border rounded-2xl overflow-hidden">
-        <ProjectsCardHeader />
-        <EmptyState
-          embedded
-          icon={KanbanIcon}
-          title="No projects found"
-          description="Get started by creating a new project"
-          className={CARDS_STATE_MIN_HEIGHT}
-        />
-      </div>
-    );
-  }
+export default function DashboardProjectsCard({
+  hasDepartments = true,
+}: {
+  hasDepartments?: boolean;
+}) {
+  const { data, isPending, isError, refetch } = useGetAllProjects({
+    limit: DASHBOARD_LIST_LIMIT,
+    sort: "actionAt",
+    order: "desc",
+  });
+  const projects: DashboardProject[] = data?.result?.projects ?? [];
 
   return (
-    <div className="w-full min-w-0 flex-1 border border-border rounded-2xl overflow-hidden">
-      <ProjectsCardHeader />
-      <div className="flex w-full min-w-0 flex-col items-start">
-        {filteredProjects.map((project: ProjectProps) => (
-          <ProjectCard
-            key={project._id}
-            project={project}
-            location="dashboard"
-          />
-        ))}
-      </div>
-    </div>
+    <DashboardListCard
+      title="Projects"
+      href="/projects"
+      icon={KanbanIcon}
+      location="Project"
+      items={projects.map(toListItem)}
+      isLoading={isPending}
+      isError={isError && !data}
+      onRetry={() => refetch()}
+      emptyTitle="No projects yet"
+      emptyDescription="Add a project once you have a department."
+      emptyAction={
+        hasDepartments ? (
+          <ProjectCreateDialog />
+        ) : (
+          <Button variant="outline" size="sm" disabled>
+            Add project
+          </Button>
+        )
+      }
+    />
   );
 }
-
-function ProjectLoadingCard() {
-  return (
-    <div className="relative w-full border-b border-border last:border-b-0">
-      <div className="flex flex-col md:flex-row items-start md:items-center w-full p-3 gap-4 rounded-none">
-        <Skeleton className="h-16 w-16 md:h-20 md:w-20 shrink-0 rounded-lg" />
-        <div className="flex flex-col flex-1 gap-1 min-w-0 w-full">
-          <div className="flex flex-col gap-1 w-full">
-            <Skeleton className="h-4 w-1/3" />
-            <Skeleton className="h-3 w-2/3" />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-4 mt-2">
-            <Skeleton className="h-6 w-28 rounded-full" />
-          </div>
-        </div>
-      </div>
-      <div className="absolute flex items-center bottom-3 right-3">
-        <div className="flex items-center -space-x-2">
-          <Skeleton className="size-7 rounded-full border-2 border-background" />
-          <Skeleton className="size-7 rounded-full border-2 border-background" />
-          <Skeleton className="size-7 rounded-full border-2 border-background" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default DashboardProjectsCard;

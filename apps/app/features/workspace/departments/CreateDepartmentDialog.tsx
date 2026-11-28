@@ -57,7 +57,11 @@ type FormValues = {
   department_description: string;
 };
 
-export default function CreateDepartmentDialog() {
+export default function CreateDepartmentDialog({
+  trigger,
+}: {
+  trigger?: React.ReactNode;
+} = {}) {
   const { canEdit } = useWorkspaceAccess();
   const id = useId();
 
@@ -187,25 +191,25 @@ export default function CreateDepartmentDialog() {
   if (!canEdit) return null;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen && !isAdmin) {
+          toast.warning("Insufficient privileges, contact Admin");
+          return;
+        }
+        setOpen(nextOpen);
+      }}
+    >
       <Tooltip>
         <TooltipTrigger asChild>
           <DialogTrigger asChild>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={(e) => {
-                if (!isAdmin) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  toast.warning("Insufficient privileges, contact Admin");
-                  return;
-                }
-              }}
-            >
-              <Icon icon={PlusSignSquareIcon} size={16} strokeWidth={2} />
-              Create Department
-            </Button>
+            {trigger ?? (
+              <Button variant="default" size="sm">
+                <Icon icon={PlusSignSquareIcon} size={16} strokeWidth={2} />
+                Create Department
+              </Button>
+            )}
           </DialogTrigger>
         </TooltipTrigger>
         <TooltipContent>Create a new department</TooltipContent>

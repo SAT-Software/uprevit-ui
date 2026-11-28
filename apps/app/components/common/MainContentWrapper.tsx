@@ -26,7 +26,7 @@ export function MainContentWrapper({ children }: MainContentWrapperProps) {
         // Dynamic top padding based on header height
         isProductPage
           ? "md:pt-12 gap-0"
-          : "pt-12 group-has-[data-collapsible=icon]/sidebar-wrapper:pt-12 gap-2",
+          : "pt-[52px] group-has-[data-collapsible=icon]/sidebar-wrapper:pt-[52px] gap-2",
       )}
     >
       {children}
