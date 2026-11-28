@@ -61,7 +61,11 @@ interface FormValues {
   status: string;
 }
 
-export default function CreateProductDialog() {
+export default function CreateProductDialog({
+  trigger,
+}: {
+  trigger?: React.ReactNode;
+} = {}) {
   const { canEdit } = useWorkspaceAccess();
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -233,13 +237,15 @@ export default function CreateProductDialog() {
       <Tooltip>
         <TooltipTrigger asChild>
           <DialogTrigger asChild>
-            <Button variant="default" size="sm" className="group">
-              <Icon
-                icon={PlusSignSquareIcon}
-                className="text-primary-foreground/60 group-hover:text-primary-foreground"
-              />
-              Create Product
-            </Button>
+            {trigger ?? (
+              <Button variant="default" size="sm" className="group">
+                <Icon
+                  icon={PlusSignSquareIcon}
+                  className="text-primary-foreground/60 group-hover:text-primary-foreground"
+                />
+                Create Product
+              </Button>
+            )}
           </DialogTrigger>
         </TooltipTrigger>
         <TooltipContent>Create a new product</TooltipContent>
@@ -268,7 +274,7 @@ export default function CreateProductDialog() {
           onSubmit={handleSubmit(onSubmit)}
           noValidate
         >
-          <FieldGroup className="gap-4 p-4">
+          <FieldGroup className="gap-4 p-5">
             <Field data-invalid={!!errors.productName}>
               <FormFieldLabel
                 htmlFor={`${id}-product-name`}
@@ -319,12 +325,12 @@ export default function CreateProductDialog() {
               <FieldError errors={[errors.ppn]} />
             </Field>
 
-            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-950 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-100">
-              <h4 className="mb-2 font-medium text-emerald-800 dark:text-emerald-200">
+            <div className="rounded-lg border border-stroke-primary bg-muted p-3 text-label text-fg-secondary dark:border-edge-2 dark:bg-surface-2">
+              <h4 className="mb-1.5 font-medium text-foreground">
                 General Guidelines for PPN
               </h4>
-              <ul className="list-inside list-disc space-y-1 text-emerald-900 dark:text-emerald-300">
-                <li>Must be alphanumeric & 10 characters long</li>
+              <ul className="list-inside list-disc space-y-1 text-muted-foreground">
+                <li>Must be alphanumeric &amp; 10 characters long</li>
                 <li>Each product part number should be unique</li>
                 <li>Do not use special characters</li>
                 <li>Example: PPN1234567</li>

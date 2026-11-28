@@ -1,5 +1,6 @@
 "use client";
 
+import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { cn } from "@uprevit/ui/lib/utils";
@@ -54,18 +55,19 @@ export function ErrorState({
     >
       <div
         className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-lg border border-destructive/40 bg-background text-destructive",
+          "flex size-9 shrink-0 items-center justify-center rounded-lg border border-destructive/20 bg-destructive-soft text-destructive",
           !isPanel && "hidden sm:flex",
         )}
       >
         <Icon icon={icon} size={16} strokeWidth={2} />
       </div>
       <div className={cn(isPanel && "space-y-1")}>
-        <p className="text-destructive text-sm">{title}</p>
-        <p className="text-muted-foreground text-xs">{message}</p>
+        <p className="text-body-s font-medium text-foreground">{title}</p>
+        <p className="text-label text-muted-foreground">{message}</p>
       </div>
       {onRetry && (
         <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+          <Icon icon={RefreshIcon} size={14} strokeWidth={2} />
           Try again
         </Button>
       )}

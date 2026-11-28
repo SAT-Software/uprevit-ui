@@ -52,8 +52,10 @@ const RESULT_GROUPS: {
   { key: "workflows", heading: "Workflows", icon: WorkflowIcon, href: (id) => `/workflows/${id}`, meta: (status) => WORKFLOW_STATUS_LABELS[status as WorkflowStatus] ?? status },
 ];
 
-const ITEM_CLASS = "h-10 gap-2.5 rounded-md px-2.5 py-0 data-[selected=true]:bg-foreground/[0.04]";
-const GROUP_CLASS = "p-0 [&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:h-7 [&_[cmdk-group-heading]]:items-center [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-0";
+const ITEM_CLASS =
+  "h-10 gap-2.5 rounded-lg px-2.5 py-0 text-body-s transition-colors duration-100 ease-out data-[selected=true]:bg-surface-hover dark:data-[selected=true]:bg-surface-selected";
+const GROUP_CLASS =
+  "p-0 [&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:h-7 [&_[cmdk-group-heading]]:items-center [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-0 [&_[cmdk-group-heading]]:text-caption [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground";
 
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -76,7 +78,7 @@ function Highlight({ text, search }: { text: string; search: string }) {
 
 function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border bg-muted px-1 font-sans text-[11px] font-medium text-muted-foreground">
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border border-stroke-primary bg-muted px-1 font-ui text-[11px] font-medium text-muted-foreground dark:border-edge-2 dark:bg-surface-3">
       {children}
     </kbd>
   );
@@ -201,24 +203,33 @@ export function GlobalSearchDialog({
     )),
   ].filter(Boolean);
 
+  const totalResults = resultGroups.reduce(
+    (sum, group) => sum + group.items.length,
+    0,
+  );
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="top-[15vh] max-w-[600px] translate-y-0 gap-0 overflow-hidden p-0 sm:rounded-[14px]">
+      <DialogContent className="top-[15vh] max-w-[600px] translate-y-0 gap-0 overflow-hidden p-0 duration-0 data-[state=open]:animate-none data-[state=closed]:animate-none sm:rounded-[14px]">
         <DialogTitle className="sr-only">Search</DialogTitle>
         <DialogDescription className="sr-only">
           Search products, projects, departments, workflows and pages
         </DialogDescription>
-        <Command shouldFilter={false} loop className="rounded-none">
-          <div className="relative [&_[cmdk-input-wrapper]]:h-[52px] [&_[cmdk-input-wrapper]]:px-4 [&_[cmdk-input-wrapper]]:hover:bg-transparent">
+        <Command shouldFilter={false} loop className="rounded-none bg-card">
+          <div className="relative [&_[cmdk-input-wrapper]]:h-[52px] [&_[cmdk-input-wrapper]]:border-separator [&_[cmdk-input-wrapper]]:px-4 [&_[cmdk-input-wrapper]]:hover:bg-transparent">
             <CommandInput
               value={search}
               onValueChange={setSearch}
               placeholder="Search products, projects or workflows"
-              className="h-[52px] pr-14 text-[15px]"
+              className="h-[52px] pr-20 text-[15px]"
             />
             <div className="absolute top-1/2 right-4 -translate-y-1/2">
               {canSearchServer && isSearching ? (
                 <Spinner className="text-muted-foreground" />
+              ) : canSearchServer && totalResults > 0 ? (
+                <span className="text-label tabular-nums text-muted-foreground">
+                  {totalResults} {totalResults === 1 ? "result" : "results"}
+                </span>
               ) : (
                 <Kbd>Esc</Kbd>
               )}
@@ -227,17 +238,17 @@ export function GlobalSearchDialog({
           <CommandList className="max-h-[min(60vh,440px)] p-1.5">
             {sections.map((section, index) => (
               <Fragment key={index}>
-                {index > 0 && <CommandSeparator alwaysRender className="mx-1 my-1" />}
+                {index > 0 && <CommandSeparator alwaysRender className="mx-1 my-1 bg-separator" />}
                 {section}
               </Fragment>
             ))}
             {showSkeleton && (
               <div className="space-y-4 px-2.5 py-3" aria-hidden>
-                <Skeleton className="h-2 w-16" />
+                <Skeleton className="h-2.5 w-16" />
                 {[60, 48, 72, 40].map((width) => (
                   <div key={width} className="flex items-center gap-2.5">
-                    <Skeleton className="size-4" />
-                    <Skeleton className="h-2" style={{ width: `${width}%` }} />
+                    <Skeleton className="size-4 rounded-sm" />
+                    <Skeleton className="h-2.5" style={{ width: `${width}%` }} />
                   </div>
                 ))}
               </div>
@@ -246,25 +257,25 @@ export function GlobalSearchDialog({
               <CommandGroup heading="Workspace" className={GROUP_CLASS}>
                 <CommandItem value="retry" className={ITEM_CLASS} onSelect={() => refetch()}>
                   <span className="text-foreground/80">Couldn&apos;t search your workspace.</span>
-                  <span className="ml-auto text-xs font-medium text-foreground">Try again</span>
+                  <span className="ml-auto text-label font-medium text-foreground">Try again</span>
                 </CommandItem>
               </CommandGroup>
             )}
             {isEmpty && (
               <div className="flex flex-col items-center px-6 py-12 text-center">
-                <div className="mb-4 flex size-10 items-center justify-center rounded-lg border shadow-xs">
-                  <Icon icon={Search01Icon} className="text-muted-foreground" />
+                <div className="mb-3 flex size-10 items-center justify-center rounded-lg border border-stroke-primary bg-muted dark:border-edge-2 dark:bg-surface-2">
+                  <Icon icon={Search01Icon} size={18} className="text-icon" />
                 </div>
-                <p className="text-sm font-medium text-foreground">
+                <p className="text-body-m font-medium text-foreground">
                   No results for &ldquo;{trimmed}&rdquo;
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-label text-muted-foreground">
                   Try a product name, plan number, project or workflow.
                 </p>
               </div>
             )}
           </CommandList>
-          <div className="flex h-10 items-center gap-4 border-t bg-muted/50 px-4 text-xs text-muted-foreground">
+          <div className="flex h-10 items-center gap-4 border-t border-separator bg-muted/40 px-4 text-label text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>
@@ -274,7 +285,29 @@ export function GlobalSearchDialog({
               <Kbd>↵</Kbd>
               Open
             </span>
-            {canSearchServer && isSearching && <span className="ml-auto">Searching…</span>}
+            {canSearchServer && isSearching ? (
+              <span className="ml-auto">Searching…</span>
+            ) : (
+              <GuardedLink
+                href={
+                  trimmed
+                    ? `/products?filters=${encodeURIComponent(
+                        JSON.stringify([
+                          {
+                            field: "product_name",
+                            operator: "contains",
+                            value: trimmed,
+                          },
+                        ]),
+                      )}`
+                    : "/products"
+                }
+                onNavigateAccepted={() => handleOpenChange(false)}
+                className="ml-auto font-medium text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground"
+              >
+                Search all products
+              </GuardedLink>
+            )}
           </div>
         </Command>
       </DialogContent>

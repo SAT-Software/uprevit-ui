@@ -44,19 +44,23 @@ async function getDashboardActivityStats({
   );
 
   if (!response.ok) {
-    throw await getResponseError(response, "Failed to fetch dashboard activity stats");
+    throw await getResponseError(
+      response,
+      "Failed to fetch dashboard activity stats",
+    );
   }
 
-  const data = (await response.json());
+  const data: { data: DashboardActivityStats } = await response.json();
   return data;
 }
 
 export function useGetDashboardActivityStats() {
   const auth = useAuth();
+  const workspaceId = auth.user?.profile?.workspaceId as string | undefined;
 
   return useQuery({
-    queryKey: ["dashboard-activity-stats"],
+    queryKey: ["dashboard-activity-stats", workspaceId],
     queryFn: ({ signal }) => getDashboardActivityStats({ auth, signal }),
-    enabled: auth.isAuthenticated,
+    enabled: auth.isAuthenticated && Boolean(workspaceId),
   });
 }

@@ -18,7 +18,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <AccessEligibilityGuard>
       <PostHogSupportSync />
       <ProductWorkbookUnsavedGuardProvider>
-      <SidebarProvider>
+      <SidebarProvider
+        style={{ "--sidebar-width": "15.5rem" } as React.CSSProperties}
+      >
       <GlobalSearchProvider>
         <AppSidebar />
         <SidebarInset>

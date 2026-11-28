@@ -1,21 +1,38 @@
 "use client";
 
-import DashboardProductsTable from "@/features/workspace/dashboard/DashboardProductsTable";
+import { DashboardHero } from "@/features/workspace/dashboard/DashboardHero";
 import DashboardDepartmentsCard from "@/features/workspace/dashboard/DashboardDepartmentsCard";
+import DashboardProductsTable from "@/features/workspace/dashboard/DashboardProductsTable";
 import DashboardProjectsCard from "@/features/workspace/dashboard/DashboardProjectsCard";
-import { StatsGrid } from "@/features/workspace/dashboard/StatsGrid";
+import { DashboardStats } from "@/features/workspace/dashboard/DashboardStats";
+import { useGetDashboardStats } from "@/hooks/dashboard/useGetDashboardStats";
 
 function DashboardPage() {
+  const { data, isPending, isError, refetch } = useGetDashboardStats();
+  const stats = data?.data;
+  const retry = () => refetch();
+
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <StatsGrid location="dashboard" />
-
-      <div className="flex w-full min-w-0 flex-col gap-2 px-2 xl:flex-row">
-        <DashboardDepartmentsCard />
-        <DashboardProjectsCard />
-      </div>
-
-      <div className="w-full min-w-0 px-2">
+    <div className="flex min-w-0 flex-col">
+      <DashboardHero
+        stats={stats}
+        isLoading={isPending}
+        isError={isError && !stats}
+        onRetry={retry}
+      />
+      <div className="flex min-w-0 flex-col gap-3 px-5 pt-4 pb-5">
+        <DashboardStats
+          stats={stats}
+          isLoading={isPending}
+          isError={isError && !stats}
+          onRetry={retry}
+        />
+        <div className="flex min-w-0 flex-col gap-3 min-[1200px]:flex-row">
+          <DashboardDepartmentsCard />
+          <DashboardProjectsCard
+            hasDepartments={stats ? stats.total_departments > 0 : true}
+          />
+        </div>
         <DashboardProductsTable />
       </div>
     </div>

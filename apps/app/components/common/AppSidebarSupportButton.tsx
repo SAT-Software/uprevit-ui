@@ -11,10 +11,12 @@ export function SidebarSupportButton() {
       <SidebarMenuButton
         type="button"
         aria-label="Contact support to report a bug, issue, or send feedback"
-        className="h-8 w-full text-sidebar-accent-foreground/40"
+        className="group/nav h-[30px] w-full rounded-md px-2 text-icon transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-foreground"
       >
-        <Icon icon={CustomerSupportIcon} />
-        <span className="text-sidebar-foreground">Contact Support</span>
+        <Icon icon={CustomerSupportIcon} size={16} strokeWidth={2} />
+        <span className="text-body-s text-fg-secondary transition-colors duration-150 ease-out group-hover/nav:text-foreground">
+          Contact support
+        </span>
       </SidebarMenuButton>
     </SendFeedbackDialog>
   );
