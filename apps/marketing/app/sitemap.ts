@@ -12,8 +12,12 @@ const paths = [
   "/platform/reports-exports",
   "/pricing",
   "/contact",
-  "/resources",
   "/resources/blogs",
+  "/resources/tools",
+  "/resources/tools/label-diff",
+  "/resources/templates",
+  "/resources/templates/fda-qmsr-labeling-checklist",
+  "/resources/standards",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
