@@ -49,12 +49,14 @@ function RegionOverlayBoxes({
   selectedRegionId,
   pulseRegionId,
   zoom,
+  interactive = true,
   onSelectRegion,
 }: {
   regions: DiffRegion[];
   selectedRegionId: number | null;
   pulseRegionId: number | null;
   zoom: number;
+  interactive?: boolean;
   onSelectRegion: (id: number) => void;
 }) {
   const invScale = 1 / Math.max(0.25, zoom);
@@ -68,10 +70,16 @@ function RegionOverlayBoxes({
           <button
             key={region.id}
             type="button"
+            tabIndex={interactive ? 0 : -1}
             onPointerDown={(e) => {
-              e.stopPropagation();
+              if (interactive) {
+                e.stopPropagation();
+              }
             }}
             onClick={(e) => {
+              if (!interactive) {
+                return;
+              }
               e.stopPropagation();
               onSelectRegion(region.id);
             }}
@@ -84,7 +92,8 @@ function RegionOverlayBoxes({
               borderWidth: Math.max(1.5, (isSelected ? 2.5 : 1.75) * invScale),
             }}
             className={cn(
-              "absolute cursor-pointer rounded-[2px] border transition-shadow outline-none",
+              "absolute rounded-[2px] border transition-shadow outline-none",
+              interactive ? "cursor-pointer" : "pointer-events-none",
               isSelected
                 ? "border-primary bg-primary/[0.08] shadow-[0_0_0_4px_rgba(127,34,254,0.22)]"
                 : "border-destructive bg-transparent hover:bg-destructive/[0.06]",
@@ -214,13 +223,6 @@ export function LabelDiffCanvas({
       return;
     }
 
-    if (
-      event.target instanceof Element &&
-      event.target.closest("button")
-    ) {
-      return;
-    }
-
     if (isCropping && viewMode !== "side-by-side") {
       const pt = clientToProofCoords(event.clientX, event.clientY);
       if (!pt) {
@@ -229,6 +231,13 @@ export function LabelDiffCanvas({
       cropStartRef.current = pt;
       setDraftCrop({ x: pt.x, y: pt.y, width: 0, height: 0 });
       event.currentTarget.setPointerCapture(event.pointerId);
+      return;
+    }
+
+    if (
+      event.target instanceof Element &&
+      event.target.closest("button")
+    ) {
       return;
     }
 
@@ -490,6 +499,7 @@ export function LabelDiffCanvas({
                   selectedRegionId={selectedRegionId}
                   pulseRegionId={pulseRegionId}
                   zoom={zoom}
+                  interactive={!isCropping}
                   onSelectRegion={onSelectRegion}
                 />
               </>

@@ -221,6 +221,7 @@ export default function LabelDiffWorkbench() {
             return;
           }
           setFailedCompareKey(null);
+          setErrorMessage(null);
           setDiffRecord({ key: compareKey, result });
           setSelectedRegionId((prev) =>
             prev && result.regions.some((r) => r.id === prev) ? prev : null,
@@ -269,7 +270,6 @@ export default function LabelDiffWorkbench() {
     setLoadingA(false);
     setLoadingB(false);
     setErrorMessage(null);
-    setDiffRecord(null);
     setFailedCompareKey(null);
     const { revA, revB } = createSampleLabelPair();
     setProofA(revA);
@@ -289,9 +289,6 @@ export default function LabelDiffWorkbench() {
   const handleUpload = React.useCallback(
     async (slot: "A" | "B", file: File) => {
       setErrorMessage(null);
-      setDiffRecord(null);
-    setFailedCompareKey(null);
-      setSelectedRegionId(null);
       const loadId =
         slot === "A" ? ++loadIdARef.current : ++loadIdBRef.current;
 
@@ -308,6 +305,7 @@ export default function LabelDiffWorkbench() {
         if (loadId !== currentId) {
           return;
         }
+        setSelectedRegionId(null);
         if (slot === "A") {
           setProofA(loaded);
           setCropRect(null);
@@ -354,9 +352,6 @@ export default function LabelDiffWorkbench() {
   const handleChangePage = React.useCallback(
     async (slot: "A" | "B", nextPage: number) => {
       setErrorMessage(null);
-      setDiffRecord(null);
-    setFailedCompareKey(null);
-      setSelectedRegionId(null);
       const bothMultiPage =
         Boolean(proofA && proofA.pageCount > 1) &&
         Boolean(proofB && proofB.pageCount > 1);
@@ -393,10 +388,15 @@ export default function LabelDiffWorkbench() {
               )
             : Promise.resolve(null),
         ]);
-        if (nextA && loadIdA === loadIdARef.current) {
+        const applyA = Boolean(nextA && loadIdA === loadIdARef.current);
+        const applyB = Boolean(nextB && loadIdB === loadIdBRef.current);
+        if (applyA || applyB) {
+          setSelectedRegionId(null);
+        }
+        if (applyA && nextA) {
           setProofA(nextA);
         }
-        if (nextB && loadIdB === loadIdBRef.current) {
+        if (applyB && nextB) {
           setProofB(nextB);
         }
       } catch (err: unknown) {
