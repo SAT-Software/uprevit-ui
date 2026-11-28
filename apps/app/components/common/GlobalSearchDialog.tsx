@@ -291,7 +291,15 @@ export function GlobalSearchDialog({
               <GuardedLink
                 href={
                   trimmed
-                    ? `/products?filter=${encodeURIComponent(trimmed)}`
+                    ? `/products?filters=${encodeURIComponent(
+                        JSON.stringify([
+                          {
+                            field: "product_name",
+                            operator: "contains",
+                            value: trimmed,
+                          },
+                        ]),
+                      )}`
                     : "/products"
                 }
                 onNavigateAccepted={() => handleOpenChange(false)}

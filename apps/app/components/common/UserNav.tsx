@@ -25,6 +25,8 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@uprevit/ui/components/ui/dropdown-menu";
@@ -114,34 +116,35 @@ export function UserNav() {
           ) : null}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <div
-          role="group"
-          aria-label="Theme"
-          className="flex items-center justify-between gap-2 px-2.5 py-1.5"
-        >
+        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
           <span className="text-body-s text-foreground">Theme</span>
-          <div className="flex items-center gap-0.5 rounded-md border border-stroke-primary bg-muted p-0.5 dark:border-edge-2 dark:bg-surface-2">
+          <DropdownMenuRadioGroup
+            aria-label="Theme"
+            value={theme ?? "system"}
+            onValueChange={setTheme}
+            className="flex items-center gap-0.5 rounded-md border border-stroke-primary bg-muted p-0.5 dark:border-edge-2 dark:bg-surface-2"
+          >
             {THEME_OPTIONS.map((option) => {
               const isActive = (theme ?? "system") === option.value;
               return (
-                <button
+                <DropdownMenuRadioItem
                   key={option.value}
-                  type="button"
+                  value={option.value}
+                  hideIndicator
                   aria-label={option.label}
-                  aria-pressed={isActive}
-                  onClick={() => setTheme(option.value)}
+                  onSelect={(event) => event.preventDefault()}
                   className={cn(
-                    "flex size-6 cursor-pointer items-center justify-center rounded-tile transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex size-6 cursor-pointer items-center justify-center rounded-tile p-0 transition-colors duration-150 ease-out focus:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring [&_svg:not([class*='size-'])]:size-[13px]",
                     isActive
-                      ? "bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.06)] dark:bg-surface-3"
-                      : "text-faint-foreground hover:text-foreground",
+                      ? "bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.06)] focus:bg-card dark:bg-surface-3 dark:focus:bg-surface-3 [&_svg]:text-foreground!"
+                      : "text-faint-foreground hover:text-foreground focus:text-foreground [&_svg]:text-faint-foreground! focus:[&_svg]:text-foreground!",
                   )}
                 >
                   <Icon icon={option.icon} size={13} strokeWidth={2} />
-                </button>
+                </DropdownMenuRadioItem>
               );
             })}
-          </div>
+          </DropdownMenuRadioGroup>
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={signOut}>
