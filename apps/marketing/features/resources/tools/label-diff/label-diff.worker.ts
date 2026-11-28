@@ -8,7 +8,7 @@ import type {
 
 const MAX_AUTO_SHIFT = 48;
 const MIN_REGION_PIXELS = 6;
-const MERGE_GAP_PX = 18;
+const MERGE_GAP_Y_PX = 18;
 const REGION_PAD_PX = 4;
 
 function resizeRgbaBilinear(
@@ -451,6 +451,7 @@ function extractDiffRegions(
     }
   }
 
+  const mergeGapX = Math.max(44, Math.round(width * 0.04));
   let merged = true;
   while (merged) {
     merged = false;
@@ -459,9 +460,9 @@ function extractDiffRegions(
         const a = rawBoxes[i];
         const b = rawBoxes[j];
         const overlapsX =
-          a.minX - MERGE_GAP_PX <= b.maxX && b.minX - MERGE_GAP_PX <= a.maxX;
+          a.minX - mergeGapX <= b.maxX && b.minX - mergeGapX <= a.maxX;
         const overlapsY =
-          a.minY - MERGE_GAP_PX <= b.maxY && b.minY - MERGE_GAP_PX <= a.maxY;
+          a.minY - MERGE_GAP_Y_PX <= b.maxY && b.minY - MERGE_GAP_Y_PX <= a.maxY;
         if (overlapsX && overlapsY) {
           a.minX = Math.min(a.minX, b.minX);
           a.minY = Math.min(a.minY, b.minY);
