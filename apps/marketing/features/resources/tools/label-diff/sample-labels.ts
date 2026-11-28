@@ -193,7 +193,7 @@ function drawFactoryIcon(ctx: CanvasRenderingContext2D, x: number, y: number) {
 
 function renderSampleCanvas(spec: SampleSpec): {
   imageData: ImageData;
-  previewUrl: string;
+  thumbnailUrl: string;
 } {
   const canvas = document.createElement("canvas");
   canvas.width = SAMPLE_WIDTH;
@@ -334,8 +334,27 @@ function renderSampleCanvas(spec: SampleSpec): {
   ctx.restore();
 
   const imageData = ctx.getImageData(0, 0, SAMPLE_WIDTH, SAMPLE_HEIGHT);
-  const previewUrl = canvas.toDataURL("image/png");
-  return { imageData, previewUrl };
+  const thumb = document.createElement("canvas");
+  thumb.width = 88;
+  thumb.height = 88;
+  const thumbCtx = thumb.getContext("2d");
+  let thumbnailUrl = "";
+  if (thumbCtx) {
+    thumbCtx.fillStyle = "#FFFFFF";
+    thumbCtx.fillRect(0, 0, 88, 88);
+    const scale = Math.min(88 / SAMPLE_WIDTH, 88 / SAMPLE_HEIGHT);
+    const drawW = SAMPLE_WIDTH * scale;
+    const drawH = SAMPLE_HEIGHT * scale;
+    thumbCtx.drawImage(
+      canvas,
+      (88 - drawW) / 2,
+      (88 - drawH) / 2,
+      drawW,
+      drawH,
+    );
+    thumbnailUrl = thumb.toDataURL("image/png");
+  }
+  return { imageData, thumbnailUrl };
 }
 
 function buildSampleText(spec: SampleSpec): string {
@@ -358,22 +377,20 @@ function buildSampleText(spec: SampleSpec): string {
 }
 
 function buildSampleProof(spec: SampleSpec): LoadedProof {
-  const { imageData, previewUrl } = renderSampleCanvas(spec);
+  const { imageData, thumbnailUrl } = renderSampleCanvas(spec);
   return {
     id: spec.id,
     fileName: spec.fileName,
     kind: "image",
-    mimeType: "image/png",
     width: SAMPLE_WIDTH,
     height: SAMPLE_HEIGHT,
     dpi: 300,
     pageCount: 1,
     currentPage: 1,
     imageData,
-    previewUrl,
+    thumbnailUrl,
     textContent: buildSampleText(spec),
     hasSelectableText: true,
-    isSample: true,
   };
 }
 

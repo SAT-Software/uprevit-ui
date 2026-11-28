@@ -3,8 +3,13 @@ import { TileGrid, TileSpacerRow } from "@/components/TileGrid";
 import CTASection from "@/features/marketing/landing-page/CTASection";
 import FooterSection from "@/features/marketing/landing-page/FooterSection";
 import MarketingHeader from "@/features/marketing/marketing-header";
-import StandardsGlossarySection from "@/features/resources/standards/StandardsGlossarySection";
-import { STANDARDS_DATA } from "@/features/resources/standards/standards-data";
+import StandardsGlossarySection, {
+  type StandardCardSummary,
+} from "@/features/resources/standards/StandardsGlossarySection";
+import {
+  STANDARDS_DATA,
+  STANDARDS_DISCLAIMER,
+} from "@/features/resources/standards/standards-data";
 import { pageMetadata, siteUrl } from "@/lib/metadata";
 
 export const metadata = pageMetadata(
@@ -13,6 +18,24 @@ export const metadata = pageMetadata(
   "/resources/standards",
   true,
 );
+
+const STANDARD_SUMMARIES: StandardCardSummary[] = STANDARDS_DATA.map((item) => ({
+  slug: item.slug,
+  title: item.title,
+  code: item.code,
+  jurisdiction: item.jurisdiction,
+  countryCode: item.countryCode,
+  region: item.region,
+  type: item.type,
+  authority: item.authority,
+  authorityShort: item.authorityShort,
+  statusBadge: item.statusBadge,
+  statusTone: item.statusTone,
+  summary: item.summary,
+  udiStatusShort: item.udiStatusShort,
+  languageShort: item.languageShort,
+  eifuShort: item.eifuShort,
+}));
 
 export default function StandardsGlossaryPage() {
   const url = `${siteUrl}/resources/standards`;
@@ -35,7 +58,10 @@ export default function StandardsGlossaryPage() {
             numberOfItems: STANDARDS_DATA.length,
           }}
         />
-        <StandardsGlossarySection />
+        <StandardsGlossarySection
+          standards={STANDARD_SUMMARIES}
+          disclaimer={STANDARDS_DISCLAIMER}
+        />
         <CTASection
           title="Keep every market label"
           mutedTitle="audit-ready in one place."

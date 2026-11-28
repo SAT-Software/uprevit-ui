@@ -68,6 +68,9 @@ function RegionOverlayBoxes({
           <button
             key={region.id}
             type="button"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+            }}
             onClick={(e) => {
               e.stopPropagation();
               onSelectRegion(region.id);
@@ -183,20 +186,38 @@ export function LabelDiffCanvas({
     [width, height],
   );
 
-  const handleStageWheel = (event: React.WheelEvent<HTMLDivElement>) => {
-    if (!proofA || !proofB) {
+  React.useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || !proofA || !proofB) {
       return;
     }
-    if (event.ctrlKey || event.metaKey || Math.abs(event.deltaY) > 0) {
+    const handleNativeWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) {
+        return;
+      }
       event.preventDefault();
       const factor = event.deltaY < 0 ? 1.12 : 0.89;
-      const next = Math.max(0.2, Math.min(4, Number((zoom * factor).toFixed(3))));
+      const next = Math.max(
+        0.2,
+        Math.min(4, Number((zoom * factor).toFixed(3))),
+      );
       onZoomChange(next);
-    }
-  };
+    };
+    stage.addEventListener("wheel", handleNativeWheel, { passive: false });
+    return () => {
+      stage.removeEventListener("wheel", handleNativeWheel);
+    };
+  }, [stageRef, proofA, proofB, zoom, onZoomChange]);
 
   const handleStagePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!proofA || !proofB || draggingCurtainRef.current) {
+      return;
+    }
+
+    if (
+      event.target instanceof Element &&
+      event.target.closest("button")
+    ) {
       return;
     }
 
@@ -339,7 +360,6 @@ export function LabelDiffCanvas({
   return (
     <div
       ref={stageRef}
-      onWheel={handleStageWheel}
       onPointerDown={handleStagePointerDown}
       onPointerMove={handleStagePointerMove}
       onPointerUp={handleStagePointerUp}

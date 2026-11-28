@@ -14,48 +14,14 @@ import { TileRow } from "@/components/TileGrid";
 import type { LoadedProof } from "./types";
 
 function ProofThumb({ proof }: { proof: LoadedProof }) {
-  const canvasRef = React.useRef<HTMLCanvasElement>(null);
-
-  React.useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) {
-      return;
-    }
-    const size = 44;
-    canvas.width = size * 2;
-    canvas.height = size * 2;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      return;
-    }
-
-    const srcCanvas = document.createElement("canvas");
-    srcCanvas.width = proof.width;
-    srcCanvas.height = proof.height;
-    const srcCtx = srcCanvas.getContext("2d");
-    if (!srcCtx) {
-      return;
-    }
-    srcCtx.putImageData(proof.imageData, 0, 0);
-
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    const scale = Math.min(
-      canvas.width / proof.width,
-      canvas.height / proof.height,
-    );
-    const drawW = proof.width * scale;
-    const drawH = proof.height * scale;
-    const dx = (canvas.width - drawW) / 2;
-    const dy = (canvas.height - drawH) / 2;
-    ctx.drawImage(srcCanvas, dx, dy, drawW, drawH);
-  }, [proof]);
-
   return (
-    <canvas
-      ref={canvasRef}
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={proof.thumbnailUrl}
+      alt=""
       aria-hidden="true"
+      width={44}
+      height={44}
       className="size-11 shrink-0 rounded-xs border border-separator bg-file-frame object-contain"
     />
   );
@@ -336,6 +302,7 @@ export function LabelDiffDropzone({
           <button
             type="button"
             onClick={onToggleSyncPages}
+            aria-pressed={syncPages}
             title={
               syncPages
                 ? "Page stepping synced between Rev A and Rev B"

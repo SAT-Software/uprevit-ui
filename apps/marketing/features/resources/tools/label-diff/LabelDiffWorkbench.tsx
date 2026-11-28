@@ -22,6 +22,7 @@ import {
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
 import { TileRow, TileSpacerRow } from "@/components/TileGrid";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import {
   buildVerificationReport,
   exportDiffPng,
@@ -62,9 +63,16 @@ const PROOF_TIPS = [
 ] as const;
 
 export default function LabelDiffWorkbench() {
+  const reduceMotion = usePrefersReducedMotion();
   const engineRef = React.useRef<LabelDiffEngine | null>(null);
   const stageRef = React.useRef<HTMLDivElement | null>(null);
   const pulseTimerRef = React.useRef<number | null>(null);
+  const loadIdARef = React.useRef(0);
+  const loadIdBRef = React.useRef(0);
+  const prevProofPairRef = React.useRef<{
+    a: LoadedProof | null;
+    b: LoadedProof | null;
+  }>({ a: null, b: null });
 
   const [proofA, setProofA] = React.useState<LoadedProof | null>(null);
   const [proofB, setProofB] = React.useState<LoadedProof | null>(null);
@@ -84,18 +92,64 @@ export default function LabelDiffWorkbench() {
 
   const [zoom, setZoom] = React.useState(0.75);
   const [pan, setPan] = React.useState({ x: 0, y: 0 });
-  const [diff, setDiff] = React.useState<DiffResult | null>(null);
-  const [comparing, setComparing] = React.useState(false);
+  const [diffRecord, setDiffRecord] = React.useState<{
+    key: string;
+    result: DiffResult;
+  } | null>(null);
+  const [failedCompareKey, setFailedCompareKey] = React.useState<string | null>(
+    null,
+  );
   const [selectedRegionId, setSelectedRegionId] = React.useState<number | null>(
     null,
   );
   const [pulseRegionId, setPulseRegionId] = React.useState<number | null>(null);
 
-  const [flickerPlaying, setFlickerPlaying] = React.useState(true);
+  const [flickerPlayOverride, setFlickerPlayOverride] = React.useState<
+    boolean | null
+  >(null);
+  const flickerPlaying = flickerPlayOverride ?? !reduceMotion;
   const [flickerIntervalMs, setFlickerIntervalMs] = React.useState<500 | 1000>(
     500,
   );
   const [flickerShowB, setFlickerShowB] = React.useState(false);
+
+  const compareKey = React.useMemo(() => {
+    if (!proofA || !proofB) {
+      return null;
+    }
+    const cropKey = cropRect
+      ? `${Math.round(cropRect.x)},${Math.round(cropRect.y)},${Math.round(cropRect.width)},${Math.round(cropRect.height)}`
+      : "full";
+    return [
+      proofA.id,
+      proofA.currentPage,
+      proofB.id,
+      proofB.currentPage,
+      autoAlign ? 1 : 0,
+      manualOffsetX,
+      manualOffsetY,
+      sensitivity,
+      grayscale ? 1 : 0,
+      cropKey,
+    ].join("|");
+  }, [
+    proofA,
+    proofB,
+    autoAlign,
+    manualOffsetX,
+    manualOffsetY,
+    sensitivity,
+    grayscale,
+    cropRect,
+  ]);
+
+  const diff =
+    compareKey !== null && diffRecord?.key === compareKey
+      ? diffRecord.result
+      : null;
+  const comparing = Boolean(
+    compareKey !== null && !diff && failedCompareKey !== compareKey,
+  );
 
   React.useEffect(() => {
     const engine = new LabelDiffEngine();
@@ -132,9 +186,15 @@ export default function LabelDiffWorkbench() {
   );
 
   React.useEffect(() => {
-    if (!proofA || !proofB) {
+    if (!proofA || !proofB || !compareKey) {
+      prevProofPairRef.current = { a: proofA, b: proofB };
       return;
     }
+
+    const proofsChanged =
+      prevProofPairRef.current.a !== proofA ||
+      prevProofPairRef.current.b !== proofB;
+    prevProofPairRef.current = { a: proofA, b: proofB };
 
     let cancelled = false;
     const engine = engineRef.current;
@@ -142,46 +202,47 @@ export default function LabelDiffWorkbench() {
       return;
     }
 
-    const startTimer = window.setTimeout(() => {
-      if (!cancelled) {
-        setComparing(true);
+    const delayMs = proofsChanged ? 0 : 150;
+    const debounceTimer = window.setTimeout(() => {
+      if (cancelled) {
+        return;
       }
-    }, 0);
-
-    engine
-      .compare(proofA, proofB, {
-        autoAlign,
-        manualOffsetX,
-        manualOffsetY,
-        sensitivity,
-        grayscale,
-        cropRect,
-      })
-      .then((result) => {
-        if (cancelled || !result) {
-          return;
-        }
-        setDiff(result);
-        setComparing(false);
-        setSelectedRegionId((prev) =>
-          prev && result.regions.some((r) => r.id === prev) ? prev : null,
-        );
-      })
-      .catch((err: unknown) => {
-        if (cancelled) {
-          return;
-        }
-        setComparing(false);
-        setErrorMessage(
-          err instanceof Error ? err.message : "Failed to compare proofs.",
-        );
-      });
+      engine
+        .compare(proofA, proofB, {
+          autoAlign,
+          manualOffsetX,
+          manualOffsetY,
+          sensitivity,
+          grayscale,
+          cropRect,
+        })
+        .then((result) => {
+          if (cancelled || !result) {
+            return;
+          }
+          setFailedCompareKey(null);
+          setDiffRecord({ key: compareKey, result });
+          setSelectedRegionId((prev) =>
+            prev && result.regions.some((r) => r.id === prev) ? prev : null,
+          );
+        })
+        .catch((err: unknown) => {
+          if (cancelled) {
+            return;
+          }
+          setFailedCompareKey(compareKey);
+          setErrorMessage(
+            err instanceof Error ? err.message : "Failed to compare proofs.",
+          );
+        });
+    }, delayMs);
 
     return () => {
       cancelled = true;
-      window.clearTimeout(startTimer);
+      window.clearTimeout(debounceTimer);
     };
   }, [
+    compareKey,
     proofA,
     proofB,
     autoAlign,
@@ -203,7 +264,13 @@ export default function LabelDiffWorkbench() {
   }, [viewMode, flickerPlaying, flickerIntervalMs, proofA, proofB]);
 
   const handleLoadSamples = React.useCallback(() => {
+    loadIdARef.current += 1;
+    loadIdBRef.current += 1;
+    setLoadingA(false);
+    setLoadingB(false);
     setErrorMessage(null);
+    setDiffRecord(null);
+    setFailedCompareKey(null);
     const { revA, revB } = createSampleLabelPair();
     setProofA(revA);
     setProofB(revB);
@@ -222,6 +289,12 @@ export default function LabelDiffWorkbench() {
   const handleUpload = React.useCallback(
     async (slot: "A" | "B", file: File) => {
       setErrorMessage(null);
+      setDiffRecord(null);
+    setFailedCompareKey(null);
+      setSelectedRegionId(null);
+      const loadId =
+        slot === "A" ? ++loadIdARef.current : ++loadIdBRef.current;
+
       if (slot === "A") {
         setLoadingA(true);
       } else {
@@ -230,6 +303,11 @@ export default function LabelDiffWorkbench() {
 
       try {
         const loaded = await loadProofFile(file, 1);
+        const currentId =
+          slot === "A" ? loadIdARef.current : loadIdBRef.current;
+        if (loadId !== currentId) {
+          return;
+        }
         if (slot === "A") {
           setProofA(loaded);
           setCropRect(null);
@@ -254,13 +332,18 @@ export default function LabelDiffWorkbench() {
           }
         }
       } catch (err: unknown) {
+        const currentId =
+          slot === "A" ? loadIdARef.current : loadIdBRef.current;
+        if (loadId !== currentId) {
+          return;
+        }
         setErrorMessage(
           err instanceof Error ? err.message : "Could not read proof file.",
         );
       } finally {
-        if (slot === "A") {
+        if (slot === "A" && loadId === loadIdARef.current) {
           setLoadingA(false);
-        } else {
+        } else if (slot === "B" && loadId === loadIdBRef.current) {
           setLoadingB(false);
         }
       }
@@ -271,50 +354,79 @@ export default function LabelDiffWorkbench() {
   const handleChangePage = React.useCallback(
     async (slot: "A" | "B", nextPage: number) => {
       setErrorMessage(null);
-      const updateA = slot === "A" || (syncPages && proofA?.kind === "pdf");
-      const updateB = slot === "B" || (syncPages && proofB?.kind === "pdf");
+      setDiffRecord(null);
+    setFailedCompareKey(null);
+      setSelectedRegionId(null);
+      const bothMultiPage =
+        Boolean(proofA && proofA.pageCount > 1) &&
+        Boolean(proofB && proofB.pageCount > 1);
+      const shouldSync = syncPages && bothMultiPage;
+      const updateA =
+        Boolean(proofA && proofA.kind === "pdf") &&
+        (slot === "A" || shouldSync);
+      const updateB =
+        Boolean(proofB && proofB.kind === "pdf") &&
+        (slot === "B" || shouldSync);
 
-      if (updateA && proofA) {
+      const loadIdA = updateA ? ++loadIdARef.current : loadIdARef.current;
+      const loadIdB = updateB ? ++loadIdBRef.current : loadIdBRef.current;
+
+      if (updateA) {
         setLoadingA(true);
       }
-      if (updateB && proofB) {
+      if (updateB) {
         setLoadingB(true);
       }
 
       try {
         const [nextA, nextB] = await Promise.all([
-          updateA && proofA && proofA.kind === "pdf"
+          updateA && proofA
             ? renderProofPdfPage(
                 proofA,
                 Math.max(1, Math.min(proofA.pageCount, nextPage)),
               )
-            : Promise.resolve(proofA),
-          updateB && proofB && proofB.kind === "pdf"
+            : Promise.resolve(null),
+          updateB && proofB
             ? renderProofPdfPage(
                 proofB,
                 Math.max(1, Math.min(proofB.pageCount, nextPage)),
               )
-            : Promise.resolve(proofB),
+            : Promise.resolve(null),
         ]);
-        if (nextA !== proofA) {
+        if (nextA && loadIdA === loadIdARef.current) {
           setProofA(nextA);
         }
-        if (nextB !== proofB) {
+        if (nextB && loadIdB === loadIdBRef.current) {
           setProofB(nextB);
         }
       } catch (err: unknown) {
-        setErrorMessage(
-          err instanceof Error ? err.message : "Failed to render PDF page.",
-        );
+        if (
+          (updateA && loadIdA === loadIdARef.current) ||
+          (updateB && loadIdB === loadIdBRef.current)
+        ) {
+          setErrorMessage(
+            err instanceof Error ? err.message : "Failed to render PDF page.",
+          );
+        }
       } finally {
-        setLoadingA(false);
-        setLoadingB(false);
+        if (updateA && loadIdA === loadIdARef.current) {
+          setLoadingA(false);
+        }
+        if (updateB && loadIdB === loadIdBRef.current) {
+          setLoadingB(false);
+        }
       }
     },
     [proofA, proofB, syncPages],
   );
 
   const handleSwap = React.useCallback(() => {
+    loadIdARef.current += 1;
+    loadIdBRef.current += 1;
+    setLoadingA(false);
+    setLoadingB(false);
+    setDiffRecord(null);
+    setFailedCompareKey(null);
     setProofA(proofB);
     setProofB(proofA);
     setCropRect(null);
@@ -325,23 +437,34 @@ export default function LabelDiffWorkbench() {
   }, [proofA, proofB]);
 
   const handleClearA = React.useCallback(() => {
+    loadIdARef.current += 1;
+    setLoadingA(false);
     setProofA(null);
-    setDiff(null);
+    setDiffRecord(null);
+    setFailedCompareKey(null);
     setCropRect(null);
     setIsCropping(false);
     setSelectedRegionId(null);
   }, []);
 
   const handleClearB = React.useCallback(() => {
+    loadIdBRef.current += 1;
+    setLoadingB(false);
     setProofB(null);
-    setDiff(null);
+    setDiffRecord(null);
+    setFailedCompareKey(null);
     setSelectedRegionId(null);
   }, []);
 
   const handleClearBoth = React.useCallback(() => {
+    loadIdARef.current += 1;
+    loadIdBRef.current += 1;
+    setLoadingA(false);
+    setLoadingB(false);
     setProofA(null);
     setProofB(null);
-    setDiff(null);
+    setDiffRecord(null);
+    setFailedCompareKey(null);
     setCropRect(null);
     setIsCropping(false);
     setManualOffsetX(0);
@@ -400,15 +523,15 @@ export default function LabelDiffWorkbench() {
   );
 
   const handleDownloadPng = React.useCallback(() => {
-    if (!diff || !proofA || !proofB) {
+    if (!diff || comparing || !proofA || !proofB) {
       return;
     }
     exportDiffPng(diff, proofA.fileName, proofB.fileName);
-  }, [diff, proofA, proofB]);
+  }, [diff, comparing, proofA, proofB]);
 
-  const handleCopyReport = React.useCallback(async () => {
-    if (!diff || !proofA || !proofB) {
-      return;
+  const handleCopyReport = React.useCallback(async (): Promise<boolean> => {
+    if (!diff || comparing || !proofA || !proofB || !navigator.clipboard?.writeText) {
+      return false;
     }
     const report = buildVerificationReport({
       proofA,
@@ -419,10 +542,13 @@ export default function LabelDiffWorkbench() {
       autoAlign,
       cropRect,
     });
-    if (navigator.clipboard?.writeText) {
+    try {
       await navigator.clipboard.writeText(report);
+      return true;
+    } catch {
+      return false;
     }
-  }, [diff, proofA, proofB, sensitivity, grayscale, autoAlign, cropRect]);
+  }, [diff, comparing, proofA, proofB, sensitivity, grayscale, autoAlign, cropRect]);
 
   const handleViewModeChange = (nextMode: DiffViewMode) => {
     setViewMode(nextMode);
@@ -534,7 +660,7 @@ export default function LabelDiffWorkbench() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-separator bg-card px-4 py-2">
             <div className="flex flex-wrap items-center gap-2">
               <div
-                role="tablist"
+                role="group"
                 aria-label="Comparison view mode"
                 className="inline-flex items-center gap-0.5 rounded-md border border-stroke-primary bg-muted p-0.5"
               >
@@ -542,8 +668,7 @@ export default function LabelDiffWorkbench() {
                   <button
                     key={mode.value}
                     type="button"
-                    role="tab"
-                    aria-selected={viewMode === mode.value}
+                    aria-pressed={viewMode === mode.value}
                     onClick={() => handleViewModeChange(mode.value)}
                     className={cn(
                       "cursor-pointer rounded-[4px] px-2.5 py-1 font-ui text-[12px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -561,7 +686,7 @@ export default function LabelDiffWorkbench() {
                 <div className="inline-flex items-center gap-1 rounded-sm border border-border bg-subtle px-1.5 py-0.5">
                   <button
                     type="button"
-                    onClick={() => setFlickerPlaying((prev) => !prev)}
+                    onClick={() => setFlickerPlayOverride(!flickerPlaying)}
                     aria-label={
                       flickerPlaying ? "Pause flicker" : "Play flicker"
                     }
@@ -669,6 +794,7 @@ export default function LabelDiffWorkbench() {
             )}
 
             <div
+              role="group"
               className="inline-flex items-center gap-0.5"
               aria-label="Manual 1 pixel alignment nudge"
             >
@@ -786,7 +912,7 @@ export default function LabelDiffWorkbench() {
                 className="text-muted-foreground"
               />
               <span className="font-ui text-[11.5px] text-muted-foreground">
-                Sensitivity
+                Tolerance
               </span>
               <input
                 type="range"
@@ -795,7 +921,7 @@ export default function LabelDiffWorkbench() {
                 step={0.01}
                 value={sensitivity}
                 onChange={(e) => setSensitivity(Number(e.target.value))}
-                aria-label="Pixel comparison sensitivity threshold"
+                aria-label="Pixel comparison color tolerance threshold"
                 className="w-20 cursor-pointer accent-primary"
               />
               <span className="w-8 text-right font-mono text-[11px] text-foreground tabular-nums">
@@ -832,7 +958,7 @@ export default function LabelDiffWorkbench() {
             <span>
               {isCropping
                 ? "Drag across the proof to define a comparison box"
-                : "Scroll to zoom · Drag to pan · Click a numbered region to focus"}
+                : "Ctrl+scroll to zoom · Drag to pan · Click a numbered region to focus"}
             </span>
             <span className="tabular-nums">
               {cropRect

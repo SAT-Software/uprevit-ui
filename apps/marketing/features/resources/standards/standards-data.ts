@@ -125,7 +125,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
       {
         area: "QMSR labeling & packaging control",
         obligation:
-          "Written procedures governing label integrity, accuracy review prior to release, storage separation to prevent mix-ups, and Master Device File traceability.",
+          "Written procedures governing label integrity, accuracy review prior to release, storage separation to prevent mix-ups, and Medical Device File traceability.",
         reference: "21 CFR § 820.45"
       },
       {
@@ -372,7 +372,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
       directMarking:
         "Proposed to align with EU MDR reusable device direct marking rules under the upcoming UK pre-market SI.",
       keyDeadlines:
-        "UK PMS Part 4A took effect June 16, 2025; CE mark transitional acceptance in GB extends to June 30, 2028 (legacy MDD/AIMDD) and June 30, 2030 (EU MDR/IVDR)."
+        "UK PMS Part 4A took effect June 16, 2025; CE mark transitional acceptance in GB extends to June 30, 2028 (legacy MDD/AIMDD) and June 30, 2030 (legacy IVDD and EU MDR/IVDR), alongside MHRA's ongoing proposals for indefinite CE recognition."
     },
     languageAndEifuDetails: {
       summary:
@@ -855,8 +855,8 @@ export const STANDARDS_DATA: StandardEntry[] = [
     lastVerified: "2026",
     summary:
       "Mandatory Simplified Chinese labeling strictly aligned to approved Product Technical Requirements (PTR), China Agent details, and NMPA UDID expansion to Class II and Class I devices.",
-    udiStatusShort: "Phased (Class III live)",
-    udiDetailShort: "Class III active; Class II Jun 2027; Class I Jun 2029",
+    udiStatusShort: "Phased (Class III & Batch 3 live)",
+    udiDetailShort: "Class III & Batch 3 Class II live; remaining Class II Jun 2027",
     udiTone: "phased",
     languageShort: "Simplified Chinese",
     languageDetail: "Mandatory on all labels & IFUs",
@@ -865,7 +865,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     overview: [
       "China regulates medical device registration, manufacturing, and labeling under State Council Order No. 739 (Regulations on the Supervision and Administration of Medical Devices) and CFDA Order No. 6 (Provisions on the Administration of Instructions for Use and Labels of Medical Devices), enforced by the National Medical Products Administration (NMPA).",
       "NMPA enforces strict literal alignment between commercial Simplified Chinese labels/IFUs and the approved Registration Certificate, Product Technical Requirements (PTR), and registered IFU dossier. Any deviation in model naming, intended use, or technical specifications can trigger customs holds or administrative penalties.",
-      "China's national Unique Device Identification Database (NMPA UDID) is already mandatory for all Class III medical devices and major Class II categories, with remaining Class II devices and Class I IVDs scheduled for June 1, 2027, and remaining Class I devices for June 1, 2029."
+      "China's national Unique Device Identification Database (NMPA UDID) is already mandatory for all Class III medical devices and Batch 3 select Class II categories (from June 1, 2024 under Announcement 2023 No. 22), with all remaining Class II devices and Class I IVDs scheduled for June 1, 2027, and remaining Class I devices for June 1, 2029."
     ],
     labelingRequirements: [
       {
@@ -908,7 +908,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
       directMarking:
         "Required for specified reusable devices and certain high-value implantables per NMPA UDI implementation guidelines.",
       keyDeadlines:
-        "Class III & initial Class II batches: already mandatory · Remaining Class II & Class I IVD: June 1, 2027 · Remaining Class I devices: June 1, 2029."
+        "Class III (2021–2022) & Batch 3 select Class II (June 1, 2024, Announcement 2023 No. 22): already mandatory · Remaining Class II & Class I IVD: June 1, 2027 · Remaining Class I devices: June 1, 2029."
     },
     languageAndEifuDetails: {
       summary:

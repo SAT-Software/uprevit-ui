@@ -2,6 +2,32 @@ import type { LoadedProof } from "./types";
 
 const MAX_RENDER_DIMENSION = 2400;
 const DEFAULT_PDF_DPI = 200;
+const THUMB_SIZE = 88;
+
+export function createThumbnailDataUrl(
+  sourceCanvas: HTMLCanvasElement,
+  width: number,
+  height: number,
+): string {
+  const thumb = document.createElement("canvas");
+  thumb.width = THUMB_SIZE;
+  thumb.height = THUMB_SIZE;
+  const ctx = thumb.getContext("2d");
+  if (!ctx) {
+    return "";
+  }
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, THUMB_SIZE, THUMB_SIZE);
+  const scale = Math.min(THUMB_SIZE / Math.max(1, width), THUMB_SIZE / Math.max(1, height));
+  const drawW = width * scale;
+  const drawH = height * scale;
+  const dx = (THUMB_SIZE - drawW) / 2;
+  const dy = (THUMB_SIZE - drawH) / 2;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(sourceCanvas, dx, dy, drawW, drawH);
+  return thumb.toDataURL("image/png");
+}
 
 const ACCEPTED_MIME_TYPES = new Set([
   "application/pdf",
@@ -69,35 +95,44 @@ function extractOrderedPdfText(items: readonly unknown[]): string {
     return "";
   }
 
-  positioned.sort((a, b) => {
-    const lineTolerance = Math.max(a.height, b.height) * 0.55;
-    if (Math.abs(a.y - b.y) > lineTolerance) {
-      return b.y - a.y;
-    }
-    return a.x - b.x;
-  });
+  positioned.sort((a, b) => b.y - a.y || a.x - b.x);
 
-  const lines: string[] = [];
-  let currentLine: string[] = [];
-  let currentY = positioned[0].y;
-  let currentLineHeight = positioned[0].height;
-
+  const lineBuckets: { y: number; height: number; items: RawTextItem[] }[] = [];
   for (const item of positioned) {
-    const tolerance = Math.max(currentLineHeight, item.height) * 0.55;
-    if (Math.abs(item.y - currentY) > tolerance && currentLine.length > 0) {
-      lines.push(currentLine.join(" ").replace(/\s+/g, " ").trim());
-      currentLine = [];
-      currentY = item.y;
-      currentLineHeight = item.height;
+    let matched: { y: number; height: number; items: RawTextItem[] } | null = null;
+    for (let i = lineBuckets.length - 1; i >= 0; i -= 1) {
+      const bucket = lineBuckets[i];
+      const tolerance = Math.max(bucket.height, item.height) * 0.55;
+      if (Math.abs(item.y - bucket.y) <= tolerance) {
+        matched = bucket;
+        break;
+      }
+      if (bucket.y - item.y > Math.max(bucket.height, item.height) * 2) {
+        break;
+      }
     }
-    currentLine.push(item.str);
+    if (matched) {
+      matched.items.push(item);
+      matched.height = Math.max(matched.height, item.height);
+    } else {
+      lineBuckets.push({ y: item.y, height: item.height, items: [item] });
+    }
   }
 
-  if (currentLine.length > 0) {
-    lines.push(currentLine.join(" ").replace(/\s+/g, " ").trim());
-  }
+  lineBuckets.sort((a, b) => b.y - a.y);
 
-  return lines.filter(Boolean).join("\n");
+  const lines = lineBuckets
+    .map((bucket) => {
+      bucket.items.sort((a, b) => a.x - b.x);
+      return bucket.items
+        .map((item) => item.str)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+    })
+    .filter(Boolean);
+
+  return lines.join("\n");
 }
 
 async function renderPdfBytesPage(
@@ -107,7 +142,7 @@ async function renderPdfBytesPage(
   existingId?: string,
 ): Promise<LoadedProof> {
   const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
+  pdfjs.GlobalWorkerOptions.workerSrc = `/pdfjs/pdf.worker.min.mjs?v=${encodeURIComponent(pdfjs.version)}`;
 
   const loadingTask = pdfjs.getDocument({
     data: new Uint8Array(bytes.slice(0)),
@@ -155,7 +190,7 @@ async function renderPdfBytesPage(
     }).promise;
 
     const imageData = ctx.getImageData(0, 0, width, height);
-    const previewUrl = canvas.toDataURL("image/png");
+    const thumbnailUrl = createThumbnailDataUrl(canvas, width, height);
 
     const rawText = await page.getTextContent();
     const textContent = extractOrderedPdfText(rawText.items);
@@ -165,14 +200,13 @@ async function renderPdfBytesPage(
       id: existingId ?? `${fileName}-${Date.now()}`,
       fileName,
       kind: "pdf",
-      mimeType: "application/pdf",
       width,
       height,
       dpi: effectiveDpi,
       pageCount,
       currentPage: safePage,
       imageData,
-      previewUrl,
+      thumbnailUrl,
       textContent,
       hasSelectableText,
       pdfBytes: bytes,
@@ -217,20 +251,19 @@ async function loadImageFile(file: File): Promise<LoadedProof> {
     ctx.drawImage(img, 0, 0, width, height);
 
     const imageData = ctx.getImageData(0, 0, width, height);
-    const previewUrl = canvas.toDataURL("image/png");
+    const thumbnailUrl = createThumbnailDataUrl(canvas, width, height);
 
     return {
       id: `${file.name}-${Date.now()}`,
       fileName: file.name,
       kind: "image",
-      mimeType: file.type || "image/png",
       width,
       height,
       dpi: null,
       pageCount: 1,
       currentPage: 1,
       imageData,
-      previewUrl,
+      thumbnailUrl,
       textContent: "",
       hasSelectableText: false,
     };

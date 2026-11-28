@@ -11,11 +11,34 @@ import {
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
 import { TileRow, TileSpacerRow } from "@/components/TileGrid";
-import {
-  STANDARDS_DATA,
-  STANDARDS_DISCLAIMER,
-  type StandardEntryType,
+import type {
+  StandardEntry,
+  StandardEntryType,
 } from "./standards-data";
+
+export type StandardCardSummary = Pick<
+  StandardEntry,
+  | "slug"
+  | "title"
+  | "code"
+  | "jurisdiction"
+  | "countryCode"
+  | "region"
+  | "type"
+  | "authority"
+  | "authorityShort"
+  | "statusBadge"
+  | "statusTone"
+  | "summary"
+  | "udiStatusShort"
+  | "languageShort"
+  | "eifuShort"
+>;
+
+interface StandardsGlossarySectionProps {
+  standards: StandardCardSummary[];
+  disclaimer: string;
+}
 
 type TypeFilter = "all" | StandardEntryType;
 
@@ -47,7 +70,10 @@ const JURISDICTION_PILLS = [
   "EAEU",
 ] as const;
 
-export default function StandardsGlossarySection() {
+export default function StandardsGlossarySection({
+  standards,
+  disclaimer,
+}: StandardsGlossarySectionProps) {
   const [query, setQuery] = React.useState("");
   const [typeFilter, setTypeFilter] = React.useState<TypeFilter>("all");
   const [activeJurisdiction, setActiveJurisdiction] =
@@ -56,7 +82,7 @@ export default function StandardsGlossarySection() {
   const normalizedQuery = query.trim().toLowerCase();
 
   const filteredStandards = React.useMemo(() => {
-    return STANDARDS_DATA.filter((item) => {
+    return standards.filter((item) => {
       if (typeFilter !== "all" && item.type !== typeFilter) return false;
       if (
         activeJurisdiction !== ALL_JURISDICTION &&
@@ -84,7 +110,7 @@ export default function StandardsGlossarySection() {
 
       return haystack.includes(normalizedQuery);
     });
-  }, [typeFilter, activeJurisdiction, normalizedQuery]);
+  }, [standards, typeFilter, activeJurisdiction, normalizedQuery]);
 
   const trailingPlaceholders =
     filteredStandards.length > 0 && filteredStandards.length % 3 !== 0
@@ -233,7 +259,7 @@ export default function StandardsGlossarySection() {
               aria-live="polite"
               className="font-mono text-label text-faint-foreground tabular-nums"
             >
-              Showing {filteredStandards.length} of {STANDARDS_DATA.length}{" "}
+              Showing {filteredStandards.length} of {standards.length}{" "}
               standards
             </div>
           </div>
@@ -378,7 +404,7 @@ export default function StandardsGlossarySection() {
           className="mt-0.5 shrink-0 text-faint-foreground"
         />
         <p className="max-w-[920px] font-ui text-body-s leading-[20px] text-muted-foreground">
-          {STANDARDS_DISCLAIMER}
+          {disclaimer}
         </p>
       </TileRow>
 

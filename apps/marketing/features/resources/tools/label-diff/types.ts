@@ -13,18 +13,16 @@ export interface LoadedProof {
   id: string;
   fileName: string;
   kind: FileKind;
-  mimeType: string;
   width: number;
   height: number;
   dpi: number | null;
   pageCount: number;
   currentPage: number;
   imageData: ImageData;
-  previewUrl: string;
+  thumbnailUrl: string;
   textContent: string;
   hasSelectableText: boolean;
   pdfBytes?: ArrayBuffer;
-  isSample?: boolean;
 }
 
 export interface DiffRegion {
@@ -60,11 +58,14 @@ export interface DiffWorkerRequest {
 
 export interface DiffWorkerResponse {
   requestId: number;
+  error?: string;
   width: number;
   height: number;
   diffBuffer: ArrayBuffer;
   alignedBBuffer: ArrayBuffer;
   regions: DiffRegion[];
+  totalRegions: number;
+  minRegionPixels: number;
   mismatchedPixels: number;
   comparedPixels: number;
   mismatchPercent: number;
@@ -74,6 +75,7 @@ export interface DiffWorkerResponse {
   autoOffsetY: number;
   elapsedMs: number;
   scaledRevB: boolean;
+  aspectRatioWarning: boolean;
 }
 
 export interface DiffResult {
@@ -82,6 +84,8 @@ export interface DiffResult {
   diffImageData: ImageData;
   alignedBImageData: ImageData;
   regions: DiffRegion[];
+  totalRegions: number;
+  minRegionPixels: number;
   mismatchedPixels: number;
   comparedPixels: number;
   mismatchPercent: number;
@@ -91,6 +95,7 @@ export interface DiffResult {
   autoOffsetY: number;
   elapsedMs: number;
   scaledRevB: boolean;
+  aspectRatioWarning: boolean;
 }
 
 export interface TextDiffSegment {

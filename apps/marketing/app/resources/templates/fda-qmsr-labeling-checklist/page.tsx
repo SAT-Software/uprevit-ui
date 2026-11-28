@@ -38,18 +38,12 @@ const breadcrumbSchema = {
     {
       "@type": "ListItem",
       position: 1,
-      name: "Resources",
-      item: `${siteUrl}/resources`,
-    },
-    {
-      "@type": "ListItem",
-      position: 2,
       name: "Templates",
       item: `${siteUrl}/resources/templates`,
     },
     {
       "@type": "ListItem",
-      position: 3,
+      position: 2,
       name: "FDA QMSR Labeling & Packaging Checklist",
       item: `${siteUrl}/resources/templates/fda-qmsr-labeling-checklist`,
     },

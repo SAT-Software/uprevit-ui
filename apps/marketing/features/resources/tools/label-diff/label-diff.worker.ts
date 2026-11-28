@@ -10,6 +10,7 @@ const MAX_AUTO_SHIFT = 48;
 const MIN_REGION_PIXELS = 6;
 const MERGE_GAP_Y_PX = 18;
 const REGION_PAD_PX = 4;
+const MAX_REGIONS = 200;
 
 function resizeRgbaBilinear(
   src: Uint8ClampedArray,
@@ -385,12 +386,107 @@ function describeLocation(
   return `${row} ${col}`;
 }
 
+function mergeBoxesSpatial(
+  boxes: RawBox[],
+  mergeGapX: number,
+  mergeGapY: number,
+): RawBox[] {
+  const n = boxes.length;
+  if (n <= 1) {
+    return boxes;
+  }
+
+  const parent = new Int32Array(n);
+  for (let i = 0; i < n; i += 1) {
+    parent[i] = i;
+  }
+
+  const find = (x: number): number => {
+    let root = x;
+    while (parent[root] !== root) {
+      root = parent[root];
+    }
+    let cur = x;
+    while (parent[cur] !== root) {
+      const next = parent[cur];
+      parent[cur] = root;
+      cur = next;
+    }
+    return root;
+  };
+
+  const union = (a: number, b: number): void => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) {
+      parent[rb] = ra;
+    }
+  };
+
+  const cellW = Math.max(16, mergeGapX);
+  const cellH = Math.max(16, mergeGapY);
+  const grid = new Map<string, number[]>();
+
+  for (let i = 0; i < n; i += 1) {
+    const b = boxes[i];
+    const gx0 = Math.floor((b.minX - mergeGapX) / cellW);
+    const gx1 = Math.floor((b.maxX + mergeGapX) / cellW);
+    const gy0 = Math.floor((b.minY - mergeGapY) / cellH);
+    const gy1 = Math.floor((b.maxY + mergeGapY) / cellH);
+
+    for (let gy = gy0; gy <= gy1; gy += 1) {
+      for (let gx = gx0; gx <= gx1; gx += 1) {
+        const key = `${gx},${gy}`;
+        let bucket = grid.get(key);
+        if (!bucket) {
+          bucket = [];
+          grid.set(key, bucket);
+        }
+        for (let k = 0; k < bucket.length; k += 1) {
+          const j = bucket[k];
+          if (find(i) === find(j)) {
+            continue;
+          }
+          const other = boxes[j];
+          if (
+            b.minX - mergeGapX <= other.maxX &&
+            other.minX - mergeGapX <= b.maxX &&
+            b.minY - mergeGapY <= other.maxY &&
+            other.minY - mergeGapY <= b.maxY
+          ) {
+            union(i, j);
+          }
+        }
+        bucket.push(i);
+      }
+    }
+  }
+
+  const grouped = new Map<number, RawBox>();
+  for (let i = 0; i < n; i += 1) {
+    const root = find(i);
+    const box = boxes[i];
+    const acc = grouped.get(root);
+    if (!acc) {
+      grouped.set(root, { ...box });
+    } else {
+      if (box.minX < acc.minX) acc.minX = box.minX;
+      if (box.minY < acc.minY) acc.minY = box.minY;
+      if (box.maxX > acc.maxX) acc.maxX = box.maxX;
+      if (box.maxY > acc.maxY) acc.maxY = box.maxY;
+      acc.pixelCount += box.pixelCount;
+    }
+  }
+
+  return Array.from(grouped.values());
+}
+
 function extractDiffRegions(
   mask: Uint8Array,
   width: number,
   height: number,
   comparedPixels: number,
-): DiffRegion[] {
+): { regions: DiffRegion[]; totalRegions: number } {
   const visited = new Uint8Array(width * height);
   const queue = new Int32Array(width * height);
   const rawBoxes: RawBox[] = [];
@@ -452,36 +548,25 @@ function extractDiffRegions(
   }
 
   const mergeGapX = Math.max(44, Math.round(width * 0.04));
-  let merged = true;
-  while (merged) {
-    merged = false;
-    for (let i = 0; i < rawBoxes.length; i += 1) {
-      for (let j = i + 1; j < rawBoxes.length; j += 1) {
-        const a = rawBoxes[i];
-        const b = rawBoxes[j];
-        const overlapsX =
-          a.minX - mergeGapX <= b.maxX && b.minX - mergeGapX <= a.maxX;
-        const overlapsY =
-          a.minY - MERGE_GAP_Y_PX <= b.maxY && b.minY - MERGE_GAP_Y_PX <= a.maxY;
-        if (overlapsX && overlapsY) {
-          a.minX = Math.min(a.minX, b.minX);
-          a.minY = Math.min(a.minY, b.minY);
-          a.maxX = Math.max(a.maxX, b.maxX);
-          a.maxY = Math.max(a.maxY, b.maxY);
-          a.pixelCount += b.pixelCount;
-          rawBoxes.splice(j, 1);
-          merged = true;
-          break;
-        }
-      }
-      if (merged) {
-        break;
-      }
+  let mergedBoxes = mergeBoxesSpatial(rawBoxes, mergeGapX, MERGE_GAP_Y_PX);
+  for (let pass = 0; pass < 3; pass += 1) {
+    const next = mergeBoxesSpatial(mergedBoxes, mergeGapX, MERGE_GAP_Y_PX);
+    if (next.length === mergedBoxes.length) {
+      break;
     }
+    mergedBoxes = next;
   }
 
+  const totalRegions = mergedBoxes.length;
+  const visibleBoxes =
+    mergedBoxes.length > MAX_REGIONS
+      ? [...mergedBoxes]
+          .sort((a, b) => b.pixelCount - a.pixelCount)
+          .slice(0, MAX_REGIONS)
+      : mergedBoxes;
+
   const bandHeight = 48;
-  rawBoxes.sort((a, b) => {
+  visibleBoxes.sort((a, b) => {
     const bandA = Math.floor(a.minY / bandHeight);
     const bandB = Math.floor(b.minY / bandHeight);
     if (bandA !== bandB) {
@@ -491,7 +576,7 @@ function extractDiffRegions(
   });
 
   const denom = Math.max(1, comparedPixels);
-  return rawBoxes.map((box, index) => {
+  const regions = visibleBoxes.map((box, index) => {
     const x = Math.max(0, box.minX - REGION_PAD_PX);
     const y = Math.max(0, box.minY - REGION_PAD_PX);
     const maxX = Math.min(width - 1, box.maxX + REGION_PAD_PX);
@@ -512,6 +597,8 @@ function extractDiffRegions(
       locationLabel: describeLocation(cx, cy, width, height),
     };
   });
+
+  return { regions, totalRegions };
 }
 
 interface WorkerScope {
@@ -534,130 +621,180 @@ workerScope.onmessage = (event: MessageEvent<DiffWorkerRequest>) => {
     options,
   } = event.data;
 
-  const width = widthA;
-  const height = heightA;
-  const rgbaA = new Uint8ClampedArray(bufferA);
-  const rawB = new Uint8ClampedArray(bufferB);
+  try {
+    const width = widthA;
+    const height = heightA;
+    const rgbaA = new Uint8ClampedArray(bufferA);
+    const rawB = new Uint8ClampedArray(bufferB);
 
-  const scaledRevB = widthB !== width || heightB !== height;
-  const normalizedB = scaledRevB
-    ? resizeRgbaBilinear(rawB, widthB, heightB, width, height)
-    : rawB;
+    const scaledRevB = widthB !== width || heightB !== height;
+    const arA = width / Math.max(1, height);
+    const arB = widthB / Math.max(1, heightB);
+    const aspectRatioWarning =
+      scaledRevB && Math.abs(arA - arB) / Math.max(0.0001, arA) > 0.01;
+    const normalizedB = scaledRevB
+      ? resizeRgbaBilinear(rawB, widthB, heightB, width, height)
+      : rawB;
 
-  const autoOffset = options.autoAlign
-    ? estimateAlignmentOffset(rgbaA, normalizedB, width, height, options.cropRect)
-    : { offsetX: 0, offsetY: 0 };
+    const autoOffset = options.autoAlign
+      ? estimateAlignmentOffset(
+          rgbaA,
+          normalizedB,
+          width,
+          height,
+          options.cropRect,
+        )
+      : { offsetX: 0, offsetY: 0 };
 
-  const offsetX = autoOffset.offsetX + options.manualOffsetX;
-  const offsetY = autoOffset.offsetY + options.manualOffsetY;
+    const offsetX = autoOffset.offsetX + options.manualOffsetX;
+    const offsetY = autoOffset.offsetY + options.manualOffsetY;
 
-  const alignedB = shiftRgba(normalizedB, width, height, offsetX, offsetY);
-  const cmpA = options.grayscale ? toLuminanceRgba(rgbaA) : rgbaA;
-  const cmpB = options.grayscale ? toLuminanceRgba(alignedB) : alignedB;
+    const alignedB = shiftRgba(normalizedB, width, height, offsetX, offsetY);
+    const cmpA = options.grayscale ? toLuminanceRgba(rgbaA) : rgbaA;
+    const cmpB = options.grayscale ? toLuminanceRgba(alignedB) : alignedB;
 
-  const totalPixels = width * height;
-  const ignoreMask = new Uint8Array(totalPixels);
+    const totalPixels = width * height;
+    const ignoreMask = new Uint8Array(totalPixels);
 
-  const overlapX0 = Math.max(0, offsetX);
-  const overlapX1 = Math.min(width, width + offsetX);
-  const overlapY0 = Math.max(0, offsetY);
-  const overlapY1 = Math.min(height, height + offsetY);
+    const overlapX0 = Math.max(0, offsetX);
+    const overlapX1 = Math.min(width, width + offsetX);
+    const overlapY0 = Math.max(0, offsetY);
+    const overlapY1 = Math.min(height, height + offsetY);
 
-  const cropX0 = options.cropRect
-    ? Math.max(0, Math.floor(options.cropRect.x))
-    : 0;
-  const cropY0 = options.cropRect
-    ? Math.max(0, Math.floor(options.cropRect.y))
-    : 0;
-  const cropX1 = options.cropRect
-    ? Math.min(width, Math.ceil(options.cropRect.x + options.cropRect.width))
-    : width;
-  const cropY1 = options.cropRect
-    ? Math.min(height, Math.ceil(options.cropRect.y + options.cropRect.height))
-    : height;
+    const cropX0 = options.cropRect
+      ? Math.max(0, Math.floor(options.cropRect.x))
+      : 0;
+    const cropY0 = options.cropRect
+      ? Math.max(0, Math.floor(options.cropRect.y))
+      : 0;
+    const cropX1 = options.cropRect
+      ? Math.min(width, Math.ceil(options.cropRect.x + options.cropRect.width))
+      : width;
+    const cropY1 = options.cropRect
+      ? Math.min(height, Math.ceil(options.cropRect.y + options.cropRect.height))
+      : height;
 
-  let comparedPixels = 0;
-  for (let y = 0; y < height; y += 1) {
-    const inY =
-      y >= overlapY0 && y < overlapY1 && y >= cropY0 && y < cropY1;
-    const row = y * width;
-    for (let x = 0; x < width; x += 1) {
-      const inX =
-        x >= overlapX0 && x < overlapX1 && x >= cropX0 && x < cropX1;
-      if (inY && inX) {
-        comparedPixels += 1;
-      } else {
-        ignoreMask[row + x] = 1;
+    let comparedPixels = 0;
+    for (let y = 0; y < height; y += 1) {
+      const inY =
+        y >= overlapY0 && y < overlapY1 && y >= cropY0 && y < cropY1;
+      const row = y * width;
+      for (let x = 0; x < width; x += 1) {
+        const inX =
+          x >= overlapX0 && x < overlapX1 && x >= cropX0 && x < cropX1;
+        if (inY && inX) {
+          comparedPixels += 1;
+        } else {
+          ignoreMask[row + x] = 1;
+        }
       }
     }
-  }
 
-  const diffMaskRgba = new Uint8ClampedArray(totalPixels * 4);
-  const mismatchedPixels = pixelmatch(
-    cmpA,
-    cmpB,
-    diffMaskRgba,
-    width,
-    height,
-    {
-      threshold: options.sensitivity,
-      includeAA: false,
-      diffMask: true,
-      checkerboard: false,
-      diffColor: [231, 0, 11],
-      diffColorAlt: [127, 34, 254],
-      ignoreMask,
-    },
-  );
+    const diffMaskRgba = new Uint8ClampedArray(totalPixels * 4);
+    const mismatchedPixels = pixelmatch(
+      cmpA,
+      cmpB,
+      diffMaskRgba,
+      width,
+      height,
+      {
+        threshold: options.sensitivity,
+        includeAA: false,
+        diffMask: true,
+        checkerboard: false,
+        diffColor: [231, 0, 11],
+        diffColorAlt: [127, 34, 254],
+        ignoreMask,
+      },
+    );
 
-  const binaryMask = new Uint8Array(totalPixels);
-  const diffOutput = new Uint8ClampedArray(totalPixels * 4);
+    const binaryMask = new Uint8Array(totalPixels);
+    const diffOutput = new Uint8ClampedArray(totalPixels * 4);
 
-  for (let i = 0; i < totalPixels; i += 1) {
-    const p = i * 4;
-    if (diffMaskRgba[p + 3] > 0) {
-      binaryMask[i] = 1;
-      diffOutput[p] = diffMaskRgba[p];
-      diffOutput[p + 1] = diffMaskRgba[p + 1];
-      diffOutput[p + 2] = diffMaskRgba[p + 2];
-      diffOutput[p + 3] = 255;
-    } else {
-      const lum =
-        0.299 * alignedB[p] + 0.587 * alignedB[p + 1] + 0.114 * alignedB[p + 2];
-      const faded =
-        ignoreMask[i] === 1
-          ? Math.round(lum * 0.25 + 255 * 0.75)
-          : Math.round(lum * 0.42 + 255 * 0.58);
-      diffOutput[p] = faded;
-      diffOutput[p + 1] = faded;
-      diffOutput[p + 2] = faded;
-      diffOutput[p + 3] = 255;
+    for (let i = 0; i < totalPixels; i += 1) {
+      const p = i * 4;
+      if (diffMaskRgba[p + 3] > 0) {
+        binaryMask[i] = 1;
+        diffOutput[p] = diffMaskRgba[p];
+        diffOutput[p + 1] = diffMaskRgba[p + 1];
+        diffOutput[p + 2] = diffMaskRgba[p + 2];
+        diffOutput[p + 3] = 255;
+      } else {
+        const lum =
+          0.299 * alignedB[p] + 0.587 * alignedB[p + 1] + 0.114 * alignedB[p + 2];
+        const faded =
+          ignoreMask[i] === 1
+            ? Math.round(lum * 0.25 + 255 * 0.75)
+            : Math.round(lum * 0.42 + 255 * 0.58);
+        diffOutput[p] = faded;
+        diffOutput[p + 1] = faded;
+        diffOutput[p + 2] = faded;
+        diffOutput[p + 3] = 255;
+      }
     }
+
+    const { regions, totalRegions } = extractDiffRegions(
+      binaryMask,
+      width,
+      height,
+      comparedPixels,
+    );
+    const mismatchPercent =
+      comparedPixels > 0
+        ? Number(((mismatchedPixels / comparedPixels) * 100).toFixed(3))
+        : 0;
+
+    const response: DiffWorkerResponse = {
+      requestId,
+      width,
+      height,
+      diffBuffer: diffOutput.buffer,
+      alignedBBuffer: alignedB.buffer,
+      regions,
+      totalRegions,
+      minRegionPixels: MIN_REGION_PIXELS,
+      mismatchedPixels,
+      comparedPixels,
+      mismatchPercent,
+      offsetX,
+      offsetY,
+      autoOffsetX: autoOffset.offsetX,
+      autoOffsetY: autoOffset.offsetY,
+      elapsedMs: Math.max(1, Math.round(performance.now() - startedAt)),
+      scaledRevB,
+      aspectRatioWarning,
+    };
+
+    workerScope.postMessage(response, [diffOutput.buffer, alignedB.buffer]);
+  } catch (err: unknown) {
+    const emptyA = new ArrayBuffer(0);
+    const emptyB = new ArrayBuffer(0);
+    workerScope.postMessage(
+      {
+        requestId,
+        error:
+          err instanceof Error
+            ? err.message
+            : "Unexpected error during pixel comparison.",
+        width: 0,
+        height: 0,
+        diffBuffer: emptyA,
+        alignedBBuffer: emptyB,
+        regions: [],
+        totalRegions: 0,
+        minRegionPixels: MIN_REGION_PIXELS,
+        mismatchedPixels: 0,
+        comparedPixels: 0,
+        mismatchPercent: 0,
+        offsetX: 0,
+        offsetY: 0,
+        autoOffsetX: 0,
+        autoOffsetY: 0,
+        elapsedMs: Math.max(1, Math.round(performance.now() - startedAt)),
+        scaledRevB: false,
+        aspectRatioWarning: false,
+      },
+      [emptyA, emptyB],
+    );
   }
-
-  const regions = extractDiffRegions(binaryMask, width, height, comparedPixels);
-  const mismatchPercent =
-    comparedPixels > 0
-      ? Number(((mismatchedPixels / comparedPixels) * 100).toFixed(3))
-      : 0;
-
-  const response: DiffWorkerResponse = {
-    requestId,
-    width,
-    height,
-    diffBuffer: diffOutput.buffer,
-    alignedBBuffer: alignedB.buffer,
-    regions,
-    mismatchedPixels,
-    comparedPixels,
-    mismatchPercent,
-    offsetX,
-    offsetY,
-    autoOffsetX: autoOffset.offsetX,
-    autoOffsetY: autoOffset.offsetY,
-    elapsedMs: Math.max(1, Math.round(performance.now() - startedAt)),
-    scaledRevB,
-  };
-
-  workerScope.postMessage(response, [diffOutput.buffer, alignedB.buffer]);
 };

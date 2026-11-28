@@ -5,13 +5,26 @@ import { TileGrid, TileSpacerRow } from "@/components/TileGrid";
 import CTASection from "@/features/marketing/landing-page/CTASection";
 import FooterSection from "@/features/marketing/landing-page/FooterSection";
 import MarketingHeader from "@/features/marketing/marketing-header";
-import StandardDetailPage from "@/features/resources/standards/StandardDetailPage";
+import StandardDetailPage, {
+  type StandardLinkSummary,
+} from "@/features/resources/standards/StandardDetailPage";
 import {
   STANDARDS_DATA,
+  STANDARDS_DISCLAIMER,
   getAdjacentStandards,
   getRelatedStandards,
   getStandardBySlug,
+  type StandardEntry,
 } from "@/features/resources/standards/standards-data";
+
+function toLinkSummary(item: StandardEntry): StandardLinkSummary {
+  return {
+    slug: item.slug,
+    title: item.title,
+    jurisdiction: item.jurisdiction,
+    authorityShort: item.authorityShort,
+  };
+}
 import { pageMetadata, siteUrl } from "@/lib/metadata";
 
 type StandardPageProps = { params: Promise<{ slug: string }> };
@@ -89,9 +102,10 @@ export default async function StandardGlossaryDetailRoute({
         />
         <StandardDetailPage
           entry={entry}
-          related={related}
-          previous={previous}
-          next={next}
+          related={related.map(toLinkSummary)}
+          previous={previous ? toLinkSummary(previous) : null}
+          next={next ? toLinkSummary(next) : null}
+          disclaimer={STANDARDS_DISCLAIMER}
         />
         <CTASection
           title="Keep every market label"

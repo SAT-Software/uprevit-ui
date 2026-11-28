@@ -21,7 +21,7 @@ export interface LabelDiffInspectorProps {
   selectedRegionId: number | null;
   onSelectRegion: (regionId: number) => void;
   onDownloadPng: () => void;
-  onCopyReport: () => Promise<void>;
+  onCopyReport: () => Promise<boolean>;
 }
 
 export function LabelDiffInspector({
@@ -58,7 +58,11 @@ export function LabelDiffInspector({
   }, [bothHaveText, proofA, proofB]);
 
   const handleCopy = async () => {
-    await onCopyReport();
+    const ok = await onCopyReport();
+    if (!ok) {
+      setCopied(false);
+      return;
+    }
     setCopied(true);
     if (copyTimerRef.current !== null) {
       window.clearTimeout(copyTimerRef.current);
@@ -66,7 +70,12 @@ export function LabelDiffInspector({
     copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
   };
 
-  const regionCount = diff?.regions.length ?? 0;
+  const regionCount = diff?.totalRegions ?? 0;
+  const isIdentical = Boolean(diff && diff.mismatchedPixels === 0);
+  const hasMinorChangesOnly = Boolean(
+    diff && diff.mismatchedPixels > 0 && diff.regions.length === 0,
+  );
+  const canExport = Boolean(diff && !comparing);
 
   return (
     <aside className="flex flex-col overflow-hidden rounded-tile bg-tile">
@@ -76,9 +85,13 @@ export function LabelDiffInspector({
             <StatusBadge tone="neutral" size="md">
               {comparing ? "Analyzing proofs…" : "Waiting for proofs"}
             </StatusBadge>
-          ) : regionCount === 0 ? (
+          ) : isIdentical ? (
             <StatusBadge tone="released" size="md">
               Identical
+            </StatusBadge>
+          ) : hasMinorChangesOnly ? (
+            <StatusBadge tone="review" size="md">
+              Minor pixel changes
             </StatusBadge>
           ) : (
             <StatusBadge tone="destructive" size="md">
@@ -125,22 +138,29 @@ export function LabelDiffInspector({
         </div>
 
         {diff?.scaledRevB && (
-          <p className="mt-2.5 rounded-sm border border-separator bg-muted/60 px-2.5 py-1.5 font-ui text-[11.5px] leading-4 text-muted-foreground">
-            Rev B had different pixel dimensions and was auto-normalized to Rev
-            A ({diff.width} × {diff.height} px).
+          <p
+            className={cn(
+              "mt-2.5 rounded-sm border px-2.5 py-1.5 font-ui text-[11.5px] leading-4",
+              diff.aspectRatioWarning
+                ? "border-warning/30 bg-warning-soft text-foreground"
+                : "border-separator bg-muted/60 text-muted-foreground",
+            )}
+          >
+            {diff.aspectRatioWarning
+              ? `Rev B had a different aspect ratio (>1%) and was stretched to Rev A (${diff.width} × ${diff.height} px). Verify label dimensions.`
+              : `Rev B had different pixel dimensions and was auto-normalized to Rev A (${diff.width} × ${diff.height} px).`}
           </p>
         )}
       </div>
 
       <div
-        role="tablist"
+        role="group"
         aria-label="Inspection panels"
         className="flex items-center gap-5 border-b border-separator bg-card px-4 pt-2.5"
       >
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === "visual"}
+          aria-pressed={activeTab === "visual"}
           onClick={() => setActiveTab("visual")}
           className={cn(
             "inline-flex cursor-pointer items-center gap-1.5 border-b-2 pb-2.5 font-ui text-[12.5px] transition-colors",
@@ -157,8 +177,7 @@ export function LabelDiffInspector({
 
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === "text"}
+          aria-pressed={activeTab === "text"}
           onClick={() => setActiveTab("text")}
           className={cn(
             "inline-flex cursor-pointer items-center gap-1.5 border-b-2 pb-2.5 font-ui text-[12.5px] transition-colors",
@@ -181,14 +200,15 @@ export function LabelDiffInspector({
           !diff ? (
             <div className="flex h-full min-h-[200px] flex-col items-center justify-center rounded-md border border-dashed border-separator bg-subtle/40 px-4 py-8 text-center">
               <p className="font-ui text-body-s font-medium text-fg-secondary">
-                No comparison results yet
+                {comparing ? "Running pixel comparison…" : "No comparison results yet"}
               </p>
               <p className="mt-1 max-w-[230px] font-ui text-[12px] leading-4 text-muted-foreground">
-                Load Rev A and Rev B proofs or click Load sample labels to
-                inspect detected regions.
+                {comparing
+                  ? "Aligning proofs and clustering changed pixels locally in your browser."
+                  : "Load Rev A and Rev B proofs or click Load sample labels to inspect detected regions."}
               </p>
             </div>
-          ) : diff.regions.length === 0 ? (
+          ) : isIdentical ? (
             <div className="flex flex-col items-center justify-center rounded-md border border-success/20 bg-success-soft/50 px-4 py-8 text-center">
               <span className="flex size-8 items-center justify-center rounded-full bg-success/15 text-success-strong">
                 <Icon icon={Tick02Icon} size={16} strokeWidth={2.2} />
@@ -197,12 +217,40 @@ export function LabelDiffInspector({
                 No visual differences detected
               </p>
               <p className="mt-1 max-w-[240px] font-ui text-[12px] leading-4 text-muted-foreground">
-                Both proofs match within your current sensitivity setting. Lower
-                sensitivity to inspect finer sub-pixel details.
+                0 changed pixels within your current tolerance setting. Lower
+                tolerance to inspect finer sub-pixel details.
               </p>
             </div>
+          ) : hasMinorChangesOnly ? (
+            <div className="flex items-start gap-2.5 rounded-md border border-warning/30 bg-warning-soft/60 p-3.5">
+              <Icon
+                icon={AlertCircleIcon}
+                size={16}
+                strokeWidth={1.9}
+                className="mt-0.5 shrink-0 text-warning"
+              />
+              <div className="flex flex-col gap-1">
+                <p className="font-ui text-[12.5px] font-medium leading-4 text-foreground">
+                  {diff.mismatchedPixels.toLocaleString()} changed{" "}
+                  {diff.mismatchedPixels === 1 ? "pixel" : "pixels"} detected
+                </p>
+                <p className="font-ui text-[12px] leading-[17px] text-muted-foreground">
+                  Changes were smaller than the {diff.minRegionPixels}px region
+                  box threshold (such as punctuation, a decimal point, or thin
+                  strokes). Inspect the diff overlay directly at higher zoom.
+                </p>
+              </div>
+            </div>
           ) : (
-            diff.regions.map((region) => {
+            <>
+              {diff.totalRegions > diff.regions.length && (
+                <p className="rounded-sm border border-warning/30 bg-warning-soft/60 px-2.5 py-1.5 font-ui text-[11.5px] leading-4 text-foreground">
+                  Showing top {diff.regions.length} largest regions of{" "}
+                  {diff.totalRegions.toLocaleString()} detected. Increase
+                  tolerance or check alignment to reduce noise.
+                </p>
+              )}
+              {diff.regions.map((region) => {
               const isSelected = selectedRegionId === region.id;
               return (
                 <button
@@ -247,7 +295,8 @@ export function LabelDiffInspector({
                   </div>
                 </button>
               );
-            })
+            })}
+            </>
           )
         ) : !proofA || !proofB ? (
           <div className="flex h-full min-h-[200px] flex-col items-center justify-center rounded-md border border-dashed border-separator bg-subtle/40 px-4 py-8 text-center">
@@ -321,7 +370,7 @@ export function LabelDiffInspector({
       <div className="flex flex-col gap-2 border-t border-separator bg-card p-3.5">
         <button
           type="button"
-          disabled={!diff}
+          disabled={!canExport}
           onClick={onDownloadPng}
           className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-sm border border-primary-700 bg-primary px-3.5 font-ui text-[13px] font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] outline-none transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
         >
@@ -331,7 +380,7 @@ export function LabelDiffInspector({
 
         <button
           type="button"
-          disabled={!diff}
+          disabled={!canExport}
           onClick={handleCopy}
           className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-sm border border-stroke-strong bg-card px-3.5 font-ui text-[13px] font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition-[background-color,transform] duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
         >

@@ -15,11 +15,7 @@ import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
 import { TileRow, TileSpacerRow } from "@/components/TileGrid";
 import { StatusBadge } from "@/features/marketing/landing-page/StatusBadge";
-import {
-  STANDARDS_DISCLAIMER,
-  type StandardEntry,
-  type UdiStatusTone,
-} from "./standards-data";
+import type { StandardEntry, UdiStatusTone } from "./standards-data";
 
 const SECTION_NAV = [
   { id: "overview", title: "Overview" },
@@ -101,11 +97,17 @@ function CopyStandardLinkButton({
   );
 }
 
+export type StandardLinkSummary = Pick<
+  StandardEntry,
+  "slug" | "title" | "jurisdiction" | "authorityShort"
+>;
+
 export interface StandardDetailPageProps {
   entry: StandardEntry;
-  related: StandardEntry[];
-  previous: StandardEntry | null;
-  next: StandardEntry | null;
+  related: StandardLinkSummary[];
+  previous: StandardLinkSummary | null;
+  next: StandardLinkSummary | null;
+  disclaimer: string;
 }
 
 export default function StandardDetailPage({
@@ -113,6 +115,7 @@ export default function StandardDetailPage({
   related,
   previous,
   next,
+  disclaimer,
 }: StandardDetailPageProps) {
   const [activeId, setActiveId] = React.useState<string>(SECTION_NAV[0].id);
   const [mobileTocOpen, setMobileTocOpen] = React.useState(false);
@@ -137,16 +140,8 @@ export default function StandardDetailPage({
     };
 
     updateActive();
-
-    const observer = new IntersectionObserver(updateActive, {
-      rootMargin: "-88px 0px -65% 0px",
-      threshold: 0,
-    });
-
-    elements.forEach((el) => observer.observe(el));
     window.addEventListener("scroll", updateActive, { passive: true });
     return () => {
-      observer.disconnect();
       window.removeEventListener("scroll", updateActive);
     };
   }, [entry.slug]);
@@ -680,7 +675,7 @@ export default function StandardDetailPage({
                 strokeWidth={1.8}
                 className="mt-0.5 shrink-0 text-faint-foreground"
               />
-              <p>{STANDARDS_DISCLAIMER}</p>
+              <p>{disclaimer}</p>
             </div>
 
             {related.length > 0 && (
