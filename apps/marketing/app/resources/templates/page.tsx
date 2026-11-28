@@ -1,4 +1,5 @@
-import { pageMetadata } from "@/lib/metadata";
+import { pageMetadata, siteUrl } from "@/lib/metadata";
+import { JsonLd } from "@/components/JsonLd";
 import { TileGrid, TileSpacerRow } from "@/components/TileGrid";
 import MarketingHeader from "@/features/marketing/marketing-header";
 import CTASection from "@/features/marketing/landing-page/CTASection";
@@ -6,15 +7,30 @@ import FooterSection from "@/features/marketing/landing-page/FooterSection";
 import TemplatesSection from "@/features/resources/templates/TemplatesSection";
 
 export const metadata = pageMetadata(
-  "Labeling Templates",
-  "Practical medical device labeling templates from Uprevit. Coming soon.",
+  "Medical Device Labeling Templates",
+  "Ungated, audit-ready checklists and Excel workbooks built for FDA QMSR, EU MDR, and ISO 13485 medical device labeling reviews.",
   "/resources/templates",
-  false,
+  true,
 );
+
+const templatesSchema = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "Medical Device Labeling Templates",
+  description:
+    "Ungated, audit-ready checklists and Excel workbooks built for FDA QMSR, EU MDR, and ISO 13485 medical device labeling reviews.",
+  url: `${siteUrl}/resources/templates`,
+  publisher: {
+    "@type": "Organization",
+    name: "Uprevit",
+    url: siteUrl,
+  },
+};
 
 export default function TemplatesPage() {
   return (
     <TileGrid>
+      <JsonLd data={templatesSchema} />
       <MarketingHeader inTileGrid />
       <TileSpacerRow />
       <main id="main-content" className="contents">
