@@ -41,7 +41,7 @@ export interface TileRowProps extends ComponentPropsWithoutRef<"div"> {
   centerClassName?: string;
   railClassName?: string;
   splitCenter?: boolean;
-  as?: "div" | "section" | "header" | "footer";
+  as?: "div" | "section" | "header" | "main" | "footer";
 }
 
 export function TileRow({

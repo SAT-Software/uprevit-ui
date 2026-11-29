@@ -1,4 +1,4 @@
-import { TileRow, TileSpacerRow } from "@/components/TileGrid";
+import { TileRow, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 import { blogPosts, formatBlogDate } from "@/lib/blog";
 import { BlogNewsletterSection } from "./BlogNewsletterSection";
 import type { BlogPostSummary } from "./BlogPostCard";

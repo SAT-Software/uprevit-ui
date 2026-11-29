@@ -1,7 +1,7 @@
 "use client";
 
 import { MotionConfig, motion } from "motion/react";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 import { SectionHeader } from "@/features/marketing/landing-page/SectionHeader";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;

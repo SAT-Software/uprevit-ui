@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
-import { TileSpacerRow } from "@/components/TileGrid";
+import { TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import CTASection from "@/features/marketing/landing-page/CTASection";
 import FAQSection, { type FAQItem } from "@/features/marketing/landing-page/FAQSection";

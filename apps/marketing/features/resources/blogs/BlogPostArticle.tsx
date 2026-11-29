@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import { BrandMark } from "@/components/BrandLogo";
-import { TileRow, TileSpacerRow } from "@/components/TileGrid";
+import { BrandMark } from "@uprevit/ui/components/common/BrandLogo";
+import { TileRow, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 import { formatBlogDate, getBlogToc, type BlogPost } from "@/lib/blog";
 import {
   BlogArticleMobileToc,

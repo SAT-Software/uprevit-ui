@@ -16,8 +16,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
-import { BrandMark } from "@/components/BrandLogo";
-import { TileRow } from "@/components/TileGrid";
+import { BrandMark } from "@uprevit/ui/components/common/BrandLogo";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { DotsBackdrop } from "./DotsBackdrop";
 import { DottedConnector } from "./DottedConnector";

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TileGrid, TileSpacerRow } from "@/components/TileGrid";
+import { TileGrid, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 import MarketingHeader from "@/features/marketing/marketing-header";
 import FooterSection from "@/features/marketing/landing-page/FooterSection";
-import { NotFoundIllustration } from "@/features/marketing/errors/ErrorIllustrations";
+import { NotFoundIllustration } from "@uprevit/ui/components/common/ErrorIllustrations";
 import {
   ERROR_PRIMARY_ACTION,
   ERROR_SECONDARY_ACTION,
   ErrorPageSection,
-} from "@/features/marketing/errors/ErrorPageSection";
+} from "@uprevit/ui/components/common/ErrorPageSection";
 
 export const metadata: Metadata = {
   title: "Page not found",

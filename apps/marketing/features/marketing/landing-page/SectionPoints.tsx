@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import type { IconSvgElement } from "@hugeicons/react";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 

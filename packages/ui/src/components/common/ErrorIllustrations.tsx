@@ -23,7 +23,7 @@ function IllustrationFrame({ children }: { children: ReactNode }) {
   return (
     <div
       aria-hidden="true"
-      className="hero-enter-float relative h-[120px] w-full sm:h-[200px]"
+      className="hero-enter-float relative h-[120px] w-full sm:h-[200px] sm:[@media(max-height:820px)]:h-[136px]"
       style={vars({ "--hero-duration": "480ms" })}
     >
       <div className="absolute left-1/2 top-1/2 flex h-[200px] w-[536px] -translate-x-1/2 -translate-y-1/2 scale-[0.6] items-center px-10 sm:scale-100">
