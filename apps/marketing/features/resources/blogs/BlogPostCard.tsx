@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 import { BlogCover } from "./BlogCover";
 
 export interface BlogPostSummary {

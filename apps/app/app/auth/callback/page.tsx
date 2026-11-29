@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "react-oidc-context";
+import { AppLoadingScreen } from "@/components/common/AppLoadingScreen";
 import { WorkspaceAccessFrozenScreen } from "@/components/common/WorkspaceAccessFrozenScreen";
 import { WorkspaceAccessRemovedScreen } from "@/components/common/WorkspaceAccessRemovedScreen";
 import { useGetUser } from "@/hooks/user/useGetUser";
@@ -89,9 +90,5 @@ export default function AuthCallbackPage() {
     return <WorkspaceAccessRemovedScreen />;
   }
 
-  return (
-    <div className="flex h-screen w-full items-center justify-center">
-      <p className="text-sm text-muted-foreground">Signing you in…</p>
-    </div>
-  );
+  return <AppLoadingScreen ariaLabel="Signing you in" />;
 }

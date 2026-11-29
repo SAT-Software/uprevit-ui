@@ -11,7 +11,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@uprevit/ui/components/ui/accordion";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { SectionHeader } from "./SectionHeader";
 

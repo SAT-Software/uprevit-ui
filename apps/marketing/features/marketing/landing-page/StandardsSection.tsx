@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { MotionConfig, motion } from "motion/react";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 
 const STANDARDS = [
   {

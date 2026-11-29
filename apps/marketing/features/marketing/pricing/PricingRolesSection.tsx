@@ -5,7 +5,7 @@ import { MotionConfig, motion } from "motion/react";
 import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { DotsBackdrop } from "@/features/marketing/landing-page/DotsBackdrop";
 import { RoleBasedAccess } from "@/features/marketing/landing-page/GovernanceSection";

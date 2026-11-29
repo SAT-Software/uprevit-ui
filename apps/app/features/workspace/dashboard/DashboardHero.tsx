@@ -12,6 +12,11 @@ import {
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@uprevit/ui/components/ui/tooltip";
 import { cn } from "@uprevit/ui/lib/utils";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
@@ -172,17 +177,22 @@ export function DashboardHero({
       </div>
       <div className="relative flex shrink-0 items-center gap-2">
         {isAdminProfile(auth.user?.profile) && (
-          <Button
-            asChild
-            variant="outline"
-            size="default"
-            className="h-9 rounded-md bg-card px-3.5 text-body-m shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] has-[>svg]:px-3"
-          >
-            <Link href="/products/import">
-              <Icon icon={Upload04Icon} size={15} strokeWidth={2} />
-              Import
-            </Link>
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                asChild
+                variant="outline"
+                size="default"
+                className="h-9 rounded-md bg-card px-3.5 text-body-m shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] has-[>svg]:px-3"
+              >
+                <Link href="/products/import">
+                  <Icon icon={Upload04Icon} size={15} strokeWidth={2} />
+                  Import
+                </Link>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Import products</TooltipContent>
+          </Tooltip>
         )}
         <CreateProductDialog
           trigger={

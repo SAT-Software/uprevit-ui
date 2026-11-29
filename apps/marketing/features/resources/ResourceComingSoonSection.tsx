@@ -5,7 +5,7 @@ import {
   ArrowRight02Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import { TileRow, TileSpacerRow } from "@/components/TileGrid";
+import { TileRow, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 
 export interface ResourceComingSoonSectionProps {
   badge: string;

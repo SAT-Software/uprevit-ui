@@ -5,7 +5,7 @@ import Link from "next/link";
 import { MotionConfig } from "motion/react";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 export default function PricingHeroSection() {

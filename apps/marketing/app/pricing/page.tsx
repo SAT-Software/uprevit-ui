@@ -1,4 +1,4 @@
-import { TileGrid, TileSpacerRow } from "@/components/TileGrid";
+import { TileGrid, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 import MarketingHeader from "@/features/marketing/marketing-header";
 import PricingHeroSection from "@/features/marketing/pricing/PricingHeroSection";
 import PricingPlansSection from "@/features/marketing/pricing/PricingPlansSection";

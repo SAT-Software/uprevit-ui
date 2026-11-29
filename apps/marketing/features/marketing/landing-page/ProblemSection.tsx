@@ -9,7 +9,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 import { DotsBackdrop } from "./DotsBackdrop";
 import { ScaledCanvas } from "./ScaledCanvas";
 import { SectionHeader } from "./SectionHeader";

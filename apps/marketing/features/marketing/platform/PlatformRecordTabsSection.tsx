@@ -5,7 +5,7 @@ import { AnimatePresence, MotionConfig, motion, useInView } from "motion/react";
 import { ArrowRight02Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { DotsBackdrop } from "@/features/marketing/landing-page/DotsBackdrop";
 import { SectionHeader } from "@/features/marketing/landing-page/SectionHeader";

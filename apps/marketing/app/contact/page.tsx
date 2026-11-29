@@ -1,5 +1,5 @@
 import { pageMetadata } from "@/lib/metadata";
-import { TileGrid, TileSpacerRow } from "@/components/TileGrid";
+import { TileGrid, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 import MarketingHeader from "@/features/marketing/marketing-header";
 import ContactPageContent from "@/features/marketing/contact/ContactPageContent";
 import FooterSection from "@/features/marketing/landing-page/FooterSection";

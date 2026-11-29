@@ -44,7 +44,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
-import { BrandMark } from "@/components/BrandLogo";
+import { BrandMark } from "@uprevit/ui/components/common/BrandLogo";
 import { BrandBlindsBackdrop } from "./BrandBlindsBackdrop";
 import { StatusBadge, type StatusTone } from "./StatusBadge";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";

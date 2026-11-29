@@ -260,18 +260,20 @@ function Sidebar({
 function SidebarTrigger({
   className,
   onClick,
+  variant = "plain",
+  size = "none",
   ...props
 }: React.ComponentProps<typeof Button>) {
   const { toggleSidebar, open } = useSidebar();
 
   return (
-    <button
+    <Button
+      type="button"
       data-sidebar="trigger"
       data-slot="sidebar-trigger"
-      className={cn(
-        "ml-0 px-0 py-0 cursor-pointer text-foreground/40",
-        className,
-      )}
+      variant={variant}
+      size={size}
+      className={cn("shrink-0", className)}
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();
@@ -284,7 +286,7 @@ function SidebarTrigger({
         <Icon icon={LayoutAlignRightIcon} size={16} strokeWidth={2} />
       )}
       <span className="sr-only">Toggle Sidebar</span>
-    </button>
+    </Button>
   );
 }
 
