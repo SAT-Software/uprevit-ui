@@ -23,12 +23,17 @@ const FOOTER_COLUMNS: {
     ],
   },
   {
-    title: "Company",
+    title: "Resources",
     links: [
-      { label: "Resources", href: "/resources" },
       { label: "Blog", href: "/resources/blogs" },
-      { label: "Contact", href: "/contact" },
+      { label: "Free Tools", href: "/resources/tools" },
+      { label: "Templates", href: "/resources/templates" },
+      { label: "Standards Glossary", href: "/resources/standards" },
     ],
+  },
+  {
+    title: "Company",
+    links: [{ label: "Contact", href: "/contact" }],
   },
   {
     title: "Follow",
@@ -148,7 +153,7 @@ export default function FooterSection({ inTileGrid = false }: FooterSectionProps
       as="footer"
       centerClassName="overflow-hidden rounded-tile bg-[#0E0E0E]"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-[436px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)]">
         <div className="flex flex-col gap-4 px-5 pb-2 pt-10 sm:px-8 sm:py-10 lg:justify-between lg:gap-12 lg:px-10 lg:py-12">
           <Link
             href="/"
@@ -163,11 +168,11 @@ export default function FooterSection({ inTileGrid = false }: FooterSectionProps
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-6 gap-y-7 px-5 pb-8 pt-6 sm:grid-cols-3 sm:px-8 sm:py-10 lg:flex lg:flex-wrap lg:gap-10 lg:px-10 lg:py-12">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-7 px-5 pb-8 pt-6 sm:grid-cols-4 sm:px-8 sm:py-10 lg:gap-8 lg:px-10 lg:py-12">
           {FOOTER_COLUMNS.map((col) => (
             <div
               key={col.title}
-              className="flex flex-col gap-3 lg:w-[180px] lg:shrink-0 lg:gap-3.5"
+              className="flex flex-col gap-3 lg:gap-3.5"
             >
               <h2 className="font-ui text-[12px] font-medium leading-4 text-[#8C8C8C]">
                 {col.title}

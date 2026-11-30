@@ -8,12 +8,15 @@ import type { IconSvgElement } from "@hugeicons/react";
 import {
   Archive01Icon,
   Blockchain03Icon,
+  FileSpreadsheetIcon,
   FileSyncIcon,
-  Layers01Icon,
+  Globe02Icon,
   Menu01Icon,
+  News01Icon,
   TextStrikethroughIcon,
   UserCheck01Icon,
   UserMultipleIcon,
+  Wrench01Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
@@ -29,15 +32,16 @@ import { BrandLogo } from "@uprevit/ui/components/common/BrandLogo";
 import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
-interface PlatformMenuItem {
+type ActiveMenu = "platform" | "resources" | null;
+
+interface NavMenuItem {
   title: string;
   description: string;
   href: string;
   icon: IconSvgElement;
-  badge?: string;
 }
 
-const PLATFORM_MENU_COLUMNS: [PlatformMenuItem[], PlatformMenuItem[]] = [
+const PLATFORM_MENU_COLUMNS: [NavMenuItem[], NavMenuItem[]] = [
   [
     {
       title: "Platform overview",
@@ -80,8 +84,38 @@ const PLATFORM_MENU_COLUMNS: [PlatformMenuItem[], PlatformMenuItem[]] = [
   ],
 ];
 
-const NEW_BADGE_CLASS =
-  "inline-flex items-center rounded-[5px] bg-primary-soft px-1.5 font-ui text-[10px] font-medium leading-4 text-primary-700 ring-1 ring-inset ring-primary/25 dark:text-primary-text";
+const RESOURCES_MENU_ITEMS: NavMenuItem[] = [
+  {
+    title: "Blog",
+    description: "Regulatory updates, how-to guides and product news.",
+    href: "/resources/blogs",
+    icon: News01Icon,
+  },
+  {
+    title: "Free Tools",
+    description: "Browser-based utilities like Label Diff for proof review.",
+    href: "/resources/tools",
+    icon: Wrench01Icon,
+  },
+  {
+    title: "Templates",
+    description: "Audit-ready checklists including FDA QMSR.",
+    href: "/resources/templates",
+    icon: FileSpreadsheetIcon,
+  },
+  {
+    title: "Standards Glossary",
+    description: "Global medical device labeling rules by country.",
+    href: "/resources/standards",
+    icon: Globe02Icon,
+  },
+];
+
+const DROPDOWN_PANEL_WIDTH = 632;
+const DROPDOWN_VIEWPORT_GUTTER = 16;
+
+const DROPDOWN_PANEL_CLASS =
+  "absolute left-0 top-full z-50 mt-2.5 w-[632px] overflow-hidden rounded-xl bg-card p-1 shadow-[0_0_0_1px_rgba(23,23,23,0.08),0_24px_48px_-12px_rgba(23,23,23,0.16),0_8px_16px_-8px_rgba(23,23,23,0.08)] dark:bg-surface-3 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_0_0_1px_rgba(255,255,255,0.12),0_2px_6px_rgba(0,0,0,0.4),0_16px_40px_rgba(0,0,0,0.6)]";
 
 const ALL_PLATFORM_ITEMS = [
   ...PLATFORM_MENU_COLUMNS[0],
@@ -91,8 +125,101 @@ const ALL_PLATFORM_ITEMS = [
 const NAV_LINKS = [
   { label: "Pricing", href: "/pricing" },
   { label: "Contact", href: "/contact" },
-  { label: "Blog", href: "/resources/blogs" },
 ];
+
+function DropdownMenuItem({
+  item,
+  onSelect,
+}: {
+  item: NavMenuItem;
+  onSelect: () => void;
+}) {
+  return (
+    <Link
+      href={item.href}
+      onClick={onSelect}
+      className="group/item flex items-start gap-2.5 rounded-lg p-2 outline-none transition-colors duration-150 focus-visible:bg-foreground/[0.035] focus-visible:ring-2 focus-visible:ring-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-foreground/[0.035] dark:focus-visible:bg-white/[0.05] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[0.05]"
+    >
+      <span className="relative flex size-[52px] shrink-0 items-center justify-center overflow-hidden rounded-sm bg-card shadow-[inset_0_0_0_1px_rgba(23,23,23,0.08)] transition-[background-color,box-shadow] duration-150 group-hover/item:shadow-[inset_0_0_0_1px_rgba(23,23,23,0.14)] dark:bg-surface-2 dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] dark:group-hover/item:bg-surface-4 dark:group-hover/item:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),inset_0_1px_0_rgba(255,255,255,0.08)]">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-2 w-0 border-l border-dashed border-separator transition-colors duration-150 group-hover/item:border-stroke-primary dark:border-white/[0.07] dark:group-hover/item:border-white/[0.12]"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-2 w-0 border-l border-dashed border-separator transition-colors duration-150 group-hover/item:border-stroke-primary dark:border-white/[0.07] dark:group-hover/item:border-white/[0.12]"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-2 h-0 border-t border-dashed border-separator transition-colors duration-150 group-hover/item:border-stroke-primary dark:border-white/[0.07] dark:group-hover/item:border-white/[0.12]"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-2 h-0 border-t border-dashed border-separator transition-colors duration-150 group-hover/item:border-stroke-primary dark:border-white/[0.07] dark:group-hover/item:border-white/[0.12]"
+        />
+        <Icon
+          icon={item.icon}
+          size={20}
+          strokeWidth={1.8}
+          className="relative text-icon transition-colors duration-150 group-hover/item:text-foreground dark:text-muted-foreground dark:group-hover/item:text-foreground"
+        />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
+        <span className="font-ui text-[13px] font-medium leading-[18px] text-foreground/85 transition-colors duration-150 group-hover/item:text-foreground dark:text-foreground/90 dark:group-hover/item:text-foreground">
+          {item.title}
+        </span>
+        <span className="font-ui text-[12px] leading-[16.5px] text-muted-foreground">
+          {item.description}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+function MobileMenuSection({
+  label,
+  items,
+  onSelect,
+  bordered = false,
+}: {
+  label: string;
+  items: NavMenuItem[];
+  onSelect: () => void;
+  bordered?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-1",
+        bordered && "border-t border-separator pt-4",
+      )}
+    >
+      <div className="mb-1.5 px-2 font-mono text-caption uppercase tracking-label text-muted-foreground">
+        {label}
+      </div>
+      {items.map((item) => (
+        <Link
+          key={item.title}
+          href={item.href}
+          onClick={onSelect}
+          className="flex items-start gap-3 rounded-md px-2 py-2.5 outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-sm border border-stroke-primary bg-card text-icon dark:bg-surface-2">
+            <Icon icon={item.icon} size={16} strokeWidth={1.8} />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="font-ui text-body-m font-medium text-foreground">
+              {item.title}
+            </span>
+            <span className="font-ui text-label leading-snug text-muted-foreground">
+              {item.description}
+            </span>
+          </span>
+        </Link>
+      ))}
+    </div>
+  );
+}
 
 export interface MarketingHeaderProps {
   inTileGrid?: boolean;
@@ -103,11 +230,14 @@ export default function MarketingHeader({
 }: MarketingHeaderProps) {
   const pathname = usePathname();
   const reduceMotion = usePrefersReducedMotion();
-  const [isPlatformOpen, setIsPlatformOpen] = React.useState(false);
+  const [activeMenu, setActiveMenu] = React.useState<ActiveMenu>(null);
   const [isMobileNavOpen, setIsMobileNavOpen] = React.useState(false);
   const [isScrolled, setIsScrolled] = React.useState(false);
-  const menuRef = React.useRef<HTMLDivElement>(null);
-  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const [panelX, setPanelX] = React.useState(0);
+  const [menuDirection, setMenuDirection] = React.useState(1);
+  const menusRef = React.useRef<HTMLDivElement>(null);
+  const platformTriggerRef = React.useRef<HTMLButtonElement>(null);
+  const resourcesTriggerRef = React.useRef<HTMLButtonElement>(null);
   const closeTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
@@ -122,22 +252,27 @@ export default function MarketingHeader({
   const [prevPathname, setPrevPathname] = React.useState(pathname);
   if (prevPathname !== pathname) {
     setPrevPathname(pathname);
-    setIsPlatformOpen(false);
+    setActiveMenu(null);
     setIsMobileNavOpen(false);
   }
 
   React.useEffect(() => {
-    if (!isPlatformOpen) return;
+    if (!activeMenu) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setIsPlatformOpen(false);
-        triggerRef.current?.focus();
+        const trigger =
+          activeMenu === "platform"
+            ? platformTriggerRef.current
+            : resourcesTriggerRef.current;
+        setActiveMenu(null);
+        trigger?.focus();
       }
     };
     const onPointerDown = (event: PointerEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsPlatformOpen(false);
+      const target = event.target as Node;
+      if (!menusRef.current?.contains(target)) {
+        setActiveMenu(null);
       }
     };
 
@@ -147,7 +282,7 @@ export default function MarketingHeader({
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [isPlatformOpen]);
+  }, [activeMenu]);
 
   const cancelCloseTimer = React.useCallback(() => {
     if (closeTimerRef.current) {
@@ -156,21 +291,70 @@ export default function MarketingHeader({
     }
   }, []);
 
-  const openMenu = React.useCallback(() => {
-    cancelCloseTimer();
-    setIsPlatformOpen(true);
-  }, [cancelCloseTimer]);
+  const positionPanel = React.useCallback((menu: Exclude<ActiveMenu, null>) => {
+    const trigger =
+      menu === "platform" ? platformTriggerRef.current : resourcesTriggerRef.current;
+    const container = menusRef.current;
+    if (!trigger || !container) return;
+    const triggerRect = trigger.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    const desiredLeft =
+      triggerRect.left + triggerRect.width / 2 - DROPDOWN_PANEL_WIDTH / 2;
+    const maxLeft =
+      window.innerWidth - DROPDOWN_VIEWPORT_GUTTER - DROPDOWN_PANEL_WIDTH;
+    const left = Math.max(
+      DROPDOWN_VIEWPORT_GUTTER,
+      Math.min(desiredLeft, maxLeft),
+    );
+    setPanelX(left - containerRect.left);
+    setMenuDirection(menu === "resources" ? 1 : -1);
+  }, []);
+
+  const openMenu = React.useCallback(
+    (menu: Exclude<ActiveMenu, null>) => {
+      cancelCloseTimer();
+      positionPanel(menu);
+      setActiveMenu(menu);
+    },
+    [cancelCloseTimer, positionPanel],
+  );
+
+  const toggleMenu = React.useCallback(
+    (menu: Exclude<ActiveMenu, null>) => {
+      cancelCloseTimer();
+      positionPanel(menu);
+      setActiveMenu((prev) => (prev === menu ? null : menu));
+    },
+    [cancelCloseTimer, positionPanel],
+  );
 
   const scheduleCloseMenu = React.useCallback(() => {
     cancelCloseTimer();
     closeTimerRef.current = setTimeout(() => {
-      setIsPlatformOpen(false);
+      setActiveMenu(null);
     }, 120);
   }, [cancelCloseTimer]);
 
   React.useEffect(() => {
     return () => cancelCloseTimer();
   }, [cancelCloseTimer]);
+
+  const panelSpring = reduceMotion
+    ? { duration: 0.01 }
+    : { type: "spring" as const, duration: 0.32, bounce: 0 };
+  const panelFade = {
+    duration: reduceMotion ? 0.12 : 0.18,
+    ease: [0.23, 1, 0.32, 1] as const,
+  };
+  const contentOffset = reduceMotion ? 0 : 24;
+
+  const triggerBaseClass =
+    "inline-flex h-[30px] cursor-pointer items-center gap-1 rounded-sm px-2.5 font-ui text-[13px] font-medium leading-4 outline-none transition-[color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]";
+
+  const triggerInactiveClass =
+    "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground";
+
+  const triggerActiveClass = "text-foreground";
 
   const row = (
     <TileRow
@@ -202,118 +386,131 @@ export default function MarketingHeader({
           className="hidden items-center gap-0.5 md:flex"
         >
           <div
-            ref={menuRef}
-            className="relative"
-            onMouseEnter={openMenu}
+            ref={menusRef}
+            className="relative flex items-center gap-0.5"
+            onMouseEnter={cancelCloseTimer}
             onMouseLeave={scheduleCloseMenu}
           >
             <button
-              ref={triggerRef}
+              ref={platformTriggerRef}
               type="button"
-              aria-expanded={isPlatformOpen}
-              aria-controls="platform-nav-panel"
-              onClick={() => setIsPlatformOpen((prev) => !prev)}
+              aria-expanded={activeMenu === "platform"}
+              aria-controls="nav-dropdown-panel"
+              onMouseEnter={() => openMenu("platform")}
+              onClick={() => toggleMenu("platform")}
               className={cn(
-                "inline-flex h-[30px] cursor-pointer items-center gap-1 rounded-sm px-2.5 font-ui text-[13px] font-medium leading-4 outline-none transition-[color,background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]",
-                isPlatformOpen || pathname.startsWith("/platform")
-                  ? "bg-separator text-foreground dark:bg-surface-hover"
-                  : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-separator [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-surface-hover",
+                triggerBaseClass,
+                activeMenu === "platform" ||
+                  (!activeMenu && pathname.startsWith("/platform"))
+                  ? triggerActiveClass
+                  : triggerInactiveClass,
               )}
             >
               Platform
             </button>
 
+            <button
+              ref={resourcesTriggerRef}
+              type="button"
+              aria-expanded={activeMenu === "resources"}
+              aria-controls="nav-dropdown-panel"
+              onMouseEnter={() => openMenu("resources")}
+              onClick={() => toggleMenu("resources")}
+              className={cn(
+                triggerBaseClass,
+                activeMenu === "resources" ||
+                  (!activeMenu && pathname.startsWith("/resources"))
+                  ? triggerActiveClass
+                  : triggerInactiveClass,
+              )}
+            >
+              Resources
+            </button>
+
             <AnimatePresence>
-              {isPlatformOpen && (
+              {activeMenu && (
                 <motion.div
-                  id="platform-nav-panel"
-                  aria-label="Platform pages"
+                  key="nav-dropdown-panel"
+                  id="nav-dropdown-panel"
+                  aria-label={
+                    activeMenu === "platform" ? "Platform pages" : "Resources pages"
+                  }
+                  layout
+                  className={DROPDOWN_PANEL_CLASS}
+                  style={{ transformOrigin: "top center" }}
                   initial={
                     reduceMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, scale: 0.96, y: -4 }
+                      ? { opacity: 0, x: panelX }
+                      : { opacity: 0, x: panelX, y: -4, scale: 0.96 }
                   }
-                  animate={
-                    reduceMotion
-                      ? { opacity: 1 }
-                      : { opacity: 1, scale: 1, y: 0 }
-                  }
+                  animate={{ opacity: 1, x: panelX, y: 0, scale: 1 }}
                   exit={
                     reduceMotion
                       ? { opacity: 0 }
-                      : { opacity: 0, scale: 0.97, y: -3 }
+                      : { opacity: 0, y: -3, scale: 0.97 }
                   }
                   transition={{
-                    duration: reduceMotion ? 0.12 : 0.18,
-                    ease: [0.23, 1, 0.32, 1],
+                    layout: panelSpring,
+                    x: panelSpring,
+                    opacity: panelFade,
+                    y: panelFade,
+                    scale: panelFade,
                   }}
-                  style={{ transformOrigin: "top center" }}
-                  className="absolute left-1/2 top-full z-50 mt-2.5 w-[632px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl bg-card p-1 shadow-[0_0_0_1px_rgba(23,23,23,0.08),0_24px_48px_-12px_rgba(23,23,23,0.16),0_8px_16px_-8px_rgba(23,23,23,0.08)] dark:bg-surface-3 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_0_0_1px_rgba(255,255,255,0.12),0_2px_6px_rgba(0,0,0,0.4),0_16px_40px_rgba(0,0,0,0.6)]"
                 >
-                  <div className="grid grid-cols-2 gap-1">
-                    {PLATFORM_MENU_COLUMNS.map((column, colIndex) => (
-                      <div key={colIndex} className="flex flex-col gap-1">
-                        {column.map((item) => (
-                          <Link
-                            key={item.title}
-                            href={item.href}
-                            onClick={() => setIsPlatformOpen(false)}
-                            className="group/item flex items-start gap-2.5 rounded-lg p-2 outline-none transition-colors duration-150 focus-visible:bg-foreground/[0.035] focus-visible:ring-2 focus-visible:ring-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-foreground/[0.035] dark:focus-visible:bg-white/[0.05] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[0.05]"
-                          >
-                            <span className="relative flex size-[52px] shrink-0 items-center justify-center overflow-hidden rounded-sm bg-card shadow-[inset_0_0_0_1px_rgba(23,23,23,0.08)] transition-[background-color,box-shadow] duration-150 group-hover/item:shadow-[inset_0_0_0_1px_rgba(23,23,23,0.14)] dark:bg-surface-2 dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] dark:group-hover/item:bg-surface-4 dark:group-hover/item:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),inset_0_1px_0_rgba(255,255,255,0.08)]">
-                              <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute inset-y-0 left-2 w-0 border-l border-dashed border-separator transition-colors duration-150 group-hover/item:border-stroke-primary dark:border-white/[0.07] dark:group-hover/item:border-white/[0.12]"
-                              />
-                              <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute inset-y-0 right-2 w-0 border-l border-dashed border-separator transition-colors duration-150 group-hover/item:border-stroke-primary dark:border-white/[0.07] dark:group-hover/item:border-white/[0.12]"
-                              />
-                              <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute inset-x-0 top-2 h-0 border-t border-dashed border-separator transition-colors duration-150 group-hover/item:border-stroke-primary dark:border-white/[0.07] dark:group-hover/item:border-white/[0.12]"
-                              />
-                              <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute inset-x-0 bottom-2 h-0 border-t border-dashed border-separator transition-colors duration-150 group-hover/item:border-stroke-primary dark:border-white/[0.07] dark:group-hover/item:border-white/[0.12]"
-                              />
-                              <Icon
-                                icon={item.icon}
-                                size={20}
-                                strokeWidth={1.8}
-                                className="relative text-icon transition-colors duration-150 group-hover/item:text-foreground dark:text-muted-foreground dark:group-hover/item:text-foreground"
-                              />
-                            </span>
-                            <span className="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
-                              <span className="flex items-center gap-1.5">
-                                <span className="font-ui text-[13px] font-medium leading-[18px] text-foreground/85 transition-colors duration-150 group-hover/item:text-foreground dark:text-foreground/90 dark:group-hover/item:text-foreground">
-                                  {item.title}
-                                </span>
-                                {item.badge && (
-                                  <span className={NEW_BADGE_CLASS}>
-                                    {item.badge}
-                                  </span>
-                                )}
-                              </span>
-                              <span className="font-ui text-[12px] leading-[16.5px] text-muted-foreground">
-                                {item.description}
-                              </span>
-                            </span>
-                          </Link>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
+                  <AnimatePresence
+                    mode="popLayout"
+                    initial={false}
+                    custom={menuDirection}
+                  >
+                    <motion.div
+                      key={activeMenu}
+                      layout
+                      custom={menuDirection}
+                      variants={{
+                        enter: (direction: number) => ({
+                          opacity: 0,
+                          x: direction * contentOffset,
+                        }),
+                        center: { opacity: 1, x: 0 },
+                        exit: (direction: number) => ({
+                          opacity: 0,
+                          x: direction * -contentOffset,
+                        }),
+                      }}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      transition={{ layout: panelSpring, x: panelSpring, opacity: panelFade }}
+                      className="grid grid-cols-2 gap-1"
+                    >
+                      {activeMenu === "platform"
+                        ? PLATFORM_MENU_COLUMNS.map((column, colIndex) => (
+                            <div key={colIndex} className="flex flex-col gap-1">
+                              {column.map((item) => (
+                                <DropdownMenuItem
+                                  key={item.title}
+                                  item={item}
+                                  onSelect={() => setActiveMenu(null)}
+                                />
+                              ))}
+                            </div>
+                          ))
+                        : RESOURCES_MENU_ITEMS.map((item) => (
+                            <DropdownMenuItem
+                              key={item.title}
+                              item={item}
+                              onSelect={() => setActiveMenu(null)}
+                            />
+                          ))}
+                    </motion.div>
+                  </AnimatePresence>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
           {NAV_LINKS.map((link) => {
-            const isActive =
-              link.href === "/resources/blogs"
-                ? pathname.startsWith("/resources")
-                : pathname.startsWith(link.href);
+            const isActive = pathname.startsWith(link.href);
 
             return (
               <Link
@@ -322,8 +519,8 @@ export default function MarketingHeader({
                 className={cn(
                   "inline-flex h-[30px] items-center rounded-sm px-2.5 font-ui text-[13px] font-medium leading-4 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring",
                   isActive
-                    ? "bg-separator text-foreground dark:bg-surface-hover"
-                    : "text-muted-foreground hover:bg-separator hover:text-foreground dark:hover:bg-surface-hover",
+                    ? triggerActiveClass
+                    : triggerInactiveClass,
                 )}
               >
                 {link.label}
@@ -364,36 +561,18 @@ export default function MarketingHeader({
                 </SheetHeader>
 
                 <div className="flex flex-col gap-5 px-5 py-5">
-                  <div className="flex flex-col gap-1">
-                    <div className="mb-1.5 px-2 font-mono text-caption uppercase tracking-label text-muted-foreground">
-                      Platform
-                    </div>
-                    {ALL_PLATFORM_ITEMS.map((item) => (
-                      <Link
-                        key={item.title}
-                        href={item.href}
-                        onClick={() => setIsMobileNavOpen(false)}
-                        className="flex items-start gap-3 rounded-md px-2 py-2.5 outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-sm border border-stroke-primary bg-card text-icon dark:bg-surface-2">
-                          <Icon icon={item.icon} size={16} strokeWidth={1.8} />
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <span className="flex items-center gap-1.5 font-ui text-body-m font-medium text-foreground">
-                            {item.title}
-                            {item.badge && (
-                              <span className={NEW_BADGE_CLASS}>
-                                {item.badge}
-                              </span>
-                            )}
-                          </span>
-                          <span className="font-ui text-label leading-snug text-muted-foreground">
-                            {item.description}
-                          </span>
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
+                  <MobileMenuSection
+                    label="Platform"
+                    items={ALL_PLATFORM_ITEMS}
+                    onSelect={() => setIsMobileNavOpen(false)}
+                  />
+
+                  <MobileMenuSection
+                    label="Resources"
+                    items={RESOURCES_MENU_ITEMS}
+                    onSelect={() => setIsMobileNavOpen(false)}
+                    bordered
+                  />
 
                   <div className="flex flex-col gap-1 border-t border-separator pt-4">
                     {NAV_LINKS.map((link) => (
@@ -406,14 +585,6 @@ export default function MarketingHeader({
                         {link.label}
                       </Link>
                     ))}
-                    <Link
-                      href="/resources"
-                      onClick={() => setIsMobileNavOpen(false)}
-                      className="flex h-10 items-center gap-2 rounded-md px-3 font-ui text-body-m font-medium text-muted-foreground outline-none transition-colors duration-150 hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <Icon icon={Layers01Icon} size={16} strokeWidth={1.8} />
-                      Resources hub
-                    </Link>
                   </div>
 
                   <div className="border-t border-separator pt-4">

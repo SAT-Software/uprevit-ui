@@ -53,7 +53,7 @@ const QUOTE_STEPS: StepItem[] = [
 const PLAN_INCLUDES = [
   "Workspace platform included",
   "Audit-ready change history",
-  "Regulatory templates and symbol library",
+  "Regulatory templates and standards glossary",
   "Product and report exports",
 ];
 

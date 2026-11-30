@@ -17,6 +17,9 @@
 - [Approval workflows](https://www.uprevit.com/platform/approval-workflows): Cross-functional sign-off across regulatory, quality, and packaging teams
 - [Reports & exports](https://www.uprevit.com/platform/reports-exports): Portfolio query reports plus full PDF and XLSX product exports
 - [Pricing](https://www.uprevit.com/pricing): Platform fee, seat roles, metered usage, and optional add-ons
-- [Resources](https://www.uprevit.com/resources): Labeling guides, articles, standards, and templates
 - [Blog](https://www.uprevit.com/resources/blogs): Articles on medical device labeling and standards
+- [Free Tools](https://www.uprevit.com/resources/tools): Browser-based utilities for medical device labeling teams
+- [Label Diff](https://www.uprevit.com/resources/tools/label-diff): Browser-only visual and text comparison tool for medical device label proofs
+- [Templates](https://www.uprevit.com/resources/templates): Audit-ready labeling checklists and regulatory worksheets
+- [Standards Glossary](https://www.uprevit.com/resources/standards): Global medical device labeling rules and standards by country
 - [Contact](https://www.uprevit.com/contact): Demos, pricing, and enterprise questions (contact@uprevit.com)
