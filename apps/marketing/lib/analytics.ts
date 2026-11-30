@@ -1,4 +1,4 @@
-import posthog from "posthog-js";
+import { whenPostHogReady } from "@/lib/posthog";
 
 export type AnalyticsEvent =
   | "cta_clicked"
@@ -31,11 +31,10 @@ export function track(
   event: AnalyticsEvent,
   properties?: Record<string, string | number | boolean | undefined>,
 ) {
-  if (posthog.__loaded) posthog.capture(event, properties);
+  whenPostHogReady((posthog) => posthog.capture(event, properties));
 }
 
 export async function identifyLead(email: string, source: "contact" | "newsletter") {
-  if (!posthog.__loaded || !posthog.has_opted_in_capturing()) return;
   const digest = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(email.trim().toLowerCase()),
@@ -43,7 +42,10 @@ export async function identifyLead(email: string, source: "contact" | "newslette
   const hash = Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(16).padStart(2, "0"),
   ).join("");
-  posthog.identify(`lead_${hash}`, undefined, { first_lead_source: source });
+  whenPostHogReady((posthog) => {
+    if (!posthog.has_opted_in_capturing()) return;
+    posthog.identify(`lead_${hash}`, undefined, { first_lead_source: source });
+  });
 }
 
 export function failureReason(status: number): FailureReason {

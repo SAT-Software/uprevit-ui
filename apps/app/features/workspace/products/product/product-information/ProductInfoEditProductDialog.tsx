@@ -32,7 +32,7 @@ import {
 } from "@uprevit/ui/components/ui/command";
 import { cn } from "@uprevit/ui/lib/utils";
 import { COUNTRIES } from "@/data/countries";
-import * as Flags from "country-flag-icons/react/3x2";
+import { CountryFlag } from "@/components/common/CountryFlag";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Cancel01Icon,
@@ -388,19 +388,10 @@ export default function EditProductDialog({
                       >
                         {countryOfOriginSelect ? (
                           <span className="flex items-center gap-2">
-                            {(() => {
-                              const country = COUNTRIES.find(
-                                (c) => c.name === countryOfOriginSelect,
-                              );
-                              if (country) {
-                                const FlagComponent =
-                                  Flags[country.code as keyof typeof Flags];
-                                return FlagComponent ? (
-                                  <FlagComponent className="h-3 w-4 rounded-sm" />
-                                ) : null;
-                              }
-                              return null;
-                            })()}
+                            <CountryFlag
+                              country={countryOfOriginSelect}
+                              className="h-3 w-4 rounded-sm"
+                            />
                             {countryOfOriginSelect}
                           </span>
                         ) : (
@@ -422,49 +413,46 @@ export default function EditProductDialog({
                         <CommandList className="max-h-60 overflow-y-auto">
                           <CommandEmpty>No country found.</CommandEmpty>
                           <CommandGroup>
-                            {COUNTRIES.map((country) => {
-                              const FlagComponent =
-                                Flags[country.code as keyof typeof Flags];
-                              return (
-                                <CommandItem
-                                  key={country.code}
-                                  value={country.name}
-                                  onSelect={(currentValue) => {
-                                    const originalValue = COUNTRIES.find(
-                                      (c) =>
-                                        c.name.toLowerCase() ===
-                                        currentValue.toLowerCase(),
-                                    )?.name;
+                            {COUNTRIES.map((country) => (
+                              <CommandItem
+                                key={country.code}
+                                value={country.name}
+                                onSelect={(currentValue) => {
+                                  const originalValue = COUNTRIES.find(
+                                    (c) =>
+                                      c.name.toLowerCase() ===
+                                      currentValue.toLowerCase(),
+                                  )?.name;
 
-                                    if (originalValue) {
-                                      setValue(
-                                        "countryOfOriginSelect",
-                                        originalValue === countryOfOriginSelect
-                                          ? ""
-                                          : originalValue,
-                                        { shouldValidate: true },
-                                      );
-                                      setCountryComboboxOpen(false);
-                                    }
-                                  }}
-                                >
-                                  <Icon
-                                    icon={Tick01Icon}
-                                    size={16}
-                                    className={cn(
-                                      "mr-2",
-                                      countryOfOriginSelect === country.name
-                                        ? "opacity-100"
-                                        : "opacity-0",
-                                    )}
-                                  />
-                                  {FlagComponent && (
-                                    <FlagComponent className="mr-2 h-3 w-4 rounded-sm" />
+                                  if (originalValue) {
+                                    setValue(
+                                      "countryOfOriginSelect",
+                                      originalValue === countryOfOriginSelect
+                                        ? ""
+                                        : originalValue,
+                                      { shouldValidate: true },
+                                    );
+                                    setCountryComboboxOpen(false);
+                                  }
+                                }}
+                              >
+                                <Icon
+                                  icon={Tick01Icon}
+                                  size={16}
+                                  className={cn(
+                                    "mr-2",
+                                    countryOfOriginSelect === country.name
+                                      ? "opacity-100"
+                                      : "opacity-0",
                                   )}
-                                  {country.name} ({country.code})
-                                </CommandItem>
-                              );
-                            })}
+                                />
+                                <CountryFlag
+                                  country={country.name}
+                                  className="mr-2 h-3 w-4 rounded-sm"
+                                />
+                                {country.name} ({country.code})
+                              </CommandItem>
+                            ))}
                           </CommandGroup>
                         </CommandList>
                       </Command>

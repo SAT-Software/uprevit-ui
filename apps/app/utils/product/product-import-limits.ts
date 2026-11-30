@@ -1,0 +1,3 @@
+export const MAX_IMPORT_FILE_MB = 200;
+export const MAX_IMPORT_FILE_BYTES = MAX_IMPORT_FILE_MB * 1024 * 1024;
+export const MAX_IMPORT_PRODUCTS = 5000;

@@ -1,33 +1,42 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import posthog from "posthog-js";
+import type { PostHog } from "posthog-js";
 import { Button } from "@uprevit/ui/components/ui/button";
+import { whenPostHogReady } from "@/lib/posthog";
 
 const OPEN_EVENT = "cookie-consent:open";
 
 export function openCookieConsent() {
-  posthog.clear_opt_in_out_capturing();
-  window.dispatchEvent(new Event(OPEN_EVENT));
+  whenPostHogReady((posthog) => {
+    posthog.clear_opt_in_out_capturing();
+    window.dispatchEvent(new Event(OPEN_EVENT));
+  });
 }
 
 export function CookieConsentBanner() {
   const [open, setOpen] = useState(false);
+  const posthogRef = useRef<PostHog | null>(null);
 
   useEffect(() => {
-    if (!posthog.__loaded) return;
     const show = () => setOpen(true);
-    if (posthog.get_explicit_consent_status() === "pending") show();
-    window.addEventListener(OPEN_EVENT, show);
-    return () => window.removeEventListener(OPEN_EVENT, show);
+    const unsubscribe = whenPostHogReady((posthog) => {
+      posthogRef.current = posthog;
+      if (posthog.get_explicit_consent_status() === "pending") show();
+      window.addEventListener(OPEN_EVENT, show);
+    });
+    return () => {
+      unsubscribe();
+      window.removeEventListener(OPEN_EVENT, show);
+    };
   }, []);
 
   if (!open) return null;
 
   const choose = (accept: boolean) => {
-    if (accept) posthog.opt_in_capturing();
-    else posthog.opt_out_capturing();
+    if (accept) posthogRef.current?.opt_in_capturing();
+    else posthogRef.current?.opt_out_capturing();
     setOpen(false);
   };
 

@@ -2,10 +2,10 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import posthog from "posthog-js";
 import { TileGrid, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 import MarketingHeader from "@/features/marketing/marketing-header";
 import FooterSection from "@/features/marketing/landing-page/FooterSection";
+import { whenPostHogReady } from "@/lib/posthog";
 import { ServerErrorIllustration } from "@uprevit/ui/components/common/ErrorIllustrations";
 import {
   ERROR_PRIMARY_ACTION,
@@ -21,7 +21,7 @@ export default function ErrorPage({
   retry: () => void;
 }) {
   useEffect(() => {
-    posthog.captureException(error);
+    whenPostHogReady((posthog) => posthog.captureException(error));
   }, [error]);
 
   return (

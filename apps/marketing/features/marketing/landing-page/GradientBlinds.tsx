@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 export type BlindsShineDirection = "left" | "right";
 export type BlindsClickEffect = "ripple" | "none";
@@ -372,6 +372,7 @@ const GradientBlinds = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wakeRef = useRef<(() => void) | null>(null);
+  const [near, setNear] = useState(false);
   const colorKey = (
     gradientColors && gradientColors.length
       ? gradientColors
@@ -445,6 +446,22 @@ const GradientBlinds = ({
   const settingsRef = useRef(settings);
 
   useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        setNear(true);
+        observer.disconnect();
+      },
+      { rootMargin: "300px 0px" },
+    );
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!near) return undefined;
     const container = containerRef.current;
     const canvas = canvasRef.current;
     const gl = canvas?.getContext("webgl2", {
@@ -739,7 +756,7 @@ const GradientBlinds = ({
       if (!canvas.isConnected)
         gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, []);
+  }, [near]);
 
   useEffect(() => {
     settingsRef.current = settings;
