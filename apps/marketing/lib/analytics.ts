@@ -48,6 +48,7 @@ export async function identifyLead(email: string, source: "contact" | "newslette
 
 export function failureReason(status: number): FailureReason {
   if (status === 429) return "rate_limited";
+  if (status === 403) return "verification";
   if (status >= 400 && status < 500) return "validation";
   return "server";
 }

@@ -109,6 +109,10 @@ export default function LabelDiffWorkbench() {
     a: LoadedProof | null;
     b: LoadedProof | null;
   }>({ a: null, b: null });
+  const reportedProofPairRef = React.useRef<{
+    a: LoadedProof | null;
+    b: LoadedProof | null;
+  }>({ a: null, b: null });
 
   const [proofA, setProofA] = React.useState<LoadedProof | null>(null);
   const [proofB, setProofB] = React.useState<LoadedProof | null>(null);
@@ -240,6 +244,13 @@ export default function LabelDiffWorkbench() {
       return;
     }
 
+    const markProofPairReported = () => {
+      const reported = reportedProofPairRef.current;
+      if (reported.a === proofA && reported.b === proofB) return false;
+      reportedProofPairRef.current = { a: proofA, b: proofB };
+      return true;
+    };
+
     const delayMs = proofsChanged ? 0 : 150;
     const debounceTimer = window.setTimeout(() => {
       if (cancelled) {
@@ -260,7 +271,7 @@ export default function LabelDiffWorkbench() {
           }
           setFailedCompareKey(null);
           setErrorMessage(null);
-          if (proofsChanged) {
+          if (markProofPairReported()) {
             track("label_diff_compared", {
               sample: proofA.id.startsWith("sample-"),
               file_kinds: `${proofA.kind},${proofB.kind}`,
@@ -277,7 +288,7 @@ export default function LabelDiffWorkbench() {
             return;
           }
           setFailedCompareKey(compareKey);
-          if (proofsChanged) track("label_diff_compare_failed");
+          if (markProofPairReported()) track("label_diff_compare_failed");
           setErrorMessage(
             err instanceof Error ? err.message : "Failed to compare proofs.",
           );
