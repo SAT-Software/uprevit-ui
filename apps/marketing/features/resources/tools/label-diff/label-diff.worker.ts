@@ -636,6 +636,25 @@ workerScope.onmessage = (event: MessageEvent<DiffWorkerRequest>) => {
       ? resizeRgbaBilinear(rawB, widthB, heightB, width, height)
       : rawB;
 
+    const cropX0 = options.cropRect
+      ? Math.max(0, Math.floor(options.cropRect.x))
+      : 0;
+    const cropY0 = options.cropRect
+      ? Math.max(0, Math.floor(options.cropRect.y))
+      : 0;
+    const cropX1 = options.cropRect
+      ? Math.min(width, Math.ceil(options.cropRect.x + options.cropRect.width))
+      : width;
+    const cropY1 = options.cropRect
+      ? Math.min(height, Math.ceil(options.cropRect.y + options.cropRect.height))
+      : height;
+
+    if (cropX1 <= cropX0 || cropY1 <= cropY0) {
+      throw new Error(
+        "Crop region lies outside the current page. Clear or redraw the crop region.",
+      );
+    }
+
     const autoOffset = options.autoAlign
       ? estimateAlignmentOffset(
           rgbaA,
@@ -661,19 +680,6 @@ workerScope.onmessage = (event: MessageEvent<DiffWorkerRequest>) => {
     const overlapY0 = Math.max(0, offsetY);
     const overlapY1 = Math.min(height, height + offsetY);
 
-    const cropX0 = options.cropRect
-      ? Math.max(0, Math.floor(options.cropRect.x))
-      : 0;
-    const cropY0 = options.cropRect
-      ? Math.max(0, Math.floor(options.cropRect.y))
-      : 0;
-    const cropX1 = options.cropRect
-      ? Math.min(width, Math.ceil(options.cropRect.x + options.cropRect.width))
-      : width;
-    const cropY1 = options.cropRect
-      ? Math.min(height, Math.ceil(options.cropRect.y + options.cropRect.height))
-      : height;
-
     let comparedPixels = 0;
     for (let y = 0; y < height; y += 1) {
       const inY =
@@ -688,6 +694,12 @@ workerScope.onmessage = (event: MessageEvent<DiffWorkerRequest>) => {
           ignoreMask[row + x] = 1;
         }
       }
+    }
+
+    if (comparedPixels <= 0) {
+      throw new Error(
+        "No overlapping comparison area. Clear or redraw the crop region, or reset alignment offset.",
+      );
     }
 
     const diffMaskRgba = new Uint8ClampedArray(totalPixels * 4);

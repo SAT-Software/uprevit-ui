@@ -439,7 +439,17 @@ export default function LabelDiffWorkbench() {
           setSelectedRegionId(null);
         }
         if (applyA && nextA) {
+          const dimensionsChanged =
+            proofA !== null &&
+            (nextA.width !== proofA.width || nextA.height !== proofA.height);
           setProofA(nextA);
+          if (dimensionsChanged) {
+            setCropRect(null);
+            setIsCropping(false);
+            window.requestAnimationFrame(() => {
+              fitProofToStage(nextA.width, nextA.height, viewMode);
+            });
+          }
         }
         if (applyB && nextB) {
           setProofB(nextB);
@@ -462,7 +472,7 @@ export default function LabelDiffWorkbench() {
         }
       }
     },
-    [proofA, proofB, syncPages],
+    [fitProofToStage, proofA, proofB, syncPages, viewMode],
   );
 
   const handleSwap = React.useCallback(() => {

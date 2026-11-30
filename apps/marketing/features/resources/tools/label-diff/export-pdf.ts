@@ -1131,48 +1131,96 @@ export async function exportDiffPdf(
     );
     y -= boxH + 12;
   } else {
-    const summaryText = textDiff.segments
-      .map((seg) => {
-        if (seg.removed) return `[- ${seg.value.trim()} -]`;
-        if (seg.added) return `[+ ${seg.value.trim()} +]`;
-        return seg.value;
-      })
-      .join(" ");
-
-    const lines = wrapText(summaryText, fontRegular, 8.5, CONTENT_W - 24, 16);
-    const lineH = 13;
-    const boxH = 28 + lines.length * lineH;
-    ensureSpace(boxH + 8);
-
-    drawRoundedRect(currentPage, {
-      x: MARGIN,
-      topY: y,
-      width: CONTENT_W,
-      height: boxH,
-      radius: 8,
-      color: C.white,
-      borderColor: C.border,
-      borderWidth: 0.75,
+    const contextWords = 6;
+    const summaryParts: string[] = [];
+    textDiff.segments.forEach((seg, idx) => {
+      const trimmed = seg.value.trim();
+      if (!trimmed) {
+        return;
+      }
+      if (seg.removed) {
+        summaryParts.push(`[- ${trimmed} -]`);
+        return;
+      }
+      if (seg.added) {
+        summaryParts.push(`[+ ${trimmed} +]`);
+        return;
+      }
+      const words = trimmed.split(/\s+/);
+      const isFirst = idx === 0;
+      const isLast = idx === textDiff.segments.length - 1;
+      if (isFirst && words.length > contextWords) {
+        summaryParts.push(`... ${words.slice(-contextWords).join(" ")}`);
+      } else if (isLast && words.length > contextWords) {
+        summaryParts.push(`${words.slice(0, contextWords).join(" ")} ...`);
+      } else if (words.length > contextWords * 2) {
+        summaryParts.push(
+          `${words.slice(0, contextWords).join(" ")} ... ${words.slice(-contextWords).join(" ")}`,
+        );
+      } else {
+        summaryParts.push(trimmed);
+      }
     });
-    currentPage.drawText(
-      `${textDiff.changeCount} word-level text ${textDiff.changeCount === 1 ? "change" : "changes"} detected ([- removed -] / [+ added +]):`,
-      {
-        x: MARGIN + 12,
-        y: y - 16.5,
-        size: 8.5,
-        font: fontBold,
-        color: C.ink,
-      },
+
+    const lines = wrapText(
+      summaryParts.join(" "),
+      fontRegular,
+      8.5,
+      CONTENT_W - 24,
+      Number.POSITIVE_INFINITY,
     );
-    lines.forEach((line, idx) => {
-      currentPage.drawText(line, {
-        x: MARGIN + 12,
-        y: y - 33 - idx * lineH,
-        size: 8.5,
-        font: fontRegular,
-        color: C.secondary,
+    const lineH = 13;
+    const headerH = 24;
+    const padBottom = 10;
+    let cursor = 0;
+
+    while (cursor < lines.length) {
+      const isContinuation = cursor > 0;
+      const minBoxH = headerH + lineH + padBottom;
+      ensureSpace(minBoxH + 8);
+      const availableH = y - CONTENT_BOTTOM - 8;
+      const maxFit = Math.max(
+        1,
+        Math.floor((availableH - headerH - padBottom) / lineH),
+      );
+      const slice = lines.slice(cursor, cursor + maxFit);
+      const boxH = headerH + slice.length * lineH + padBottom;
+
+      drawRoundedRect(currentPage, {
+        x: MARGIN,
+        topY: y,
+        width: CONTENT_W,
+        height: boxH,
+        radius: 8,
+        color: C.white,
+        borderColor: C.border,
+        borderWidth: 0.75,
       });
-    });
+      currentPage.drawText(
+        isContinuation
+          ? "PDF Text Layer Comparison (continued):"
+          : `${textDiff.changeCount} word-level text ${textDiff.changeCount === 1 ? "change" : "changes"} detected ([- removed -] / [+ added +]):`,
+        {
+          x: MARGIN + 12,
+          y: y - 16.5,
+          size: 8.5,
+          font: fontBold,
+          color: C.ink,
+        },
+      );
+      slice.forEach((line, idx) => {
+        currentPage.drawText(line, {
+          x: MARGIN + 12,
+          y: y - 33 - idx * lineH,
+          size: 8.5,
+          font: fontRegular,
+          color: C.secondary,
+        });
+      });
+
+      y -= boxH + 10;
+      cursor += slice.length;
+    }
   }
 
   // Stamp consistent footers on all pages
