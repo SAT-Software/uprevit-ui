@@ -101,6 +101,7 @@ export default function TemplatesSection() {
             <a
               href={QMSR_WORKBOOK_HREF}
               download={QMSR_WORKBOOK_FILENAME}
+              data-attr="qmsr-checklist-download"
               className={`${BUTTON_BASE} border border-primary-700 bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-primary-hover`}
             >
               <Icon icon={Download01Icon} size={15} strokeWidth={1.9} />

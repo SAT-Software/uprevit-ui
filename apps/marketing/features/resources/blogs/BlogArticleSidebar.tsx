@@ -39,6 +39,7 @@ export function CopyArticleLinkButton({ className }: { className?: string }) {
       <button
         type="button"
         onClick={handleCopy}
+        data-attr="blog-article-copy-link"
         className={cn(
           "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-2.5 font-ui text-[12px] font-medium leading-4 text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition-[color,background-color,transform] duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] dark:border-edge-2 dark:bg-surface-2 dark:hover:bg-surface-3",
           className,
@@ -116,6 +117,7 @@ export function BlogArticleSidebar({ items }: { items: BlogTocItem[] }) {
                   <li key={item.id}>
                     <a
                       href={`#${item.id}`}
+                      data-attr="blog-article-toc"
                       onClick={() => setActiveId(item.id)}
                       className={cn(
                         "-ml-px block border-l-2 py-1 pl-3.5 font-ui text-[13px] leading-[18px] transition-colors duration-150",
@@ -186,6 +188,7 @@ export function BlogArticleMobileToc({ items }: { items: BlogTocItem[] }) {
               <li key={item.id}>
                 <a
                   href={`#${item.id}`}
+                  data-attr="blog-article-toc"
                   onClick={() => setOpen(false)}
                   className="block font-ui text-body-m leading-5 text-muted-foreground transition-colors hover:text-foreground"
                 >

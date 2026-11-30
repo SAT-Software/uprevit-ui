@@ -9,6 +9,7 @@ import {
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { TileRow, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
+import { track } from "@/lib/analytics";
 import type { StandardEntry } from "./standards-data";
 import {
   StandardsFilterPopover,
@@ -106,6 +107,22 @@ export default function StandardsGlossarySection({
       return haystack.includes(normalizedQuery);
     });
   }, [standards, typeFilter, selectedJurisdictionSet, normalizedQuery]);
+
+  const resultCount = filteredStandards.length;
+  React.useEffect(() => {
+    if (!normalizedQuery && typeFilter === "all" && !selectedJurisdictions.length) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      track("standards_glossary_searched", {
+        query: normalizedQuery || undefined,
+        type: typeFilter,
+        jurisdictions: selectedJurisdictions.join(",") || undefined,
+        results: resultCount,
+      });
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [normalizedQuery, typeFilter, selectedJurisdictions, resultCount]);
 
   const trailingPlaceholders =
     filteredStandards.length > 0 && filteredStandards.length % 3 !== 0

@@ -47,6 +47,7 @@ export function ResourceComingSoonSection({
         <div className="relative flex flex-col gap-5">
           <Link
             href="/resources"
+            data-attr="resources-coming-soon-back"
             className="inline-flex w-fit items-center gap-1.5 rounded-sm font-ui text-body-m font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Icon icon={ArrowLeft02Icon} size={15} strokeWidth={1.8} />
@@ -111,6 +112,7 @@ export function ResourceComingSoonSection({
         <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
           <Link
             href="/resources/blogs"
+            data-attr="resources-coming-soon-read-blog"
             className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-primary-700 bg-primary px-4 font-ui text-body-m font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] outline-none transition-[background-color,transform] duration-150 hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]"
           >
             Read the blog
@@ -118,6 +120,7 @@ export function ResourceComingSoonSection({
           </Link>
           <Link
             href="/contact"
+            data-attr="resources-coming-soon-early-access"
             className="inline-flex h-10 items-center justify-center rounded-md border border-stroke-strong bg-card px-4 font-ui text-body-m font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition-[background-color,transform] duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] dark:border-edge-2 dark:bg-surface-2 dark:hover:bg-surface-3"
           >
             Request early access

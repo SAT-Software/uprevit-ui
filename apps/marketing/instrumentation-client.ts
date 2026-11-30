@@ -1,4 +1,5 @@
 import posthog from "posthog-js";
+import { trackCtaClicks } from "@/lib/analytics";
 
 const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
 const host = process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com";
@@ -22,4 +23,5 @@ if (token) {
       recordBody: false,
     },
   });
+  trackCtaClicks();
 }

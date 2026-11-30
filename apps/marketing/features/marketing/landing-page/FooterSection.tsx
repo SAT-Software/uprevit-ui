@@ -158,6 +158,7 @@ export default function FooterSection({ inTileGrid = false }: FooterSectionProps
           <Link
             href="/"
             aria-label="Uprevit home"
+            data-attr="footer-logo"
             className="inline-flex self-start rounded-md outline-none transition-transform duration-150 ease-out focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E] active:scale-[0.98]"
           >
             <BrandLogo size="xs" appearance="dark" />
@@ -184,6 +185,7 @@ export default function FooterSection({ inTileGrid = false }: FooterSectionProps
                       href={item.href}
                       target={item.external ? "_blank" : undefined}
                       rel={item.external ? "noopener noreferrer" : undefined}
+                      data-attr="footer-link"
                       className="inline-flex min-h-6 items-center rounded-xs font-ui text-[14px] leading-[18px] text-[#EDEDED] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E] [@media(hover:hover)_and_(pointer:fine)]:hover:text-white/75"
                     >
                       {item.label}
@@ -207,12 +209,14 @@ export default function FooterSection({ inTileGrid = false }: FooterSectionProps
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 font-ui text-[13px] leading-4 text-[#A1A1A1] sm:gap-6">
           <Link
             href="/privacy-policy"
+            data-attr="footer-legal"
             className="inline-flex min-h-6 items-center rounded-xs outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[#EDEDED]"
           >
             Privacy policy
           </Link>
           <Link
             href="/terms-of-service"
+            data-attr="footer-legal"
             className="inline-flex min-h-6 items-center rounded-xs outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[#EDEDED]"
           >
             Terms of service

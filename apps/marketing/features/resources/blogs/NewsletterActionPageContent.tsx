@@ -11,6 +11,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { TileRow } from "@uprevit/ui/components/common/TileGrid";
+import { failureReason, track } from "@/lib/analytics";
 
 type ActionState = "ready" | "submitting" | "done" | "error";
 
@@ -40,6 +41,10 @@ function NewsletterActionInner({ mode }: { mode: "confirm" | "unsubscribe" }) {
       };
 
       if (!response.ok) {
+        track(`newsletter_${mode}_failed`, {
+          reason: failureReason(response.status),
+          status: response.status,
+        });
         setState("error");
         setMessage(
           data.message ||
@@ -50,6 +55,7 @@ function NewsletterActionInner({ mode }: { mode: "confirm" | "unsubscribe" }) {
         return;
       }
 
+      track(`newsletter_${mode}_succeeded`);
       setState("done");
       setMessage(
         data.message ||
@@ -58,6 +64,7 @@ function NewsletterActionInner({ mode }: { mode: "confirm" | "unsubscribe" }) {
             : "You have been unsubscribed from the Uprevit blog."),
       );
     } catch {
+      track(`newsletter_${mode}_failed`, { reason: "network" });
       setState("error");
       setMessage(
         "Unable to reach our server right now. Please try again in a moment.",
@@ -84,6 +91,7 @@ function NewsletterActionInner({ mode }: { mode: "confirm" | "unsubscribe" }) {
         <div className="flex flex-wrap gap-3 pt-1">
           <Link
             href="/resources/blogs#blog-newsletter"
+            data-attr={`newsletter-${mode}-invalid-go-to-blog`}
             className="inline-flex h-10 items-center gap-2 rounded-lg border border-primary-700 bg-primary px-4 font-ui text-body-m font-medium text-primary-foreground transition-[background-color,transform] duration-150 hover:bg-primary-hover active:scale-[0.97]"
           >
             Go to blog
@@ -114,6 +122,7 @@ function NewsletterActionInner({ mode }: { mode: "confirm" | "unsubscribe" }) {
         <div className="flex flex-wrap gap-3 pt-1">
           <Link
             href="/resources/blogs"
+            data-attr={`newsletter-${mode}-done-read-blog`}
             className="inline-flex h-10 items-center gap-2 rounded-lg border border-primary-700 bg-primary px-4 font-ui text-body-m font-medium text-primary-foreground transition-[background-color,transform] duration-150 hover:bg-primary-hover active:scale-[0.97]"
           >
             Read the blog
@@ -183,6 +192,7 @@ function NewsletterActionInner({ mode }: { mode: "confirm" | "unsubscribe" }) {
 
         <Link
           href="/resources/blogs"
+          data-attr={`newsletter-${mode}-back-to-blog`}
           className="inline-flex h-10 items-center rounded-lg border border-border bg-card px-4 font-ui text-body-m font-medium text-muted-foreground transition-colors hover:text-foreground dark:border-edge-3 dark:bg-surface-3"
         >
           Back to blog

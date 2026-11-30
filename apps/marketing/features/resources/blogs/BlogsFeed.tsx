@@ -74,6 +74,7 @@ export function BlogsFeed({ posts }: { posts: BlogPostSummary[] }) {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => handleSelectCategory(category)}
+                data-attr="blog-category-filter"
                 className={cn(
                   "inline-flex h-7 shrink-0 cursor-pointer items-center rounded-md px-2.5 font-ui text-[12px] font-medium leading-4 outline-none transition-[color,background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]",
                   isActive
@@ -120,6 +121,7 @@ export function BlogsFeed({ posts }: { posts: BlogPostSummary[] }) {
           <button
             type="button"
             onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+            data-attr="blog-load-more"
             className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-stroke-strong bg-card px-4 font-ui text-body-m font-medium leading-[18px] text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring dark:border-edge-3 dark:bg-surface-2 dark:hover:bg-surface-3"
           >
             <span>Load more posts</span>
