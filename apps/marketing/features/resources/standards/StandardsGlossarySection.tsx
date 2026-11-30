@@ -1,20 +1,20 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import {
   AlertCircleIcon,
-  ArrowRight02Icon,
   Cancel01Icon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import { cn } from "@uprevit/ui/lib/utils";
+import { Button } from "@uprevit/ui/components/ui/button";
 import { TileRow, TileSpacerRow } from "@/components/TileGrid";
-import type {
-  StandardEntry,
-  StandardEntryType,
-} from "./standards-data";
+import type { StandardEntry } from "./standards-data";
+import {
+  StandardsFilterPopover,
+  type JurisdictionOption,
+  type StandardsTypeFilter,
+} from "./StandardsFilterPopover";
 
 export type StandardCardSummary = Pick<
   StandardEntry,
@@ -27,8 +27,6 @@ export type StandardCardSummary = Pick<
   | "type"
   | "authority"
   | "authorityShort"
-  | "statusBadge"
-  | "statusTone"
   | "summary"
   | "udiStatusShort"
   | "languageShort"
@@ -40,53 +38,50 @@ interface StandardsGlossarySectionProps {
   disclaimer: string;
 }
 
-type TypeFilter = "all" | StandardEntryType;
-
-const ALL_JURISDICTION = "All";
-
-const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "country-regulation", label: "By Country" },
-  { value: "international-standard", label: "International" },
-];
-
-const JURISDICTION_PILLS = [
-  ALL_JURISDICTION,
-  "International",
-  "United States",
-  "European Union",
-  "United Kingdom",
-  "Switzerland",
-  "Canada",
-  "Australia",
-  "Japan",
-  "China",
-  "Brazil",
-  "India",
-  "South Korea",
-  "Singapore",
-  "Saudi Arabia",
-  "Mexico",
-  "EAEU",
-] as const;
-
 export default function StandardsGlossarySection({
   standards,
   disclaimer,
 }: StandardsGlossarySectionProps) {
   const [query, setQuery] = React.useState("");
-  const [typeFilter, setTypeFilter] = React.useState<TypeFilter>("all");
-  const [activeJurisdiction, setActiveJurisdiction] =
-    React.useState<string>(ALL_JURISDICTION);
+  const [typeFilter, setTypeFilter] =
+    React.useState<StandardsTypeFilter>("all");
+  const [selectedJurisdictions, setSelectedJurisdictions] = React.useState<
+    string[]
+  >([]);
+  const [filterOpen, setFilterOpen] = React.useState(false);
 
   const normalizedQuery = query.trim().toLowerCase();
+
+  const jurisdictionOptions = React.useMemo<JurisdictionOption[]>(() => {
+    const seen = new Set<string>();
+    const options: JurisdictionOption[] = [];
+    for (const item of standards) {
+      if (item.type !== "country-regulation" || seen.has(item.jurisdiction)) {
+        continue;
+      }
+      seen.add(item.jurisdiction);
+      options.push({
+        jurisdiction: item.jurisdiction,
+        countryCode: item.countryCode,
+        region: item.region,
+        authority: item.authority,
+        authorityShort: item.authorityShort,
+      });
+    }
+    return options;
+  }, [standards]);
+
+  const selectedJurisdictionSet = React.useMemo(
+    () => new Set(selectedJurisdictions),
+    [selectedJurisdictions],
+  );
 
   const filteredStandards = React.useMemo(() => {
     return standards.filter((item) => {
       if (typeFilter !== "all" && item.type !== typeFilter) return false;
       if (
-        activeJurisdiction !== ALL_JURISDICTION &&
-        item.jurisdiction !== activeJurisdiction
+        selectedJurisdictionSet.size > 0 &&
+        !selectedJurisdictionSet.has(item.jurisdiction)
       ) {
         return false;
       }
@@ -110,47 +105,60 @@ export default function StandardsGlossarySection({
 
       return haystack.includes(normalizedQuery);
     });
-  }, [standards, typeFilter, activeJurisdiction, normalizedQuery]);
+  }, [standards, typeFilter, selectedJurisdictionSet, normalizedQuery]);
 
   const trailingPlaceholders =
     filteredStandards.length > 0 && filteredStandards.length % 3 !== 0
       ? 3 - (filteredStandards.length % 3)
       : 0;
 
-  const handleSelectType = (nextType: TypeFilter) => {
+  const activeFilterCount =
+    (typeFilter !== "all" ? 1 : 0) + selectedJurisdictions.length;
+
+  const handleSelectType = (nextType: StandardsTypeFilter) => {
     setTypeFilter(nextType);
-    if (
-      nextType === "international-standard" &&
-      activeJurisdiction !== ALL_JURISDICTION &&
-      activeJurisdiction !== "International"
-    ) {
-      setActiveJurisdiction(ALL_JURISDICTION);
-    }
-    if (
-      nextType === "country-regulation" &&
-      activeJurisdiction === "International"
-    ) {
-      setActiveJurisdiction(ALL_JURISDICTION);
+    if (nextType === "international-standard") {
+      setSelectedJurisdictions([]);
     }
   };
 
-  const handleSelectJurisdiction = (jurisdiction: string) => {
-    setActiveJurisdiction(jurisdiction);
-    if (jurisdiction === "International" && typeFilter === "country-regulation") {
-      setTypeFilter("all");
-    } else if (
-      jurisdiction !== ALL_JURISDICTION &&
-      jurisdiction !== "International" &&
-      typeFilter === "international-standard"
-    ) {
-      setTypeFilter("all");
-    }
+  const handleToggleJurisdiction = (jurisdiction: string) => {
+    setSelectedJurisdictions((prev) =>
+      prev.includes(jurisdiction)
+        ? prev.filter((item) => item !== jurisdiction)
+        : [...prev, jurisdiction],
+    );
+  };
+
+  const handleToggleRegion = (regionJurisdictions: string[]) => {
+    setSelectedJurisdictions((prev) => {
+      const prevSet = new Set(prev);
+      const allSelected = regionJurisdictions.every((item) =>
+        prevSet.has(item),
+      );
+      if (allSelected) {
+        const removeSet = new Set(regionJurisdictions);
+        return prev.filter((item) => !removeSet.has(item));
+      }
+      const next = [...prev];
+      for (const item of regionJurisdictions) {
+        if (!prevSet.has(item)) {
+          next.push(item);
+        }
+      }
+      return next;
+    });
+  };
+
+  const handleClearFilterSelections = () => {
+    setTypeFilter("all");
+    setSelectedJurisdictions([]);
   };
 
   const handleResetFilters = () => {
     setQuery("");
     setTypeFilter("all");
-    setActiveJurisdiction(ALL_JURISDICTION);
+    setSelectedJurisdictions([]);
   };
 
   return (
@@ -192,103 +200,136 @@ export default function StandardsGlossarySection({
 
       <TileRow
         as="div"
-        centerClassName="flex flex-col gap-3.5 px-5 py-4 sm:px-8 lg:px-10 lg:py-5"
+        centerClassName="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-8 lg:px-10 lg:py-4"
       >
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative w-full lg:max-w-[440px]">
-            <label htmlFor="standards-search" className="sr-only">
-              Search standards and jurisdictions
-            </label>
-            <div className="flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors focus-within:border-foreground/30 focus-within:ring-2 focus-within:ring-ring/20 dark:border-edge-2 dark:bg-surface-2">
-              <Icon
-                icon={Search01Icon}
-                size={15}
-                strokeWidth={1.8}
-                className="shrink-0 text-icon"
-              />
-              <input
-                id="standards-search"
-                type="text"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search country, authority, UDI, language, or ISO..."
-                className="w-full bg-transparent font-ui text-[13.5px] text-foreground placeholder:text-placeholder outline-none"
-              />
-              {query.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <div className="relative min-w-0 flex-1 sm:w-[340px] sm:flex-initial lg:w-[400px]">
+              <label htmlFor="standards-search" className="sr-only">
+                Search standards and jurisdictions
+              </label>
+              <div className="flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors focus-within:border-foreground/30 focus-within:ring-2 focus-within:ring-ring/20 dark:border-edge-2 dark:bg-surface-2">
+                <Icon
+                  icon={Search01Icon}
+                  size={15}
+                  strokeWidth={1.8}
+                  className="shrink-0 text-icon"
+                />
+                <input
+                  id="standards-search"
+                  type="text"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search country, authority, UDI, language, or ISO..."
+                  className="w-full bg-transparent font-ui text-[13.5px] text-foreground placeholder:text-placeholder outline-none"
+                />
+                {query.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    aria-label="Clear search"
+                    className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                  >
+                    <Icon icon={Cancel01Icon} size={13} strokeWidth={2} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <StandardsFilterPopover
+              open={filterOpen}
+              onOpenChange={setFilterOpen}
+              typeFilter={typeFilter}
+              onSelectType={handleSelectType}
+              jurisdictionOptions={jurisdictionOptions}
+              selectedJurisdictions={selectedJurisdictions}
+              onToggleJurisdiction={handleToggleJurisdiction}
+              onToggleRegion={handleToggleRegion}
+              onClearJurisdictions={() => setSelectedJurisdictions([])}
+              onResetFilters={handleClearFilterSelections}
+              activeFilterCount={activeFilterCount}
+              matchingCount={filteredStandards.length}
+            />
+          </div>
+
+          {activeFilterCount > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {typeFilter !== "all" && (
+                <span className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card pl-2.5 pr-1 font-ui text-[12px] font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.02)] dark:border-edge-2 dark:bg-surface-2">
+                  <span>
+                    {typeFilter === "country-regulation"
+                      ? "Country"
+                      : "International"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTypeFilter("all")}
+                    aria-label={`Remove ${typeFilter === "country-regulation" ? "Country" : "International"} scope filter`}
+                    className="inline-flex size-5 cursor-pointer items-center justify-center rounded-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                  >
+                    <Icon icon={Cancel01Icon} size={11} strokeWidth={2} />
+                  </button>
+                </span>
+              )}
+
+              {selectedJurisdictions.length > 0 &&
+                selectedJurisdictions.length <= 2 &&
+                selectedJurisdictions.map((jurisdiction) => (
+                  <span
+                    key={jurisdiction}
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card pl-2.5 pr-1 font-ui text-[12px] font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.02)] dark:border-edge-2 dark:bg-surface-2"
+                  >
+                    <span>{jurisdiction}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleJurisdiction(jurisdiction)}
+                      aria-label={`Remove ${jurisdiction} filter`}
+                      className="inline-flex size-5 cursor-pointer items-center justify-center rounded-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                    >
+                      <Icon icon={Cancel01Icon} size={11} strokeWidth={2} />
+                    </button>
+                  </span>
+                ))}
+
+              {selectedJurisdictions.length > 2 && (
+                <span className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card pl-2.5 pr-1 font-ui text-[12px] font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.02)] dark:border-edge-2 dark:bg-surface-2">
+                  <button
+                    type="button"
+                    onClick={() => setFilterOpen(true)}
+                    className="cursor-pointer tabular-nums hover:underline"
+                  >
+                    {selectedJurisdictions.length} jurisdictions
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedJurisdictions([])}
+                    aria-label="Clear jurisdiction filters"
+                    className="inline-flex size-5 cursor-pointer items-center justify-center rounded-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                  >
+                    <Icon icon={Cancel01Icon} size={11} strokeWidth={2} />
+                  </button>
+                </span>
+              )}
+
+              {activeFilterCount > 1 && (
                 <button
                   type="button"
-                  onClick={() => setQuery("")}
-                  aria-label="Clear search"
-                  className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                  onClick={handleClearFilterSelections}
+                  className="cursor-pointer px-1 font-ui text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  <Icon icon={Cancel01Icon} size={13} strokeWidth={2} />
+                  Clear
                 </button>
               )}
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-start">
-            <div
-              role="group"
-              aria-label="Filter by standard type"
-              className="inline-flex items-center gap-0.5 rounded-md border border-stroke-primary bg-muted p-0.5 dark:border-edge-2 dark:bg-surface-2"
-            >
-              {TYPE_OPTIONS.map((option) => {
-                const isActive = typeFilter === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => handleSelectType(option.value)}
-                    className={cn(
-                      "cursor-pointer rounded-[4px] px-2.5 py-1 font-ui text-[12px] font-medium leading-4 outline-none transition-[color,background-color] duration-150 focus-visible:ring-2 focus-visible:ring-ring",
-                      isActive
-                        ? "bg-card text-foreground shadow-2xs dark:bg-surface-3"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div
-              role="status"
-              aria-live="polite"
-              className="font-mono text-label text-faint-foreground tabular-nums"
-            >
-              Showing {filteredStandards.length} of {standards.length}{" "}
-              standards
-            </div>
-          </div>
+          )}
         </div>
 
         <div
-          role="group"
-          aria-label="Filter by jurisdiction"
-          className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          role="status"
+          aria-live="polite"
+          className="shrink-0 font-ui text-body-s text-muted-foreground tabular-nums"
         >
-          {JURISDICTION_PILLS.map((jurisdiction) => {
-            const isActive = activeJurisdiction === jurisdiction;
-            return (
-              <button
-                key={jurisdiction}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => handleSelectJurisdiction(jurisdiction)}
-                className={cn(
-                  "inline-flex h-7 shrink-0 cursor-pointer items-center rounded-md px-2.5 font-ui text-[12px] font-medium leading-4 outline-none transition-[color,background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]",
-                  isActive
-                    ? "border border-primary-700 bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
-                    : "border border-border bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-surface-hover dark:border-edge-2 dark:bg-surface-2 dark:hover:bg-surface-3",
-                )}
-              >
-                {jurisdiction}
-              </button>
-            );
-          })}
+          Showing {filteredStandards.length} of {standards.length} standards
         </div>
       </TileRow>
 
@@ -300,17 +341,16 @@ export default function StandardsGlossarySection({
           centerClassName="grid grid-cols-1 gap-px md:grid-cols-2 lg:grid-cols-3"
         >
           {filteredStandards.map((item) => (
-            <Link
+            <article
               key={item.slug}
-              href={`/resources/standards/${item.slug}`}
-              className="group flex flex-col justify-between gap-6 rounded-tile bg-tile px-6 py-6 outline-none transition-colors duration-150 hover:bg-surface-hover/50 focus-visible:ring-2 focus-visible:ring-ring lg:px-7 lg:py-7"
+              className="flex flex-col justify-between gap-5 rounded-tile bg-tile px-6 py-6 lg:px-7 lg:py-7"
             >
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate font-mono text-caption uppercase tracking-label text-faint-foreground">
-                    {item.jurisdiction} · {item.authorityShort}
+                  <span className="truncate font-ui text-[12px] font-medium text-muted-foreground">
+                    {item.authorityShort}
                   </span>
-                  <span className="inline-flex h-5 shrink-0 items-center rounded-xs bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground dark:bg-surface-4">
+                  <span className="inline-flex h-5 shrink-0 items-center rounded-[5px] bg-muted px-2 font-ui text-[11px] font-medium text-muted-foreground dark:bg-surface-3">
                     {item.type === "country-regulation"
                       ? "Country"
                       : "Standard"}
@@ -318,39 +358,36 @@ export default function StandardsGlossarySection({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <h2 className="text-balance font-sans text-[20px] font-medium leading-[26px] tracking-[-0.02em] text-foreground transition-colors duration-150 group-hover:text-primary dark:group-hover:text-primary-text">
+                  <h2 className="text-balance font-sans text-[19px] font-medium leading-[1.3] tracking-[-0.02em] text-foreground">
                     {item.title}
                   </h2>
-                  <p className="line-clamp-2 font-ui text-body-m leading-[21px] text-muted-foreground">
+                  <p className="text-pretty font-ui text-body-m leading-[21px] text-muted-foreground">
                     {item.summary}
                   </p>
                 </div>
+              </div>
 
-                <div className="flex flex-wrap gap-1.5">
-                  <span className="inline-flex h-6 items-center rounded-sm border border-separator bg-subtle px-2 font-mono text-[11px] text-fg-secondary dark:bg-surface-2">
-                    UDI: {item.udiStatusShort}
-                  </span>
-                  <span className="inline-flex h-6 items-center rounded-sm border border-separator bg-subtle px-2 font-mono text-[11px] text-fg-secondary dark:bg-surface-2">
-                    Lang: {item.languageShort}
-                  </span>
-                  <span className="inline-flex h-6 items-center rounded-sm border border-separator bg-subtle px-2 font-mono text-[11px] text-fg-secondary dark:bg-surface-2">
-                    eIFU: {item.eifuShort}
-                  </span>
+              <dl className="mt-auto divide-y divide-separator rounded-lg border border-separator bg-subtle/60 px-3 py-0.5 dark:bg-surface-2/60">
+                <div className="flex items-baseline justify-between gap-3 py-2 font-ui text-[12px] leading-4">
+                  <dt className="shrink-0 text-muted-foreground">Country</dt>
+                  <dd className="text-right font-medium text-foreground">
+                    {item.jurisdiction}
+                  </dd>
                 </div>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-separator pt-4">
-                <span className="font-ui text-body-s font-medium text-foreground transition-colors duration-150 group-hover:text-primary dark:group-hover:text-primary-text">
-                  View details
-                </span>
-                <Icon
-                  icon={ArrowRight02Icon}
-                  size={14}
-                  strokeWidth={1.8}
-                  className="text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
-                />
-              </div>
-            </Link>
+                <div className="flex items-baseline justify-between gap-3 py-2 font-ui text-[12px] leading-4">
+                  <dt className="shrink-0 text-muted-foreground">UDI</dt>
+                  <dd className="text-right font-medium text-foreground">
+                    {item.udiStatusShort}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3 py-2 font-ui text-[12px] leading-4">
+                  <dt className="shrink-0 text-muted-foreground">Language</dt>
+                  <dd className="text-right font-medium text-foreground">
+                    {item.languageShort}
+                  </dd>
+                </div>
+              </dl>
+            </article>
           ))}
 
           {Array.from({ length: trailingPlaceholders }).map((_, index) => (
@@ -367,8 +404,8 @@ export default function StandardsGlossarySection({
           aria-label="No matching standards"
           centerClassName="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center sm:px-10"
         >
-          <span className="flex shrink-0 rounded-xl border border-separator bg-file-frame p-[3px] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-            <span className="flex size-9 items-center justify-center rounded-[9px] bg-card shadow-[0_1px_3px_rgba(0,0,0,0.1),0_1px_2px_-1px_rgba(0,0,0,0.1)]">
+          <span className="flex shrink-0 rounded-xl border border-separator bg-file-frame p-[3px] shadow-[0_1px_2px_rgba(0,0,0,0.05)] dark:border-edge-2 dark:bg-surface-3">
+            <span className="flex size-9 items-center justify-center rounded-[9px] bg-card shadow-[0_1px_3px_rgba(0,0,0,0.1),0_1px_2px_-1px_rgba(0,0,0,0.1)] dark:bg-surface-2">
               <Icon
                 icon={Search01Icon}
                 size={18}
@@ -383,13 +420,15 @@ export default function StandardsGlossarySection({
           <p className="max-w-[400px] font-ui text-body-m text-muted-foreground">
             Try clearing your search term or switching jurisdiction filters.
           </p>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="default"
             onClick={handleResetFilters}
-            className="mt-2 inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-sm border border-stroke-strong bg-card px-4 font-ui text-[13.5px] font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition-[background-color,transform] duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]"
+            className="mt-2 h-9 rounded-md bg-card px-4 font-ui text-[13.5px] shadow-[0_1px_2px_rgba(0,0,0,0.04)] active:scale-[0.97]"
           >
             Reset filters
-          </button>
+          </Button>
         </TileRow>
       )}
 

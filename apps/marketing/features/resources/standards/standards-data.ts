@@ -67,7 +67,7 @@ export interface StandardEntry {
 }
 
 export const STANDARDS_DISCLAIMER =
-  "Reference notice: Summaries are provided for educational orientation and do not constitute legal or regulatory advice. No copyrighted ISO graphical symbol artwork or verbatim standard text is reproduced on this site. Always verify current labeling obligations against official national legislation and purchased ISO/IEC standard texts.";
+  "Reference notice: Summaries are provided for educational orientation and do not constitute legal or regulatory advice. Always verify current regulatory obligations against official national legislation and purchased ISO/IEC standard texts.";
 
 export const STANDARDS_DATA: StandardEntry[] = [
   {
@@ -95,13 +95,13 @@ export const STANDARDS_DATA: StandardEntry[] = [
     overview: [
       "Medical device labeling in the United States is governed by Title 21 of the Code of Federal Regulations, anchored by Part 801 for general medical devices, Part 809 for in vitro diagnostics (IVDs), and Part 830 for the Unique Device Identification (UDI) system. Together, these regulations define what must appear on device labels, outer packaging, and instructions for use before commercial distribution.",
       "Effective February 2, 2026, FDA replaced the legacy Quality System Regulation with the Quality Management System Regulation (QMSR) under revised 21 CFR Part 820. QMSR incorporates ISO 13485:2016 by reference while retaining FDA-specific labeling and packaging inspection, release, and mix-up prevention controls under 21 CFR § 820.45 and record requirements under § 820.35.",
-      "Standalone graphical symbols are permitted under 21 CFR § 801.15(c) when drawn from a consensus standard recognized by FDA and accompanied by a symbols glossary in the labeling, or when explained adjacent to the symbol."
+      "Stand-alone graphical symbols are permitted under 21 CFR § 801.15(c) when drawn from an FDA-recognized standard or another SDO-developed standard (where the manufacturer determines the symbol is likely to be understood under FD&C Act § 502(c)), accompanied by a paper or electronic symbols glossary referenced prominently on or within the package."
     ],
     labelingRequirements: [
       {
         area: "Manufacturer & distributor identity",
         obligation:
-          "Name and place of business (street address, city, state, ZIP) of manufacturer, packer, or distributor; qualify with 'Manufactured for' or 'Distributed by' when not the manufacturer.",
+          "Name and place of business (city, state, ZIP, and street address unless listed in a current city or telephone directory per § 801.1(d)) of manufacturer, packer, or distributor; qualify with 'Manufactured for' or 'Distributed by' when not the manufacturer.",
         reference: "21 CFR § 801.1"
       },
       {
@@ -131,8 +131,8 @@ export const STANDARDS_DATA: StandardEntry[] = [
       {
         area: "Symbols glossary rule",
         obligation:
-          "Recognized standard symbols may appear without adjacent text if explained in a paper or electronic symbols glossary included with or referenced in labeling.",
-        reference: "21 CFR § 801.15(c)"
+          "Stand-alone symbols from an FDA-recognized or SDO-developed standard may appear without adjacent text only if explained in a paper or electronic symbols glossary referenced prominently on or within the package.",
+        reference: "21 CFR § 801.15(c)(1)(i)(D)–(E)"
       }
     ],
     udiDetails: {
@@ -154,12 +154,12 @@ export const STANDARDS_DATA: StandardEntry[] = [
         "If any voluntary foreign-language representation appears on the label, all mandatory statements must also appear in that foreign language."
       ],
       eifuPolicy: [
-        "Electronic instructions for use (eIFU) are allowed for prescription devices intended exclusively for healthcare professionals in healthcare facilities under 21 U.S.C. § 352(f), provided paper copies are available upon request at no additional cost.",
+        "Electronic instructions for use (eIFU) are allowed under 21 U.S.C. § 352(f) for prescription devices intended for use in health care facilities or by a health care professional, and for IVDs intended for use by health care professionals or in blood establishments, provided paper copies are available upon request at no additional cost.",
         "Over-the-counter (OTC) and home-use devices generally require paper instructions unless specifically cleared otherwise."
       ],
       regionalNotes: [
-        "Unique to FDA, the 'Rx only' symbol statement replaces older multi-sentence federal caution text under FDAMA Section 126.",
-        "Over-the-counter hearing aids, contact lenses, and latex-containing devices carry supplemental warning text rules under 21 CFR Part 801 Subpart H."
+        "For prescription medical devices, 'Rx only' or '℞ only' is codified in 21 CFR § 801.109(b)(1) as an alternative to the legacy multi-sentence federal caution statement.",
+        "Prescription hearing aids (§ 801.422), menstrual tampons (§ 801.430), condoms (§ 801.435), impact-resistant eyeglass lenses (§ 801.410, excluding contact lenses), and natural rubber latex devices (§ 801.437) carry supplemental warning rules under 21 CFR Part 801 Subpart H, while OTC hearing aids are governed by 21 CFR § 800.30."
       ]
     },
     officialSources: [
@@ -211,7 +211,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     eifuDetail: "(EU) 2021/2226 amd. (EU) 2025/1234",
     overview: [
       "Medical devices and in vitro diagnostics placed on the European Union and EEA market must satisfy General Safety and Performance Requirements (GSPR) in Annex I Chapter III of Regulation (EU) 2017/745 (MDR) or Annex I Chapter III of Regulation (EU) 2017/746 (IVDR). These chapters set detailed obligations for labels, packaging, implant cards, and instructions for use.",
-      "Under Regulation (EU) 2024/1860 and the Commission's notice confirming EUDAMED module functionality, the first four EUDAMED modules—including Actor registration and UDI/Device registration—enter mandatory use on May 28, 2026 for newly placed devices, with legacy devices following by November 28, 2026.",
+      "Under Regulation (EU) 2024/1860 and Commission Decision (EU) 2025/2371 confirming EUDAMED module functionality, the first four EUDAMED modules—including Actor registration and UDI/Device registration—entered mandatory use on May 28, 2026 for newly placed devices, with legacy devices required by November 28, 2026.",
       "Commission Implementing Regulation (EU) 2025/1234 amended the EU eIFU framework ((EU) 2021/2226) to broaden eligibility so manufacturers can supply electronic instructions for use for virtually all medical devices and accessories intended for professional users, subject to risk assessment, website retention, and EUDAMED URL registration."
     ],
     labelingRequirements: [
@@ -225,7 +225,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
         area: "Economic operators (MFG, EC REP, Importer)",
         obligation:
           "Registered trade name and address of the manufacturer, plus the EU Authorized Representative (EC REP) for non-EU manufacturers, and EU Importer details on device, packaging, or accompanying document.",
-        reference: "MDR Art. 10, 11, 13 & Annex I § 23.2"
+        reference: "MDR Art. 11, 13(3) & Annex I § 23.2(c)–(d)"
       },
       {
         area: "CE marking & Notified Body ID",
@@ -243,7 +243,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
         area: "Single sterile barrier & shelf life",
         obligation:
           "Clear indication of sterile state, sterilization method, sterile barrier system identification, and unambiguous expiry date or manufacturing date.",
-        reference: "MDR Annex I § 23.2(i)–(l), § 23.3"
+        reference: "MDR Annex I § 23.2(i), (j), (l), § 23.3"
       },
       {
         area: "Instructions for Use (IFU) & SSCP",
@@ -258,9 +258,9 @@ export const STANDARDS_DATA: StandardEntry[] = [
       issuingAgencies: "GS1, HIBCC, ICCBBA, IFA (EU-designated issuing entities)",
       database: "EUDAMED (European Database on Medical Devices)",
       directMarking:
-        "Mandatory on reusable devices themselves (Class III/implantables active; Class IIa/IIb and Class I follow phased MDR Art. 123(3)(g) schedules).",
+        "Mandatory on reusable devices themselves: Class III (May 26, 2023) and Class IIa/IIb (May 26, 2025) are in force; Class I follows on May 26, 2027 (MDR Art. 27(4), 123(3)(g)).",
       keyDeadlines:
-        "Mandatory EUDAMED UDI/Device module use begins May 28, 2026 for new devices; existing marketed devices must be registered by November 28, 2026."
+        "Mandatory EUDAMED UDI/Device module use took effect May 28, 2026 for new devices, with legacy devices required by November 28, 2026 (Commission Decision (EU) 2025/2371)."
     },
     languageAndEifuDetails: {
       summary:
@@ -315,11 +315,11 @@ export const STANDARDS_DATA: StandardEntry[] = [
     type: "country-regulation",
     authority: "Medicines and Healthcare products Regulatory Agency (MHRA)",
     authorityShort: "MHRA",
-    statusBadge: "Transition period",
+    statusBadge: "Indefinite CE Confirmed",
     statusTone: "review",
     lastVerified: "2026",
     summary:
-      "Great Britain medical device and IVD labeling with UKCA/CE transitional acceptance, UK Responsible Person details, Post-Market Surveillance Part 4A, and 2026 draft UK UDI legislation.",
+      "Great Britain medical device and IVD labeling with UKCA and confirmed long-term CE recognition, UK Responsible Person details, Post-Market Surveillance Part 4A, and 2026 draft UK UDI legislation.",
     udiStatusShort: "2026 Draft UDI Rule",
     udiDetailShort: "Proposed under UK pre-market reform",
     udiTone: "phased",
@@ -328,7 +328,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     eifuShort: "Permitted (Pro-use)",
     eifuDetail: "Aligns with EU eIFU conditions",
     overview: [
-      "Medical devices placed on the Great Britain market (England, Scotland, and Wales) are regulated under the UK Medical Devices Regulations 2002 (SI 2002/618), as amended. Great Britain operates a dual-mark transitional regime permitting both UKCA-marked devices and CE-marked devices (under EU MDR/IVDR or eligible legacy directives) through 2028–2030 depending on device class.",
+      "Medical devices placed on the Great Britain market (England, Scotland, and Wales) are regulated under the UK Medical Devices Regulations 2002 (SI 2002/618), as amended. Great Britain permits both UKCA-marked devices and CE-marked devices, with the UK Government confirming on October 21, 2026 that CE-marked devices will continue to be recognized in Great Britain on an indefinite/long-term basis pending implementing legislation.",
       "Northern Ireland remains aligned with EU MDR (2017/745) and EU IVDR (2017/746) under the Windsor Framework, requiring CE marking (or CE + UKNI where a UK Approved Body is used) and EU Authorized Representative details rather than a UK Responsible Person.",
       "MHRA brought the Post-Market Surveillance (PMS) Statutory Instrument (Part 4A of UK MDR 2002) into force in June 2025 and continues progressing pre-market regulatory reforms in 2026, including formal UK UDI requirements and international reliance pathways."
     ],
@@ -372,7 +372,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
       directMarking:
         "Proposed to align with EU MDR reusable device direct marking rules under the upcoming UK pre-market SI.",
       keyDeadlines:
-        "UK PMS Part 4A took effect June 16, 2025; CE mark transitional acceptance in GB extends to June 30, 2028 (legacy MDD/AIMDD) and June 30, 2030 (legacy IVDD and EU MDR/IVDR), alongside MHRA's ongoing proposals for indefinite CE recognition."
+        "UK PMS Part 4A took effect June 16, 2025; on October 21, 2026, the UK Government confirmed indefinite/long-term recognition of CE-marked devices in GB (implementing legislation pending, alongside existing 2028–2030 statutory transitional dates and May 2026 draft UK UDI amendments)."
     },
     languageAndEifuDetails: {
       summary:
@@ -420,22 +420,22 @@ export const STANDARDS_DATA: StandardEntry[] = [
     type: "country-regulation",
     authority: "Swiss Agency for Therapeutic Products (Swissmedic)",
     authorityShort: "Swissmedic",
-    statusBadge: "swissdamed July 2026",
-    statusTone: "review",
+    statusBadge: "swissdamed Active",
+    statusTone: "released",
     lastVerified: "2026",
     summary:
-      "EU-aligned Swiss labeling ordinances requiring CH-REP and Swiss importer identification, three official languages, and mandatory swissdamed UDI device registration starting July 1, 2026.",
-    udiStatusShort: "swissdamed Jul 2026",
-    udiDetailShort: "Mandatory Jul 1, 2026 (transition to Dec 31)",
-    udiTone: "phased",
+      "EU-aligned Swiss labeling ordinances requiring CH-REP and Swiss importer identification, three official languages, and mandatory swissdamed UDI device registration since July 1, 2026.",
+    udiStatusShort: "Mandatory (swissdamed)",
+    udiDetailShort: "Mandatory since Jul 1, 2026 (transition to Dec 31)",
+    udiTone: "mandatory",
     languageShort: "DE / FR / IT",
     languageDetail: "English allowed for pro-use under conditions",
     eifuShort: "Aligned with EU eIFU",
-    eifuDetail: "MedDO Art. 16 / (EU) 2021/2226",
+    eifuDetail: "MedDO Art. 16 / (EU) 2021/2226 amd. (EU) 2025/1234",
     overview: [
       "Following the lapse of the EU–Switzerland Mutual Recognition Agreement (MRA) for medical devices, Switzerland regulates medical devices and IVDs independently through the Medical Devices Ordinance (MedDO, SR 812.213) and the In Vitro Diagnostic Medical Devices Ordinance (IvDO, SR 812.219). Both ordinances mirror EU MDR and IVDR General Safety and Performance Requirements while enforcing distinct Swiss economic-operator and registration obligations.",
       "Every non-Swiss manufacturer (including EU manufacturers) must appoint a Swiss Authorized Representative (CH-REP) and identify both the CH-REP and the Swiss importer in accordance with MedDO/IvDO placement rules.",
-      "Swissmedic's national medical device database, swissdamed, activates its mandatory UDI/Devices module on July 1, 2026, with a six-month transitional window through December 31, 2026 for registering devices already placed on the Swiss market."
+      "Swissmedic's national medical device database, swissdamed, activated its mandatory UDI/Devices module on July 1, 2026, with a six-month transitional window through December 31, 2026 for registering devices already placed on the Swiss market (no transition for vigilance-relevant devices)."
     ],
     labelingRequirements: [
       {
@@ -477,7 +477,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
       directMarking:
         "Follows EU MDR Article 27(4) direct marking obligations for reusable medical devices.",
       keyDeadlines:
-        "swissdamed UDI/Devices registration becomes mandatory July 1, 2026, with transition for existing Swiss-market devices ending December 31, 2026."
+        "swissdamed UDI/Devices registration became mandatory July 1, 2026, with the transition window for existing Swiss-market devices ending December 31, 2026."
     },
     languageAndEifuDetails: {
       summary:
@@ -488,7 +488,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
         "Safety-critical warnings must remain unambiguously understandable to the intended Swiss user."
       ],
       eifuPolicy: [
-        "MedDO incorporates EU eIFU Regulation (EU) 2021/2226 conditions for eligible professional-use devices.",
+        "MedDO incorporates EU eIFU Regulation (EU) 2021/2226 as amended by (EU) 2025/1234 for eligible professional-use devices.",
         "Manufacturers must provide paper copies free of charge on request and maintain uninterrupted web access."
       ],
       regionalNotes: [
@@ -578,7 +578,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
         area: "Display visibility",
         obligation:
           "Required label information must appear on the outside of the package containing the device, or on the device itself when not packaged, in a legible and permanent manner.",
-        reference: "SOR/98-282 § 21(2)"
+        reference: "SOR/98-282 §§ 21(2), 22"
       }
     ],
     udiDetails: {
@@ -595,7 +595,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
       summary:
         "Section 23 of SOR/98-282 sets distinct official-language obligations depending on whether a device is sold to the general public or exclusively to healthcare professionals.",
       languageRules: [
-        "Devices sold to the general public (including OTC and home-use devices) must have directions for use and required label content in both English and French.",
+        "Under SOR/98-282 § 23(3), devices sold to the general public (including OTC and home-use devices) must provide directions for use and specified label items (§ 21(1)(a) and (e)–(j)) in both English and French.",
         "Devices not sold to the general public may be labeled in either English or French at the time of sale, provided the directions for use are made available in the other official language promptly upon purchaser request.",
         "Devices sold in Quebec are additionally subject to the Charter of the French Language (Bill 96), which mandates prominent French labeling for consumer and retail-distributed goods."
       ],
@@ -639,13 +639,13 @@ export const STANDARDS_DATA: StandardEntry[] = [
     type: "country-regulation",
     authority: "Therapeutic Goods Administration (TGA)",
     authorityShort: "TGA",
-    statusBadge: "AusUDID July 2026",
+    statusBadge: "AusUDID Active",
     statusTone: "review",
     lastVerified: "2026",
     summary:
-      "Essential Principle 13 labeling and patient implant cards, mandatory Australian Sponsor details, and phased AusUDID UDI compliance starting July 1, 2026 for Class III and IIb devices.",
-    udiStatusShort: "Phased (Jul 2026)",
-    udiDetailShort: "Class III/IIb Jul 2026; IIa 2027; IVDs 2028–29",
+      "Essential Principle 13 labeling and patient implant cards, mandatory Australian Sponsor details, and phased AusUDID UDI compliance active since July 1, 2026 for Class III and IIb devices.",
+    udiStatusShort: "Phased (III/IIb live)",
+    udiDetailShort: "Class III/IIb live Jul 2026; IIa 2027; Is & IVDs 2028–29",
     udiTone: "phased",
     languageShort: "English",
     languageDetail: "Mandatory for all labels, IFUs & implant cards",
@@ -654,7 +654,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     overview: [
       "Medical devices and IVDs supplied in Australia must be included in the Australian Register of Therapeutic Goods (ARTG) and comply with the Essential Principles in Schedule 1 of the Therapeutic Goods (Medical Devices) Regulations 2002. Essential Principle 13 (EP 13) governs information provided with a medical device, including labels, instructions for use, and patient implant cards/leaflets.",
       "Under Regulation 10.2, the Australian Sponsor's name and address must be supplied with every device in a way that allows users to identify the local sponsor—either directly on the label, on outer packaging, or in accompanying documentation if the device is too small.",
-      "Australia's mandatory Unique Device Identification system (AusUDID) enters phased statutory enforcement on July 1, 2026 for high-risk Class III and Class IIb medical devices, expanding sequentially through 2029 to Class IIa, Class Is/Im, and IVD classes."
+      "Australia's mandatory Unique Device Identification system (AusUDID) entered phased statutory enforcement on July 1, 2026 for high-risk Class III and Class IIb medical devices, expanding sequentially through 2029 to Class IIa, Class Is (sterile), and eligible IVD classes (standard Class I and Class Im devices are exempt)."
     ],
     labelingRequirements: [
       {
@@ -690,13 +690,13 @@ export const STANDARDS_DATA: StandardEntry[] = [
     ],
     udiDetails: {
       summary:
-        "TGA enforces mandatory UDI labeling and AusUDID database submission on a staggered risk-based schedule beginning July 1, 2026, accepting UDI carriers issued by globally recognized agencies.",
+        "TGA enforces mandatory UDI labeling and AusUDID database submission on a staggered risk-based schedule that began July 1, 2026, accepting UDI carriers issued by globally recognized agencies.",
       issuingAgencies: "GS1, HIBCC, ICCBBA (TGA-recognized issuing agencies)",
       database: "AusUDID (Australian Unique Device Identification Database)",
       directMarking:
-        "Required for reusable devices intended to be reprocessed between uses, aligned to each class's mandatory compliance timeline.",
+        "Required for reusable devices reprocessed between uses under separate, later TGA schedules (full direct-marking compliance by June 30, 2030).",
       keyDeadlines:
-        "Class III & Class IIb: July 1, 2026 · Class IIa: July 1, 2027 · Class Is/Im & IVD Class 4–3: July 1, 2028 · IVD Class 2–1: July 1, 2029."
+        "Class III & Class IIb: July 1, 2026 (in force) · Class IIa: July 1, 2027 · Class Is & IVD Class 4–3: July 1, 2028 · IVD Class 2 & Class 1 IVD instruments/software: July 1, 2029 (general Class I and Class Im exempt)."
     },
     languageAndEifuDetails: {
       summary:
@@ -730,7 +730,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     ],
     relatedSlugs: [
       "mdsap",
-      "singapore-hsa-gn-32-gn-36",
+      "singapore-hsa-gn-23-gn-36",
       "iso-15223-1",
       "gs1-general-specifications"
     ]
@@ -782,10 +782,10 @@ export const STANDARDS_DATA: StandardEntry[] = [
         reference: "PMD Act Art. 63(1)(3)–(4)"
       },
       {
-        area: "GS1 barcode for e-IFU access",
+        area: "UDI barcode & e-IFU access",
         obligation:
-          "Mandatory GS1-128 or GS1 DataMatrix code printed on the immediate or outer sales container enabling healthcare staff to scan and retrieve the latest PMDA e-IFU.",
-        reference: "PMD Act Art. 68-2-3"
+          "Mandatory standardized barcode (predominantly GS1-128 or GS1 DataMatrix) printed on the immediate or outer sales container enabling healthcare staff to scan and retrieve the latest PMDA e-IFU.",
+        reference: "PMD Act Art. 68-2-5 (barcoding) & Art. 63-2 / 68-2-3 (e-IFU)"
       },
       {
         area: "Single-use & controlled device designations",
@@ -796,8 +796,8 @@ export const STANDARDS_DATA: StandardEntry[] = [
     ],
     udiDetails: {
       summary:
-        "Japan mandates GS1-compliant barcodes (GS1-128 or GS1 DataMatrix) on packaging and registration in the MEDIS-DC / KikiDB database under amended PMD Act Article 68-2-5.",
-      issuingAgencies: "GS1 Japan (standard nationwide code standard)",
+        "Japan mandates standardized UDI barcodes (predominantly GS1-128 or GS1 DataMatrix) on containers and packaging under amended PMD Act Article 68-2-5, paired with registration in MEDIS-DC / KikiDB and PMDA e-IFU submission under Articles 63-2 and 68-2-3.",
+      issuingAgencies: "GS1 Japan (predominant; HIBCC & ICCBBA also accepted for UDI/KikiDB)",
       database: "MEDIS-DC Medical Device Database (KikiDB) & PMDA e-IFU Portal",
       directMarking:
         "Required for designated reusable surgical instruments and specified implantable/reprocessed devices per MHLW notifications.",
@@ -865,7 +865,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     overview: [
       "China regulates medical device registration, manufacturing, and labeling under State Council Order No. 739 (Regulations on the Supervision and Administration of Medical Devices) and CFDA Order No. 6 (Provisions on the Administration of Instructions for Use and Labels of Medical Devices), enforced by the National Medical Products Administration (NMPA).",
       "NMPA enforces strict literal alignment between commercial Simplified Chinese labels/IFUs and the approved Registration Certificate, Product Technical Requirements (PTR), and registered IFU dossier. Any deviation in model naming, intended use, or technical specifications can trigger customs holds or administrative penalties.",
-      "China's national Unique Device Identification Database (NMPA UDID) is already mandatory for all Class III medical devices and Batch 3 select Class II categories (from June 1, 2024 under Announcement 2023 No. 22), with all remaining Class II devices and Class I IVDs scheduled for June 1, 2027, and remaining Class I devices for June 1, 2029."
+      "China's national Unique Device Identification Database (NMPA UDID) is already mandatory for all Class III medical devices and Batch 3 select Class II categories (from June 1, 2024 under Announcement 2023 No. 22), with NMPA Announcements 2026 No. 15 and No. 21 finalizing production-date compliance for all remaining Class II devices and Class I IVDs on June 1, 2027, and remaining Class I devices on June 1, 2029."
     ],
     labelingRequirements: [
       {
@@ -895,8 +895,8 @@ export const STANDARDS_DATA: StandardEntry[] = [
       {
         area: "Symbol explanations",
         obligation:
-          "All graphical symbols and abbreviations printed on the label must be explained in Simplified Chinese inside the IFU; symbols cannot replace mandatory text unless explicitly permitted.",
-        reference: "CFDA Order 6 Art. 14"
+          "All graphical symbols and abbreviations printed on the label must comply with applicable standards and be explained in Simplified Chinese inside the IFU; symbols cannot replace mandatory text unless explicitly permitted.",
+        reference: "CFDA Order 6 Art. 6 & Art. 10"
       }
     ],
     udiDetails: {
@@ -908,7 +908,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
       directMarking:
         "Required for specified reusable devices and certain high-value implantables per NMPA UDI implementation guidelines.",
       keyDeadlines:
-        "Class III (2021–2022) & Batch 3 select Class II (June 1, 2024, Announcement 2023 No. 22): already mandatory · Remaining Class II & Class I IVD: June 1, 2027 · Remaining Class I devices: June 1, 2029."
+        "Class III (2021–2022) & Batch 3 select Class II (June 1, 2024, Announcement 2023 No. 22): mandatory · Remaining Class II & Class I IVD: June 1, 2027 · Remaining Class I devices: June 1, 2029 (NMPA Announcement 2026 No. 21; exemptions per No. 15)."
     },
     languageAndEifuDetails: {
       summary:
@@ -916,7 +916,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
       languageRules: [
         "All label and IFU text must be in Simplified Chinese complying with national standard character rules.",
         "Foreign languages may appear additionally, but the Simplified Chinese text always prevails and must not be smaller or less prominent than foreign text.",
-        "No promotional claims, unapproved indications, or absolute effectiveness statements are permitted (CFDA Order 6 Art. 18)."
+        "No promotional claims, unapproved indications, or absolute effectiveness statements are permitted (CFDA Order 6 Art. 14)."
       ],
       eifuPolicy: [
         "Physical Simplified Chinese paper IFUs remain mandatory inside the package for general commercial distribution.",
@@ -947,7 +947,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
   {
     slug: "brazil-anvisa-rdc-751-830",
     title: "Brazil ANVISA RDC 751/2022, RDC 830/2023 & RDC 591/2021",
-    code: "RDC 751/2022, RDC 830/2023 & RDC 591/2021",
+    code: "RDC 751/2022, RDC 830/2023 & RDC 591/2021 (amd. 884/2024)",
     jurisdiction: "Brazil",
     countryCode: "BR",
     region: "Latin America",
@@ -960,7 +960,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     summary:
       "Portuguese medical device and IVD labeling rules under RDC 751/2022 and RDC 830/2023, Brazilian Registration Holder (BRH) labeling, pro-use eIFU, and SIUD UDI implementation.",
     udiStatusShort: "Phased (SIUD)",
-    udiDetailShort: "RDC 591/2021 carriers & SIUD database",
+    udiDetailShort: "RDC 591/2021 & RDC 884/2024 carriers; IN 426/2026 SIUD",
     udiTone: "phased",
     languageShort: "Portuguese",
     languageDetail: "Brazilian Portuguese mandatory",
@@ -969,7 +969,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     overview: [
       "Brazil regulates general medical device classification, notification/registration, labeling, and instructions for use under ANVISA Resolution RDC 751/2022 (aligning closely with EU MDR risk classification), while in vitro diagnostic devices are governed by RDC 830/2023.",
       "Every imported medical device must be represented by an ANVISA-licensed Brazilian Registration Holder (BRH / Detentor da Notificação ou Registro). The Portuguese label must display the BRH's legal name, CNPJ tax ID, Technical Manager (Responsável Técnico) name and professional council registration, and the ANVISA registration/notification number.",
-      "Under RDC 591/2021 and ANVISA's SIUD (Sistema de Identificação Única de Dispositivos Médicos) rollout, UDI carrier compliance is phased across Classes IV through I, with SIUD portal submissions synchronized with ANVISA's published operational deadlines."
+      "Under RDC 591/2021 (as amended by RDC 884/2024) and Normative Instruction IN 426/2026 governing ANVISA's SIUD (Sistema de Identificação Única de Dispositivos Médicos), UDI carrier compliance is phased across Classes IV through I, with SIUD portal submissions operating on a separate statutory schedule."
     ],
     labelingRequirements: [
       {
@@ -1005,13 +1005,13 @@ export const STANDARDS_DATA: StandardEntry[] = [
     ],
     udiDetails: {
       summary:
-        "ANVISA RDC 591/2021 mandates IMDRF-aligned UDI carriers (AIDC + HRI) on labels and phased data transmission to Brazil's SIUD database.",
+        "ANVISA RDC 591/2021 (as amended by RDC 884/2024) mandates IMDRF-aligned UDI carriers (AIDC + HRI) on labels, while Normative Instruction IN 426/2026 governs phased data transmission to Brazil's SIUD database.",
       issuingAgencies: "GS1, HIBCC, ICCBBA (ANVISA-recognized issuing agencies)",
       database: "SIUD (Sistema de Identificação Única de Dispositivos Médicos)",
       directMarking:
-        "Required for reusable devices subject to reprocessing, phased two years after the corresponding class's UDI label deadline under RDC 591/2021.",
+        "Required for reusable devices subject to reprocessing, phased two years after the corresponding class's UDI label deadline under RDC 591/2021 (as amended by RDC 884/2024).",
       keyDeadlines:
-        "UDI label carriers: Class IV (Jan 2024), Class III (Jan 2025), Class II (Jan 2026), Class I (Jan 2028); SIUD database transmission follows ANVISA's normative instruction timeline."
+        "UDI label carriers (RDC 591/2021 amd. RDC 884/2024): Class IV Jul 10, 2025 · Class III Jan 10, 2026 · Class II Jan 10, 2027 · Class I Jan 10, 2028. SIUD data submission (IN 426/2026): voluntary from Mar 1, 2026; mandatory Sept 1, 2029 (IV), Mar 1, 2030 (III), Mar 1, 2031 (II), and Mar 1, 2032 (I)."
     },
     languageAndEifuDetails: {
       summary:
@@ -1070,8 +1070,8 @@ export const STANDARDS_DATA: StandardEntry[] = [
     udiTone: "deferred",
     languageShort: "English",
     languageDetail: "Mandatory on shelf pack & outer carton",
-    eifuShort: "Permitted (Pro-use)",
-    eifuDetail: "Subject to CDSCO dossier approval",
+    eifuShort: "Permitted (G.S.R. 30(E))",
+    eifuDetail: "MDR 2017 amended by G.S.R. 30(E) (2019)",
     overview: [
       "Medical devices and in vitro diagnostics in India are governed by the Medical Devices Rules, 2017 (notified under the Drugs and Cosmetics Act, 1940) and enforced by the Central Drugs Standard Control Organization (CDSCO). All risk classes (Class A through Class D) now require licensing or registration through the SUGAM portal.",
       "Rule 44 specifies detailed mandatory label particulars that are strictly verified during MD-14/MD-15 import license evaluation and at Indian ports of entry. Under Rule 44 and CDSCO provisions, importers may apply India-specific statutory stickers (such as import license number, importer details, and Maximum Retail Price under Legal Metrology Rules) in a customs-bonded warehouse after landing, before release for retail sale.",
@@ -1082,25 +1082,25 @@ export const STANDARDS_DATA: StandardEntry[] = [
         area: "Device name & details",
         obligation:
           "Name of the medical device, details necessary for user identification, net quantity (weight, volume, or units), and intended use/purpose where not self-evident.",
-        reference: "India MDR 2017 Rule 44(a)–(c)"
+        reference: "India MDR 2017 Rule 44(a), (b), (d)"
       },
       {
         area: "Manufacturer & Importer details",
         obligation:
           "Name and address of the legal manufacturer and manufacturing site; for imported devices, name and address of the Indian importer and the CDSCO Import License number (Form MD-15).",
-        reference: "India MDR 2017 Rule 44(d), (i)"
+        reference: "India MDR 2017 Rule 44(c), (n)"
       },
       {
         area: "Dates & batch/lot traceability",
         obligation:
           "Month and year of manufacture, month and year of expiry (for devices with limited shelf life), and batch/lot or serial number.",
-        reference: "India MDR 2017 Rule 44(e)–(g)"
+        reference: "India MDR 2017 Rule 44(e), (g)"
       },
       {
         area: "Sterility, warnings & single-use",
         obligation:
           "Clear statement of sterile state, sterilization method, single-use status, special storage/handling conditions, and any precautions or warnings.",
-        reference: "India MDR 2017 Rule 44(h), (j)"
+        reference: "India MDR 2017 Rule 44(h)–(k)"
       },
       {
         area: "Legal Metrology (MRP) sticker",
@@ -1126,7 +1126,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
         "Stickering of India-specific particulars (Importer name/address, MD-15 license number, and MRP) is permitted in a bonded warehouse or approved premises prior to market distribution, provided original manufacturer data is not obscured."
       ],
       eifuPolicy: [
-        "India MDR 2017 does not yet have a standalone eIFU rule; paper IFUs remain standard, though electronic IFUs for capital equipment and professional devices may be accepted when justified in the MD-14 technical dossier."
+        "G.S.R. 30(E) (January 15, 2019) amended Rules 3 and 59 and the Fourth and Seventh Schedules of India MDR 2017 to permit electronic instructions for use (e-IFU) for eligible devices subject to the amended schedule conditions; paper IFUs remain required where e-IFU conditions are not met."
       ],
       regionalNotes: [
         "Rule 7 establishes a standards hierarchy prioritizing Bureau of Indian Standards (BIS) first, followed by ISO/IEC standards where no BIS standard exists."
@@ -1143,7 +1143,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
       }
     ],
     relatedSlugs: [
-      "singapore-hsa-gn-32-gn-36",
+      "singapore-hsa-gn-23-gn-36",
       "australia-tga-essential-principles",
       "iso-13485",
       "iso-15223-1"
@@ -1187,7 +1187,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
         area: "MFDS license number & '의료기기' mark",
         obligation:
           "Exact MFDS product approval, certification, or notification number, product classification name, model name, and the explicit Korean phrase '의료기기' (or '체외진단의료기기' for IVDs).",
-        reference: "Medical Device Act Art. 20 & Enforcement Rule Art. 45"
+        reference: "Medical Device Act Art. 20 & Enforcement Rule Art. 42–43"
       },
       {
         area: "Manufacturing date, lot & expiry",
@@ -1205,7 +1205,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
         area: "UDI barcode & IMDIS alignment",
         obligation:
           "GS1 or recognized UDI carrier (AIDC + HRI) on labels matching the UDI-DI registered in MFDS's Integrated Medical Device Information System (IMDIS).",
-        reference: "Medical Device Act Art. 20(1)(7) & Art. 31-3"
+        reference: "Medical Device Act Art. 20(1)(8) & Art. 31-3"
       }
     ],
     udiDetails: {
@@ -1252,31 +1252,31 @@ export const STANDARDS_DATA: StandardEntry[] = [
     ]
   },
   {
-    slug: "singapore-hsa-gn-32-gn-36",
-    title: "Singapore HSA Medical Devices Regulations, GN-32 & GN-36",
-    code: "Health Products (MD) Regs, GN-32 & GN-36",
+    slug: "singapore-hsa-gn-23-gn-36",
+    title: "Singapore HSA Medical Devices Regulations, GN-23 & GN-36",
+    code: "Health Products (MD) Regs, GN-23 & GN-36",
     jurisdiction: "Singapore",
     countryCode: "SG",
     region: "Asia-Pacific",
     type: "country-regulation",
     authority: "Health Sciences Authority (HSA)",
     authorityShort: "HSA",
-    statusBadge: "Class C UDI Nov 2026",
+    statusBadge: "Class C UDI Active",
     statusTone: "review",
     lastVerified: "2026",
     summary:
-      "English-language labeling under HSA GN-23, phased UDI implementation under GN-32 (Class C mandatory November 1, 2026; Class B November 1, 2028), and professional eIFU under GN-36.",
-    udiStatusShort: "Phased (Class C Nov 2026)",
-    udiDetailShort: "Class D active; Class C Nov 2026; Class B Nov 2028",
+      "English-language labeling and professional eIFU conditions under HSA GN-23, and phased UDI implementation under GN-36 (Class D since November 2024, Class C since November 1, 2026; Class B November 1, 2028).",
+    udiStatusShort: "Phased (Class D & C live)",
+    udiDetailShort: "Class D & C active; Class B Nov 2028",
     udiTone: "phased",
     languageShort: "English",
     languageDetail: "Mandatory on all labels & IFUs",
     eifuShort: "Allowed (Pro-use)",
-    eifuDetail: "HSA GN-36 guidance",
+    eifuDetail: "HSA GN-23 labelling guidance",
     overview: [
       "Singapore regulates medical devices and IVDs under the Health Products Act and the Health Products (Medical Devices) Regulations 2010, administered by the Health Sciences Authority (HSA). Because Singapore follows ASEAN Medical Device Directive (AMDD) harmonization, its labeling requirements align closely with global IMDRF principles.",
-      "HSA's Guidance on Medical Device UDI System (GN-32) establishes a risk-based rollout of UDI carriers and Singapore Medical Device Register (SMDR) UDI data submission: high-risk Class D devices became mandatory in November 2024, Class C devices enter mandatory enforcement on November 1, 2026, and Class B devices follow on November 1, 2028.",
-      "Guidance GN-36 outlines conditions for providing electronic instructions for use (eIFU) for professional-use devices, giving manufacturers a practical digital pathway across Southeast Asia."
+      "HSA's Guidance on Medical Device Unique Device Identification (UDI) System (GN-36) establishes a risk-based rollout of UDI carriers and Singapore Medical Device Register (SMDR) UDI data submission: high-risk Class D devices became mandatory in November 2024, Class C devices on November 1, 2026, and Class B devices follow on November 1, 2028.",
+      "HSA's labelling guidance (GN-23) outlines the conditions for providing electronic instructions for use (eIFU) for professional-use devices, giving manufacturers a practical digital pathway across Southeast Asia."
     ],
     labelingRequirements: [
       {
@@ -1307,18 +1307,18 @@ export const STANDARDS_DATA: StandardEntry[] = [
         area: "UDI carrier (AIDC + HRI)",
         obligation:
           "Machine-readable (AIDC) and human-readable (HRI) UDI carrier on device labels and higher packaging levels according to risk-class deadlines.",
-        reference: "HSA GN-32"
+        reference: "HSA GN-36"
       }
     ],
     udiDetails: {
       summary:
-        "HSA GN-32 aligns directly with IMDRF UDI guidance, allowing manufacturers to reuse FDA or EU UDI-DIs and carriers while submitting UDI records to the Singapore Medical Device Register (SMDR).",
+        "HSA GN-36 aligns directly with IMDRF UDI guidance, allowing manufacturers to reuse FDA or EU UDI-DIs and carriers while submitting UDI records to the Singapore Medical Device Register (SMDR).",
       issuingAgencies: "GS1, HIBCC, ICCBBA (HSA-designated issuing agencies)",
       database: "SMDR (Singapore Medical Device Register) & Class A Database",
       directMarking:
         "Required for reusable medical devices intended to be reprocessed between uses, following the corresponding class's UDI compliance date.",
       keyDeadlines:
-        "Class D (high risk): Nov 1, 2024 (in force) · Class C: Nov 1, 2026 · Class B: Nov 1, 2028 · Class A: voluntary."
+        "Class D (high risk): Nov 1, 2024 (in force) · Class C: Nov 1, 2026 (in force) · Class B: Nov 1, 2028 · Class A: voluntary."
     },
     languageAndEifuDetails: {
       summary:
@@ -1328,7 +1328,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
         "Recognized international symbols (ISO 15223-1) are accepted and should be explained in the IFU where needed for lay or professional comprehension."
       ],
       eifuPolicy: [
-        "Under HSA GN-36, eIFUs are permitted for medical devices intended for professional users (and fixed/installed equipment or software), subject to a documented risk assessment and clear label instructions for accessing the eIFU.",
+        "Under HSA GN-23, eIFUs are permitted for medical devices intended for professional users (and fixed/installed equipment or software), subject to a documented risk assessment and clear label instructions for accessing the eIFU.",
         "Paper copies must be supplied upon request within a reasonable timeframe at no additional cost."
       ],
       regionalNotes: [
@@ -1337,7 +1337,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     },
     officialSources: [
       {
-        label: "HSA — Medical Devices Guidance Documents (GN-23, GN-32, GN-36)",
+        label: "HSA — Medical Devices Guidance Documents (GN-23, GN-36)",
         url: "https://www.hsa.gov.sg/medical-devices/guidance-documents"
       },
       {
@@ -1355,7 +1355,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
   {
     slug: "saudi-arabia-sfda-mds-req-1",
     title: "Saudi Arabia SFDA MDS-REQ 1 (MDMA Requirements)",
-    code: "SFDA MDS-REQ 1 & MDS-G008 (UDI)",
+    code: "SFDA MDS-REQ 1 & MDS-REQ 7 (UDI)",
     jurisdiction: "Saudi Arabia",
     countryCode: "SA",
     region: "Middle East",
@@ -1384,13 +1384,13 @@ export const STANDARDS_DATA: StandardEntry[] = [
         area: "Manufacturer & Authorized Representative (AR)",
         obligation:
           "Name and address of the legal manufacturer; Authorized Representative (AR) details are linked in MDMA/GHAD and must be traceable for SFDA oversight.",
-        reference: "SFDA MDS-REQ 1 Annex 5"
+        reference: "SFDA MDS-REQ 1 Annex 1 (EP 23) / Annex 2"
       },
       {
         area: "Device identification & lot/serial",
         obligation:
           "Device trade name, model/catalogue number, batch/lot or serial number, manufacturing date, and expiration date where applicable.",
-        reference: "SFDA MDS-REQ 1 Annex 5"
+        reference: "SFDA MDS-REQ 1 Annex 1 (EP 23) / Annex 2"
       },
       {
         area: "Electrical & environmental compatibility",
@@ -1402,13 +1402,13 @@ export const STANDARDS_DATA: StandardEntry[] = [
         area: "UDI carrier & Saudi-DI registration",
         obligation:
           "AIDC and HRI UDI carriers printed on device labels and higher packaging levels, with matching UDI-DI records registered in SFDA's Saudi-DI via GHAD.",
-        reference: "SFDA MDS-G008 (UDI Guidance)"
+        reference: "SFDA MDS-REQ 7 (UDI Requirements)"
       },
       {
         area: "Sterility, warnings & intended use",
         obligation:
           "Clear intended purpose, warnings, precautions, contraindications, sterile state, sterilization method, and single-use designation.",
-        reference: "SFDA MDS-REQ 1 Annex 5"
+        reference: "SFDA MDS-REQ 1 Annex 1 (EP 23) / Annex 2"
       }
     ],
     udiDetails: {
@@ -1463,53 +1463,53 @@ export const STANDARDS_DATA: StandardEntry[] = [
     type: "country-regulation",
     authority: "Comisión Federal para la Protección contra Riesgos Sanitarios (COFEPRIS)",
     authorityShort: "COFEPRIS",
-    statusBadge: "2025 Revision",
+    statusBadge: "In force May 2027",
     statusTone: "review",
     lastVerified: "2026",
     summary:
-      "Updated Mexican Official Standard NOM-137-SSA1-2025 replacing NOM-137-SSA1-2008, requiring Spanish labeling, COFEPRIS Sanitary Registration (Reg. San.) on labels, and no standalone Mexican UDI database.",
+      "Mexican Official Standard NOM-137-SSA1-2025 (published DOF May 19, 2026; in force May 14, 2027) will replace NOM-137-SSA1-2008, requiring Spanish labeling, COFEPRIS Sanitary Registration (Reg. San.) on labels, and no standalone Mexican UDI database.",
     udiStatusShort: "Not mandatory",
     udiDetailShort: "No standalone Mexican UDI system",
     udiTone: "deferred",
     languageShort: "Spanish",
     languageDetail: "Mandatory on all labels & IFUs",
-    eifuShort: "Updated under 2025 NOM",
-    eifuDetail: "Expanded digital IFU allowances for pro-use",
+    eifuShort: "Digital complements paper",
+    eifuDetail: "QR/web info supplements physical labeling",
     overview: [
-      "Medical device labeling in Mexico is governed by Mexican Official Standard NOM-137-SSA1-2025 (Labeling of Medical Devices), published in the Diario Oficial de la Federación (DOF) to modernize and replace the long-standing NOM-137-SSA1-2008. Enforced by COFEPRIS, the standard sets mandatory content, Spanish-language presentation, and traceability rules for domestic and imported devices.",
+      "Medical device labeling in Mexico is governed by Mexican Official Standard NOM-137-SSA1-2008 until May 14, 2027, when NOM-137-SSA1-2025 (Labeling of Medical Devices, published in the Diario Oficial de la Federación on May 19, 2026) enters into force, with a 180-day inventory depletion period through November 10, 2027. Enforced by COFEPRIS, the standard sets mandatory content, Spanish-language presentation, and traceability rules for domestic and imported devices.",
       "Every regulated medical device must bear its COFEPRIS Sanitary Registration number (formatted with the 'Reg. No. ... SSA' notation) along with the name and address of the legal manufacturer and the Mexican Registration Holder / Importer/Distributor.",
-      "Mexico does not operate a mandatory standalone national UDI database, though NOM-137-SSA1-2025 modernizes symbol recognition (aligning with ISO 15223-1) and clarifies electronic instructions for use for professional devices."
+      "Mexico does not operate a mandatory standalone national UDI database, though NOM-137-SSA1-2025 adds a normative appendix of recognized symbols (aligned with ISO 15223-1) and recognizes digital channels (QR codes, websites) that complement rather than replace mandatory physical labeling."
     ],
     labelingRequirements: [
       {
         area: "Sanitary Registration number (Reg. San.)",
         obligation:
           "COFEPRIS Sanitary Registration number ('Reg. No. XXXXCXX SSA') must be printed legibly on the primary or secondary package label.",
-        reference: "NOM-137-SSA1-2025"
+        reference: "NOM-137-SSA1-2008 / NOM-137-SSA1-2025"
       },
       {
         area: "Manufacturer, Importer & Distributor",
         obligation:
           "Legal name and address of the manufacturer (with 'Hecho en...' country of origin) plus name and address of the Mexican Registration Holder / authorized importer-distributor.",
-        reference: "NOM-137-SSA1-2025"
+        reference: "NOM-137-SSA1-2008 / NOM-137-SSA1-2025"
       },
       {
         area: "Product name, content & lot/expiry",
         obligation:
           "Distinctive and generic product names in Spanish, net content, lot or serial number, and expiration date (using clear year/month indicators) where applicable.",
-        reference: "NOM-137-SSA1-2025"
+        reference: "NOM-137-SSA1-2008 / NOM-137-SSA1-2025"
       },
       {
         area: "Mandatory Spanish warnings & storage",
         obligation:
           "Storage temperature/humidity legends, sterile state, single-use warnings ('Desechable' / 'No reutilizar'), and safety precautions in Spanish.",
-        reference: "NOM-137-SSA1-2025"
+        reference: "NOM-137-SSA1-2008 / NOM-137-SSA1-2025"
       },
       {
         area: "Instructions for use & symbol recognition",
         obligation:
           "Spanish instructions for use matching the registered dossier; recognized international symbols (ISO 15223-1) are permitted when unambiguous or explained.",
-        reference: "NOM-137-SSA1-2025"
+        reference: "NOM-137-SSA1-2008 / NOM-137-SSA1-2025"
       }
     ],
     udiDetails: {
@@ -1517,9 +1517,9 @@ export const STANDARDS_DATA: StandardEntry[] = [
         "Mexico does not enforce a standalone mandatory UDI carrier or central Mexican UDI registry, though international UDI barcodes printed on imported packaging are accepted.",
       issuingAgencies: "No Mexican-mandated issuing agency (GS1/HIBCC accepted voluntarily)",
       database: "No national Mexican UDI database (Sanitary Registrations tracked by COFEPRIS)",
-      directMarking: "Not mandated under NOM-137-SSA1-2025.",
+      directMarking: "Not mandated under NOM-137-SSA1-2008 or NOM-137-SSA1-2025.",
       keyDeadlines:
-        "NOM-137-SSA1-2025 replaces NOM-137-SSA1-2008 following its DOF publication and statutory entry-into-force period; verify transition windows for existing packaging inventory."
+        "NOM-137-SSA1-2008 applies until May 14, 2027, when NOM-137-SSA1-2025 enters into force; existing labeled inventory may be depleted through November 10, 2027."
     },
     languageAndEifuDetails: {
       summary:
@@ -1530,7 +1530,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
         "Foreign-language text may coexist on global packs as long as Spanish covers every mandatory NOM-137 element."
       ],
       eifuPolicy: [
-        "NOM-137-SSA1-2025 introduces clearer pathways for electronic instructions for use (eIFU) for professional-use devices and software, provided access instructions appear in Spanish on the label and paper copies remain available upon request.",
+        "From May 14, 2027, NOM-137-SSA1-2025 recognizes digital channels (QR codes, websites) for supplementary device information; these complement, but do not replace, mandatory physical Spanish labeling and instructions.",
         "Consumer and over-the-counter medical devices require physical Spanish instructions."
       ],
       regionalNotes: [
@@ -1710,7 +1710,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
       {
         area: "Safe use, warnings & eIFU pointers",
         obligation:
-          "Covers Do Not Reuse (single use), Consult Instructions for Use (and electronic IFU URL pointer), Caution, Contains Human Blood/Hazardous Substances, and MR safety concepts.",
+          "Covers Do Not Reuse (single use), Consult Instructions for Use (and electronic IFU URL pointer), Caution, and Contains Human Blood/Hazardous Substances (MR safety markings follow ASTM F2503).",
         reference: "ISO 15223-1:2021 Clause 5.4"
       },
       {
@@ -1752,7 +1752,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
       },
       {
         label: "ISO — ISO 15223-1:2021/Amd 1:2025 Catalog Page",
-        url: "https://www.iso.org/standard/86650.html"
+        url: "https://www.iso.org/standard/86270.html"
       },
       {
         label: "FDA — Recognized Consensus Standards Database",
@@ -1780,7 +1780,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     statusTone: "released",
     lastVerified: "2026",
     summary:
-      "Horizontal baseline standard for all information supplied by medical device manufacturers (labels, markings, packaging, IFUs, and e-labeling), updated in 2026 to align with ISO 15223-1 Amd 1:2025 and digital UDI.",
+      "Horizontal baseline standard for all information supplied by medical device manufacturers (labels, markings, packaging, IFUs, and e-labeling), revised in 2026 with updated normative references and the new 'applicable policy' concept.",
     udiStatusShort: "Integrates UDI Rules",
     udiDetailShort: "Defines UDI placement & legibility guidance",
     udiTone: "standard",
@@ -1790,7 +1790,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     eifuDetail: "Digital IFU & software display requirements",
     overview: [
       "ISO 20417 establishes the horizontal, globally harmonized requirements for 'information supplied by the manufacturer'—encompassing physical device markings, primary and secondary packaging labels, instructions for use (IFUs), technical descriptions, and electronic labeling.",
-      "The second edition, ISO 20417:2026, supersedes ISO 20417:2021. It updates terminology and cross-references to align with ISO 15223-1:2021 + Amendment 1:2025, clarifies digital UDI and electronic labeling presentation, strengthens links to ISO 14971:2019 risk management, and harmonizes accessibility and legibility expectations.",
+      "The second edition, ISO 20417:2026 (published March 2026), supersedes ISO 20417:2021. It updates normative references, introduces the concept of an 'applicable policy', removes informative Annexes D, F, G, and H, and deletes item b) of Clause 4 and item d) 1) of Clause 6.1.2 (the country-code substitution for the authorized representative symbol). Clause references below follow the 2021 numbering; confirm against the licensed 2026 text.",
       "Because ISO 20417 serves as a horizontal foundation standard, regulatory agencies worldwide (including FDA, EU/CEN, TGA, and Health Canada) use it as a benchmark for demonstrating compliance with statutory labeling principles."
     ],
     labelingRequirements: [
@@ -1827,7 +1827,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     ],
     udiDetails: {
       summary:
-        "ISO 20417:2026 clarifies how UDI carriers integrate into packaging hierarchy and labeling layouts without prescribing a single regulator's database.",
+        "ISO 20417 addresses UDI as part of the information supplied with the device without prescribing a single regulator's database.",
       issuingAgencies: "Agnostic (supports GS1, HIBCC, ICCBBA, IFA)",
       database: "Not a database; maps labeling structure to IMDRF/regional UDI frameworks",
       directMarking:
@@ -1851,11 +1851,15 @@ export const STANDARDS_DATA: StandardEntry[] = [
     },
     officialSources: [
       {
+        label: "ISO — ISO 20417:2026 (2nd Edition) Catalog Page",
+        url: "https://www.iso.org/standard/88714.html"
+      },
+      {
         label: "ISO — ISO 20417 Standard Family (ISO/TC 210)",
         url: "https://www.iso.org/committee/54892.html"
       },
       {
-        label: "ISO — ISO 20417:2021 Reference Catalog",
+        label: "ISO — ISO 20417:2021 (1st Edition, superseded) Catalog",
         url: "https://www.iso.org/standard/70940.html"
       }
     ],
@@ -2016,7 +2020,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
         area: "Use-related & labeling hazards",
         obligation:
           "Analyze reasonably foreseeable misuse caused by unclear labels, look-alike packaging, illegible fonts, or confusing instructions alongside IEC 62366-1.",
-        reference: "ISO 14971:2019 Clause 5.4 & Annex C"
+        reference: "ISO 14971:2019 Clauses 5.2–5.4 & ISO/TR 24971:2020 Annex A"
       },
       {
         area: "Verification of labeling risk controls",
@@ -2048,7 +2052,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
         "Poor translations or ambiguous medical terminology introduce use-related hazards that must be mitigated through validated translation reviews."
       ],
       eifuPolicy: [
-        "Regional eIFU regulations (including EU (EU) 2021/2226 & 2025/1234, HSA GN-36, and SFDA) explicitly require a documented ISO 14971-style risk assessment before replacing paper IFUs with electronic versions."
+        "Regional eIFU regulations (including EU (EU) 2021/2226 & 2025/1234, HSA GN-23, and SFDA) explicitly require a documented ISO 14971-style risk assessment before replacing paper IFUs with electronic versions."
       ],
       regionalNotes: [
         "Companion guidance ISO/TR 24971:2020 provides practical examples of crafting effective information for safety and evaluating residual risk disclosures."
@@ -2177,7 +2181,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     countryCode: "INTL",
     region: "Global",
     type: "international-standard",
-    authority: "International Electrotechnical Commission (IEC / TC 62)",
+    authority: "International Electrotechnical Commission (IEC / SC 62A)",
     authorityShort: "IEC",
     statusBadge: "Ed. 3.2 Active",
     statusTone: "released",
@@ -2300,8 +2304,8 @@ export const STANDARDS_DATA: StandardEntry[] = [
       {
         area: "Unique software release identification",
         obligation:
-          "Assign a unique, documented version identifier to every released software build (Clause 5.8 & Clause 8.1) and display it clearly in the user interface or accompanying labeling.",
-        reference: "IEC 62304 Clauses 5.8.6 & 8.1"
+          "Assign a unique, documented version identifier to every released software build (Clause 5.8.4 & Clause 8.1) and display it clearly in the user interface or accompanying labeling.",
+        reference: "IEC 62304 Clauses 5.8.4 & 8.1"
       },
       {
         area: "Configuration management & labeling sync",
@@ -2313,7 +2317,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
         area: "Software maintenance & anomaly disclosure",
         obligation:
           "Evaluate residual software anomalies before release and communicate known limitations, cybersecurity updates, or workarounds in release notes or accompanying labeling.",
-        reference: "IEC 62304 Clauses 5.8.4 & 6.2"
+        reference: "IEC 62304 Clauses 5.8.2–5.8.3 & 6.2"
       },
       {
         area: "IT environment & SOUP compatibility",
@@ -2401,7 +2405,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
         area: "Labels & IFU as user interface",
         obligation:
           "Include packaging graphics, labels, symbols, quick-start cards, and IFUs inside the User Interface Specification and Use-Related Risk Analysis.",
-        reference: "IEC 62366-1 Clause 3.26 & Clause 5.5"
+        reference: "IEC 62366-1 Clauses 3.26, 5.3–5.4 & 5.6"
       },
       {
         area: "Intended user & use environment profile",
@@ -2518,7 +2522,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
       {
         area: "Human Readable Interpretation (HRI)",
         obligation:
-          "Print parenthesized AIs—such as (01)00840000000012(17)280630(10)LOT2026—legibly adjacent to the barcode; parentheses appear in HRI text only, never encoded inside the barcode string.",
+          "Print parenthesized AIs—such as (01)00840000000019(17)280630(10)LOT2026—legibly adjacent to the barcode; parentheses appear in HRI text only, never encoded inside the barcode string.",
         reference: "GS1 General Specifications § 4.14"
       },
       {
@@ -2600,7 +2604,7 @@ export const STANDARDS_DATA: StandardEntry[] = [
     eifuDetail: "Checks local eIFU compliance per country",
     overview: [
       "The Medical Device Single Audit Program (MDSAP) allows a single recognized Auditing Organization to conduct one comprehensive Quality Management System audit covering ISO 13485:2016 plus the specific regulatory requirements of five participating authorities: the U.S. FDA, Health Canada, Australia's TGA, Brazil's ANVISA, and Japan's MHLW/PMDA.",
-      "Participation in MDSAP is mandatory for manufacturers seeking or maintaining Health Canada Class II–IV Medical Device Licences, and MDSAP audit reports are accepted by FDA (in lieu of routine surveillance inspections), TGA, ANVISA, and MHLW/PMDA—with the European Union, UK MHRA, WHO, and others participating as Observers or Affiliate Members.",
+      "Participation in MDSAP is mandatory for manufacturers seeking or maintaining Health Canada Class II–IV Medical Device Licences, and MDSAP audit reports are accepted by FDA (in lieu of routine surveillance inspections), TGA, ANVISA, and MHLW/PMDA—with the European Union, UK MHRA, and WHO participating as Official Observers and additional regulators participating as Affiliate Members.",
       "For labeling teams, the MDSAP Audit Approach explicitly tests whether the manufacturer's QMS tracks jurisdiction-specific labeling, language, UDI, registration numbers, and pre-release inspection controls across every participating market where the device is sold."
     ],
     labelingRequirements: [

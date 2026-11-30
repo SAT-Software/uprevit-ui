@@ -14,7 +14,7 @@ import { pageMetadata, siteUrl } from "@/lib/metadata";
 
 export const metadata = pageMetadata(
   "Medical Device Labeling Standards Glossary",
-  "Country-by-country medical device labeling, IFU, UDI, and language requirements across 15 major jurisdictions and 10 international ISO/IEC standards.",
+  "Country-by-country medical device labeling, IFU, UDI, and language requirements across 15 major jurisdictions and 10 international standards.",
   "/resources/standards",
   true,
 );
@@ -29,8 +29,6 @@ const STANDARD_SUMMARIES: StandardCardSummary[] = STANDARDS_DATA.map((item) => (
   type: item.type,
   authority: item.authority,
   authorityShort: item.authorityShort,
-  statusBadge: item.statusBadge,
-  statusTone: item.statusTone,
   summary: item.summary,
   udiStatusShort: item.udiStatusShort,
   languageShort: item.languageShort,
