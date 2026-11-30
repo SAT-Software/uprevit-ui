@@ -2,6 +2,7 @@ import { diffWords } from "diff";
 import type {
   CropRect,
   DiffOptions,
+  DiffRegion,
   DiffResult,
   DiffWorkerRequest,
   DiffWorkerResponse,
@@ -265,29 +266,47 @@ export function buildVerificationReport(params: {
   return lines.join("\n");
 }
 
-export function exportDiffPng(
-  diff: DiffResult,
-  proofAName: string,
-  proofBName: string,
-): void {
+export function renderAnnotatedProofCanvas(
+  imageData: ImageData,
+  regions: DiffRegion[],
+  options?: { calloutScale?: number },
+): HTMLCanvasElement | null {
   const canvas = document.createElement("canvas");
-  canvas.width = diff.width;
-  canvas.height = diff.height;
+  canvas.width = imageData.width;
+  canvas.height = imageData.height;
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    return;
+    return null;
   }
 
-  ctx.putImageData(diff.diffImageData, 0, 0);
+  ctx.putImageData(imageData, 0, 0);
 
-  for (const region of diff.regions) {
+  const calloutScale = options?.calloutScale ?? 1;
+  const lineWidth = Math.max(
+    2,
+    Math.round((imageData.width / 550) * calloutScale),
+  );
+  const badgeRadius = Math.max(
+    11,
+    Math.round((imageData.width / 92) * calloutScale),
+  );
+
+  for (const region of regions) {
+    ctx.fillStyle = "rgba(231, 0, 11, 0.06)";
+    ctx.fillRect(region.x, region.y, region.width, region.height);
+
     ctx.strokeStyle = "#E7000B";
-    ctx.lineWidth = Math.max(2, Math.round(diff.width / 600));
+    ctx.lineWidth = lineWidth;
     ctx.strokeRect(region.x, region.y, region.width, region.height);
 
-    const badgeRadius = Math.max(11, Math.round(diff.width / 95));
-    const bx = Math.max(badgeRadius + 2, region.x);
-    const by = Math.max(badgeRadius + 2, region.y);
+    const bx = Math.min(
+      imageData.width - badgeRadius - 2,
+      Math.max(badgeRadius + 2, region.x),
+    );
+    const by = Math.min(
+      imageData.height - badgeRadius - 2,
+      Math.max(badgeRadius + 2, region.y),
+    );
 
     ctx.beginPath();
     ctx.arc(bx, by, badgeRadius, 0, Math.PI * 2);
@@ -295,10 +314,29 @@ export function exportDiffPng(
     ctx.fill();
 
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = `700 ${Math.round(badgeRadius * 1.15)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.font = `700 ${Math.round(badgeRadius * 1.15)}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(String(region.id), bx, by + 1);
+    ctx.fillText(String(region.id), bx, by + 0.5);
+  }
+
+  return canvas;
+}
+
+export function renderAnnotatedDiffCanvas(
+  diff: DiffResult,
+): HTMLCanvasElement | null {
+  return renderAnnotatedProofCanvas(diff.diffImageData, diff.regions);
+}
+
+export function exportDiffPng(
+  diff: DiffResult,
+  proofAName: string,
+  proofBName: string,
+): void {
+  const canvas = renderAnnotatedDiffCanvas(diff);
+  if (!canvas) {
+    return;
   }
 
   const baseA = proofAName.replace(/\.[^.]+$/, "").slice(0, 28);

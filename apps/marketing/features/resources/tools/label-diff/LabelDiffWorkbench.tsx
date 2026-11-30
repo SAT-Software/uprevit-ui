@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { MotionConfig, motion } from "motion/react";
+import type { IconSvgElement } from "@hugeicons/react";
 import {
   AlertCircleIcon,
   ArrowDown01Icon,
@@ -11,30 +13,59 @@ import {
   ArrowUp01Icon,
   CropIcon,
   EyeIcon,
+  Files01Icon,
+  FileValidationIcon,
+  FitToScreenIcon,
+  ImageDownload02Icon,
   Layers01Icon,
+  MoveIcon,
+  PanelRightCloseIcon,
+  PanelRightOpenIcon,
   PauseIcon,
+  Pdf02Icon,
   PlayIcon,
   RefreshIcon,
-  SlidersHorizontalIcon,
+  TextFontIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import { Button } from "@uprevit/ui/components/ui/button";
+import { ButtonGroup } from "@uprevit/ui/components/ui/button-group";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@uprevit/ui/components/ui/popover";
+import { Separator } from "@uprevit/ui/components/ui/separator";
+import { Slider } from "@uprevit/ui/components/ui/slider";
+import { Switch } from "@uprevit/ui/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@uprevit/ui/components/ui/tabs";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@uprevit/ui/components/ui/tooltip";
 import { cn } from "@uprevit/ui/lib/utils";
 import { TileRow, TileSpacerRow } from "@/components/TileGrid";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import {
-  buildVerificationReport,
   exportDiffPng,
   formatOffset,
   LabelDiffEngine,
 } from "./diff-engine";
+import { exportDiffPdf } from "./export-pdf";
 import { LabelDiffCanvas } from "./LabelDiffCanvas";
-import { LabelDiffDropzone } from "./LabelDiffDropzone";
+import {
+  LabelDiffProofBar,
+  LabelDiffSplitUploadStage,
+} from "./LabelDiffDropzone";
 import { LabelDiffInspector } from "./LabelDiffInspector";
 import { loadProofFile, renderProofPdfPage } from "./pdf-loader";
 import { createSampleLabelPair } from "./sample-labels";
 import type { CropRect, DiffResult, DiffViewMode, LoadedProof } from "./types";
+
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 const VIEW_MODES: { value: DiffViewMode; label: string }[] = [
   { value: "diff", label: "Diff" },
@@ -43,24 +74,28 @@ const VIEW_MODES: { value: DiffViewMode; label: string }[] = [
   { value: "flicker", label: "Flicker" },
 ];
 
-const PROOF_TIPS = [
+const PROOF_TIPS: { title: string; body: string; icon: IconSvgElement }[] = [
   {
-    title: "Digital proofs vs. phone photos",
-    body: "Export directly from Illustrator, InDesign, or your artwork system. Angled camera photos introduce perspective warp and uneven lighting.",
+    title: "Digital proofs only",
+    body: "Export directly from Illustrator or InDesign. Camera photos add perspective warp.",
+    icon: FileValidationIcon,
   },
   {
-    title: "Vector-outlined fonts",
-    body: "Outlined print PDFs have no live text layer—pixel diff still flags every character, kerning, barcode, and symbol edit automatically.",
+    title: "Outlined vector fonts",
+    body: "No live text layer needed—pixel diff catches every glyph, barcode, and symbol edit.",
+    icon: TextFontIcon,
   },
   {
-    title: "Title blocks & bleed marks",
-    body: "Use Crop region to isolate the live label artwork and exclude printer slugs, revision tables, crop marks, or die lines from scoring.",
+    title: "Crop out title blocks",
+    body: "Isolate live label artwork and exclude slugs, crop marks, or die lines from scoring.",
+    icon: CropIcon,
   },
   {
-    title: "Multi-page IFU revisions",
-    body: "Step through multi-page PDFs independently or with Sync enabled to compare matching pages even when page counts shift.",
+    title: "Multi-page IFUs",
+    body: "Step through PDF pages independently or enable Sync to compare matching pages.",
+    icon: Files01Icon,
   },
-] as const;
+];
 
 export default function LabelDiffWorkbench() {
   const reduceMotion = usePrefersReducedMotion();
@@ -80,6 +115,8 @@ export default function LabelDiffWorkbench() {
   const [loadingB, setLoadingB] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [syncPages, setSyncPages] = React.useState(true);
+  const [exportingPdf, setExportingPdf] = React.useState(false);
+  const [sidebarOpen, setSidebarOpen] = React.useState(true);
 
   const [viewMode, setViewMode] = React.useState<DiffViewMode>("diff");
   const [autoAlign, setAutoAlign] = React.useState(true);
@@ -285,6 +322,14 @@ export default function LabelDiffWorkbench() {
       fitProofToStage(revA.width, revA.height, "diff");
     });
   }, [fitProofToStage]);
+
+  React.useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("sample") !== "1") {
+      return;
+    }
+    const frame = window.requestAnimationFrame(handleLoadSamples);
+    return () => window.cancelAnimationFrame(frame);
+  }, [handleLoadSamples]);
 
   const handleUpload = React.useCallback(
     async (slot: "A" | "B", file: File) => {
@@ -522,6 +567,29 @@ export default function LabelDiffWorkbench() {
     [diff, viewMode],
   );
 
+  const handleStepRegion = React.useCallback(
+    (direction: -1 | 1) => {
+      if (!diff || diff.regions.length === 0) {
+        return;
+      }
+      const currentIdx = selectedRegionId
+        ? diff.regions.findIndex((r) => r.id === selectedRegionId)
+        : -1;
+      const nextIdx =
+        currentIdx === -1
+          ? direction === 1
+            ? 0
+            : diff.regions.length - 1
+          : (currentIdx + direction + diff.regions.length) %
+            diff.regions.length;
+      const target = diff.regions[nextIdx];
+      if (target) {
+        handleSelectRegion(target.id);
+      }
+    },
+    [diff, selectedRegionId, handleSelectRegion],
+  );
+
   const handleDownloadPng = React.useCallback(() => {
     if (!diff || comparing || !proofA || !proofB) {
       return;
@@ -529,26 +597,55 @@ export default function LabelDiffWorkbench() {
     exportDiffPng(diff, proofA.fileName, proofB.fileName);
   }, [diff, comparing, proofA, proofB]);
 
-  const handleCopyReport = React.useCallback(async (): Promise<boolean> => {
-    if (!diff || comparing || !proofA || !proofB || !navigator.clipboard?.writeText) {
-      return false;
+  const handleDownloadPdf = React.useCallback(async () => {
+    if (!diff || comparing || !proofA || !proofB || exportingPdf) {
+      return;
     }
-    const report = buildVerificationReport({
-      proofA,
-      proofB,
-      diff,
-      sensitivity,
-      grayscale,
-      autoAlign,
-      cropRect,
-    });
+    setExportingPdf(true);
+    setErrorMessage(null);
     try {
-      await navigator.clipboard.writeText(report);
-      return true;
-    } catch {
-      return false;
+      await exportDiffPdf({
+        proofA,
+        proofB,
+        diff,
+        sensitivity,
+        grayscale,
+        autoAlign,
+        cropRect,
+      });
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Failed to generate verification PDF.",
+      );
+    } finally {
+      setExportingPdf(false);
     }
-  }, [diff, comparing, proofA, proofB, sensitivity, grayscale, autoAlign, cropRect]);
+  }, [
+    diff,
+    comparing,
+    proofA,
+    proofB,
+    exportingPdf,
+    sensitivity,
+    grayscale,
+    autoAlign,
+    cropRect,
+  ]);
+
+  const handleToggleSidebar = React.useCallback(() => {
+    setSidebarOpen((prev) => !prev);
+    if (proofA) {
+      window.requestAnimationFrame(() => {
+        fitProofToStage(
+          diff?.width ?? proofA.width,
+          diff?.height ?? proofA.height,
+          viewMode,
+        );
+      });
+    }
+  }, [diff, fitProofToStage, proofA, viewMode]);
 
   const handleViewModeChange = (nextMode: DiffViewMode) => {
     setViewMode(nextMode);
@@ -567,14 +664,19 @@ export default function LabelDiffWorkbench() {
   };
 
   const hasBothProofs = Boolean(proofA && proofB);
+  const canExport = Boolean(diff && !comparing);
   const hasManualNudge = manualOffsetX !== 0 || manualOffsetY !== 0;
+  const activeRegionIndex =
+    diff && selectedRegionId
+      ? diff.regions.findIndex((r) => r.id === selectedRegionId)
+      : -1;
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <TileRow
         as="section"
         aria-labelledby="label-diff-heading"
-        centerClassName="px-5 py-5 sm:px-8 lg:px-10 lg:py-6"
+        centerClassName="px-5 py-6 sm:px-8 lg:px-10 lg:py-7"
       >
         <nav
           aria-label="Breadcrumb"
@@ -593,39 +695,62 @@ export default function LabelDiffWorkbench() {
           <span className="font-medium text-foreground">Label Diff</span>
         </nav>
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-1.5">
             <h1
               id="label-diff-heading"
               className="font-sans text-[26px] font-medium leading-[1.15] tracking-[-0.035em] text-foreground lg:text-[32px]"
             >
               Label Diff
             </h1>
-            <span className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-success-soft px-2.5 font-ui text-[12px] font-medium text-success-strong ring-1 ring-inset ring-success/20">
-              <span
-                aria-hidden="true"
-                className="size-1.5 shrink-0 rounded-full bg-success"
-              />
-              Runs 100% locally in your browser — files are never uploaded
-            </span>
+            <p className="max-w-[580px] text-pretty font-ui text-body-m leading-[21px] text-muted-foreground">
+              Compare two digital label proofs pixel-for-pixel in your browser.
+              Files stay on your device and are never uploaded.
+            </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={handleLoadSamples}
-              className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-sm border border-stroke-strong bg-card px-3 font-ui text-[12.5px] font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition-[background-color,transform] duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]"
+              className="h-8 rounded-md bg-card px-3 font-ui text-[12.5px] shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
             >
               <Icon icon={Layers01Icon} size={14} strokeWidth={1.9} />
               Load sample labels
-            </button>
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={!canExport}
+              onClick={handleDownloadPng}
+              className="h-8 rounded-md bg-invert px-3 font-ui text-[12.5px] text-invert-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08)] hover:bg-invert/90 hover:text-invert-foreground [&_svg]:text-invert-foreground/75 hover:[&_svg]:text-invert-foreground"
+            >
+              <Icon icon={ImageDownload02Icon} size={14} strokeWidth={1.9} />
+              Download Diff PNG
+            </Button>
+
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              disabled={!canExport || exportingPdf}
+              onClick={() => void handleDownloadPdf()}
+              className="h-8 rounded-md px-3 font-ui text-[12.5px] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
+            >
+              <Icon icon={Pdf02Icon} size={14} strokeWidth={1.9} />
+              {exportingPdf ? "Generating PDF…" : "Download Diff PDF"}
+            </Button>
           </div>
         </div>
 
         {errorMessage && (
           <div
             role="alert"
-            className="mt-3 flex items-center gap-2 rounded-sm border border-destructive/25 bg-destructive-soft px-3 py-2 font-ui text-body-s text-destructive-strong"
+            className="mt-3.5 flex items-center gap-2 rounded-md border border-destructive/25 bg-destructive-soft px-3 py-2 font-ui text-body-s text-destructive-strong"
           >
             <Icon icon={AlertCircleIcon} size={15} strokeWidth={2} />
             <span>{errorMessage}</span>
@@ -633,354 +758,609 @@ export default function LabelDiffWorkbench() {
         )}
       </TileRow>
 
-      <LabelDiffDropzone
-        proofA={proofA}
-        proofB={proofB}
-        loadingA={loadingA}
-        loadingB={loadingB}
-        syncPages={syncPages}
-        onToggleSyncPages={() => setSyncPages((prev) => !prev)}
-        onUploadA={(file) => void handleUpload("A", file)}
-        onUploadB={(file) => void handleUpload("B", file)}
-        onClearA={handleClearA}
-        onClearB={handleClearB}
-        onPageA={(page) => void handleChangePage("A", page)}
-        onPageB={(page) => void handleChangePage("B", page)}
-        onSwap={handleSwap}
-        onClearBoth={handleClearBoth}
-      />
-
       <TileRow
         as="section"
         aria-label="Label comparison workbench"
         splitCenter
-        centerClassName="grid grid-cols-1 gap-px lg:min-h-[640px] lg:grid-cols-[minmax(0,1fr)_366px]"
+        centerClassName={cn(
+          "grid grid-cols-1 gap-px lg:min-h-[640px]",
+          sidebarOpen ? "lg:grid-cols-[minmax(0,1fr)_360px]" : "lg:grid-cols-1",
+        )}
       >
         <div className="flex min-w-0 flex-col overflow-hidden rounded-tile bg-tile">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-separator bg-card px-4 py-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <div
-                role="group"
+          <Tabs
+            value={viewMode}
+            onValueChange={(value) =>
+              handleViewModeChange(value as DiffViewMode)
+            }
+            className="gap-0"
+          >
+            <div className="flex h-10 items-center justify-between gap-3 border-b border-border bg-card px-4">
+              <TabsList
+                variant="line"
                 aria-label="Comparison view mode"
-                className="inline-flex items-center gap-0.5 rounded-md border border-stroke-primary bg-muted p-0.5"
+                className="font-ui"
               >
                 {VIEW_MODES.map((mode) => (
-                  <button
+                  <TabsTrigger
                     key={mode.value}
-                    type="button"
-                    aria-pressed={viewMode === mode.value}
-                    onClick={() => handleViewModeChange(mode.value)}
-                    className={cn(
-                      "cursor-pointer rounded-[4px] px-2.5 py-1 font-ui text-[12px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      viewMode === mode.value
-                        ? "bg-card text-foreground shadow-2xs"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
+                    value={mode.value}
+                    className="font-ui text-[13px]"
                   >
                     {mode.label}
-                  </button>
+                  </TabsTrigger>
                 ))}
+              </TabsList>
+
+              <div className="flex items-center gap-1.5">
+                {viewMode === "flicker" && hasBothProofs && (
+                  <div className="flex items-center gap-1">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-xs"
+                          onClick={() => setFlickerPlayOverride(!flickerPlaying)}
+                          aria-label={
+                            flickerPlaying ? "Pause flicker" : "Play flicker"
+                          }
+                          className="rounded-md bg-card"
+                        >
+                          <Icon
+                            icon={flickerPlaying ? PauseIcon : PlayIcon}
+                            size={12}
+                            strokeWidth={2}
+                          />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent sideOffset={6}>
+                        {flickerPlaying ? "Pause flicker" : "Play flicker"}
+                      </TooltipContent>
+                    </Tooltip>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setFlickerIntervalMs((prev) =>
+                          prev === 500 ? 1000 : 500,
+                        )
+                      }
+                      className="h-7 rounded-md bg-card px-2 font-ui text-[12px] tabular-nums"
+                    >
+                      {flickerIntervalMs === 500 ? "0.5s" : "1.0s"}
+                    </Button>
+                  </div>
+                )}
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleToggleSidebar}
+                      aria-expanded={sidebarOpen}
+                      aria-label={
+                        sidebarOpen
+                          ? "Collapse inspector sidebar"
+                          : "Expand inspector sidebar"
+                      }
+                      className={cn(
+                        "h-7 gap-1.5 rounded-md px-2 font-ui text-[12px] text-muted-foreground hover:text-foreground active:scale-[0.97]",
+                        !sidebarOpen &&
+                          "border border-border bg-subtle text-foreground",
+                      )}
+                    >
+                      <Icon
+                        icon={
+                          sidebarOpen
+                            ? PanelRightCloseIcon
+                            : PanelRightOpenIcon
+                        }
+                        size={14}
+                        strokeWidth={1.9}
+                      />
+                      {!sidebarOpen && (
+                        <span>
+                          Inspector
+                          {diff && diff.totalRegions > 0
+                            ? ` (${diff.totalRegions})`
+                            : ""}
+                        </span>
+                      )}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent sideOffset={6}>
+                    {sidebarOpen ? "Collapse inspector" : "Show inspector"}
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            </div>
+          </Tabs>
+
+          {proofA && proofB ? (
+            <>
+              <LabelDiffProofBar
+                proofA={proofA}
+                proofB={proofB}
+                loadingA={loadingA}
+                loadingB={loadingB}
+                syncPages={syncPages}
+                onToggleSyncPages={() => setSyncPages((prev) => !prev)}
+                onUploadA={(file) => void handleUpload("A", file)}
+                onUploadB={(file) => void handleUpload("B", file)}
+                onPageA={(page) => void handleChangePage("A", page)}
+                onPageB={(page) => void handleChangePage("B", page)}
+                onSwap={handleSwap}
+                onClearBoth={handleClearBoth}
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-separator bg-subtle/60 px-4 py-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label
+                    htmlFor="label-diff-auto-align"
+                    className="inline-flex h-7 cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-2.5 font-ui text-[12px] font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none"
+                  >
+                    <Switch
+                      id="label-diff-auto-align"
+                      checked={autoAlign}
+                      onCheckedChange={setAutoAlign}
+                      className="data-[state=checked]:bg-foreground"
+                    />
+                    <span>Auto-align</span>
+                  </label>
+
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className={cn(
+                          "h-7 rounded-md border px-2.5 font-ui text-[12px] tabular-nums shadow-[0_1px_2px_rgba(0,0,0,0.02)] active:scale-[0.97]",
+                          hasManualNudge
+                            ? "border-stroke-strong bg-surface-selected text-foreground hover:bg-surface-selected/80"
+                            : "border-border bg-card text-fg-secondary hover:bg-surface-hover hover:text-foreground",
+                        )}
+                      >
+                        <Icon icon={MoveIcon} size={13} strokeWidth={1.9} />
+                        <span>
+                          {diff
+                            ? `Offset ${formatOffset(diff.offsetX, diff.offsetY)}`
+                            : "Nudge"}
+                        </span>
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="w-56 p-3.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-ui text-[12.5px] font-medium text-foreground">
+                          Manual alignment
+                        </span>
+                        {hasManualNudge && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setManualOffsetX(0);
+                              setManualOffsetY(0);
+                            }}
+                            className="h-6 px-2 font-ui text-[11.5px] text-muted-foreground hover:text-foreground"
+                          >
+                            Reset
+                          </Button>
+                        )}
+                      </div>
+                      <p className="mt-1 font-ui text-[11.5px] text-muted-foreground tabular-nums">
+                        Nudge Rev B by 1 px · Manual{" "}
+                        {formatOffset(manualOffsetX, manualOffsetY)}
+                      </p>
+                      <div
+                        role="group"
+                        aria-label="Manual 1 pixel alignment nudge"
+                        className="mt-3 grid grid-cols-3 place-items-center gap-1.5"
+                      >
+                        <span />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-xs"
+                          onClick={() => setManualOffsetY((y) => y - 1)}
+                          aria-label="Nudge Rev B up 1px"
+                          className="rounded-md bg-card"
+                        >
+                          <Icon icon={ArrowUp01Icon} size={14} strokeWidth={2} />
+                        </Button>
+                        <span />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-xs"
+                          onClick={() => setManualOffsetX((x) => x - 1)}
+                          aria-label="Nudge Rev B left 1px"
+                          className="rounded-md bg-card"
+                        >
+                          <Icon
+                            icon={ArrowLeft01Icon}
+                            size={14}
+                            strokeWidth={2}
+                          />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          disabled={!hasManualNudge}
+                          onClick={() => {
+                            setManualOffsetX(0);
+                            setManualOffsetY(0);
+                          }}
+                          aria-label="Reset manual nudge"
+                          className="rounded-md"
+                        >
+                          <Icon icon={RefreshIcon} size={13} strokeWidth={2} />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-xs"
+                          onClick={() => setManualOffsetX((x) => x + 1)}
+                          aria-label="Nudge Rev B right 1px"
+                          className="rounded-md bg-card"
+                        >
+                          <Icon
+                            icon={ArrowRight01Icon}
+                            size={14}
+                            strokeWidth={2}
+                          />
+                        </Button>
+                        <span />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-xs"
+                          onClick={() => setManualOffsetY((y) => y + 1)}
+                          aria-label="Nudge Rev B down 1px"
+                          className="rounded-md bg-card"
+                        >
+                          <Icon
+                            icon={ArrowDown01Icon}
+                            size={14}
+                            strokeWidth={2}
+                          />
+                        </Button>
+                        <span />
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+
+                  <Separator
+                    orientation="vertical"
+                    className="hidden h-4 sm:block"
+                  />
+
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={viewMode === "side-by-side"}
+                      onClick={() => setIsCropping((prev) => !prev)}
+                      aria-pressed={isCropping}
+                      className={cn(
+                        "h-7 rounded-md border px-2.5 font-ui text-[12px] shadow-[0_1px_2px_rgba(0,0,0,0.02)] active:scale-[0.97]",
+                        isCropping
+                          ? "border-invert bg-invert text-invert-foreground hover:bg-invert/90 hover:text-invert-foreground [&_svg]:text-invert-foreground"
+                          : cropRect
+                            ? "border-stroke-strong bg-surface-selected text-foreground hover:bg-surface-selected/80"
+                            : "border-border bg-card text-fg-secondary hover:bg-surface-hover hover:text-foreground",
+                      )}
+                    >
+                      <Icon icon={CropIcon} size={13} strokeWidth={1.9} />
+                      {isCropping ? "Drawing crop…" : "Crop region"}
+                    </Button>
+
+                    {cropRect && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setCropRect(null);
+                          setIsCropping(false);
+                        }}
+                        className="h-7 rounded-md px-2 font-ui text-[12px] text-muted-foreground hover:text-foreground"
+                      >
+                        Reset crop
+                      </Button>
+                    )}
+                  </div>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setGrayscale((prev) => !prev)}
+                        aria-pressed={grayscale}
+                        className={cn(
+                          "h-7 rounded-md border px-2.5 font-ui text-[12px] shadow-[0_1px_2px_rgba(0,0,0,0.02)] active:scale-[0.97]",
+                          grayscale
+                            ? "border-stroke-strong bg-surface-selected text-foreground hover:bg-surface-selected/80"
+                            : "border-border bg-card text-fg-secondary hover:bg-surface-hover hover:text-foreground",
+                        )}
+                      >
+                        <Icon icon={EyeIcon} size={13} strokeWidth={1.9} />
+                        Grayscale
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent sideOffset={6}>
+                      Compare luminance only to ignore minor CMYK/RGB ink shifts
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="cursor-default font-ui text-[12px] font-medium text-muted-foreground">
+                        Tolerance
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent sideOffset={6}>
+                      Color sensitivity (5% catches subtle tint shifts; 35%
+                      ignores JPEG/print noise)
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Slider
+                    min={5}
+                    max={35}
+                    step={1}
+                    value={[Math.round(sensitivity * 100)]}
+                    onValueChange={(values) => {
+                      const next = values[0];
+                      if (typeof next === "number") {
+                        setSensitivity(Number((next / 100).toFixed(2)));
+                      }
+                    }}
+                    aria-label="Pixel comparison color tolerance threshold"
+                    className="w-28 cursor-pointer"
+                    trackClassName="h-1.5 bg-foreground/12"
+                    rangeClassName="bg-foreground"
+                    thumbClassName="size-3.5 border-foreground/35 bg-card shadow-xs hover:border-foreground"
+                  />
+
+                  <span className="w-8 text-right font-ui text-[12px] font-medium text-foreground tabular-nums">
+                    {Math.round(sensitivity * 100)}%
+                  </span>
+                </div>
               </div>
 
-              {viewMode === "flicker" && (
-                <div className="inline-flex items-center gap-1 rounded-sm border border-border bg-subtle px-1.5 py-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setFlickerPlayOverride(!flickerPlaying)}
-                    aria-label={
-                      flickerPlaying ? "Pause flicker" : "Play flicker"
-                    }
-                    className="inline-flex size-6 cursor-pointer items-center justify-center rounded-xs text-foreground hover:bg-surface-hover"
-                  >
-                    <Icon
-                      icon={flickerPlaying ? PauseIcon : PlayIcon}
-                      size={12}
-                      strokeWidth={2}
-                    />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFlickerIntervalMs((prev) =>
-                        prev === 500 ? 1000 : 500,
-                      )
-                    }
-                    className="cursor-pointer rounded-xs px-1.5 py-0.5 font-mono text-[11px] text-fg-secondary hover:bg-surface-hover tabular-nums"
-                  >
-                    {flickerIntervalMs === 500 ? "0.5s" : "1.0s"}
-                  </button>
+              <LabelDiffCanvas
+                proofA={proofA}
+                proofB={proofB}
+                diff={diff}
+                comparing={comparing}
+                viewMode={viewMode}
+                zoom={zoom}
+                pan={pan}
+                onZoomChange={setZoom}
+                onPanChange={setPan}
+                selectedRegionId={selectedRegionId}
+                pulseRegionId={pulseRegionId}
+                onSelectRegion={handleSelectRegion}
+                isCropping={isCropping}
+                cropRect={cropRect}
+                onCommitCrop={(rect) => {
+                  setCropRect(rect);
+                  setIsCropping(false);
+                }}
+                flickerShowB={flickerShowB}
+                stageRef={stageRef}
+              />
+
+              <div className="flex h-10 items-center justify-between gap-2 border-t border-separator bg-card px-4">
+                <div className="flex items-center gap-1.5">
+                  {isCropping ? (
+                    <>
+                      <span className="font-ui text-[12px] text-muted-foreground">
+                        Drag on the proof to set crop area
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setIsCropping(false)}
+                        className="h-6 rounded-md px-2 font-ui text-[12px] text-foreground"
+                      >
+                        Cancel
+                      </Button>
+                    </>
+                  ) : diff && diff.regions.length > 0 ? (
+                    <div className="flex items-center gap-1">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => handleStepRegion(-1)}
+                            aria-label="Previous difference"
+                            className="rounded-md text-muted-foreground hover:text-foreground"
+                          >
+                            <Icon
+                              icon={ArrowLeft01Icon}
+                              size={14}
+                              strokeWidth={2}
+                            />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent sideOffset={6}>
+                          Previous difference
+                        </TooltipContent>
+                      </Tooltip>
+
+                      <span className="min-w-[52px] text-center font-ui text-[12px] font-medium text-muted-foreground tabular-nums">
+                        {activeRegionIndex >= 0
+                          ? `${activeRegionIndex + 1} / ${diff.regions.length}`
+                          : `${diff.regions.length} ${diff.regions.length === 1 ? "region" : "regions"}`}
+                      </span>
+
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => handleStepRegion(1)}
+                            aria-label="Next difference"
+                            className="rounded-md text-muted-foreground hover:text-foreground"
+                          >
+                            <Icon
+                              icon={ArrowRight01Icon}
+                              size={14}
+                              strokeWidth={2}
+                            />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent sideOffset={6}>
+                          Next difference
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
+                  ) : null}
                 </div>
-              )}
-            </div>
 
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                disabled={!hasBothProofs}
-                onClick={() =>
-                  setZoom((z) => Math.max(0.2, Number((z / 1.25).toFixed(3))))
-                }
-                aria-label="Zoom out"
-                title="Zoom out"
-                className="inline-flex size-7 cursor-pointer items-center justify-center rounded-sm border border-border bg-card text-fg-secondary transition-colors hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Icon icon={ZoomOutIcon} size={14} strokeWidth={1.9} />
-              </button>
+                <div className="flex items-center gap-1.5">
+                  <ButtonGroup aria-label="Zoom controls">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-xs"
+                          onClick={() =>
+                            setZoom((z) =>
+                              Math.max(0.2, Number((z / 1.25).toFixed(3))),
+                            )
+                          }
+                          aria-label="Zoom out"
+                          className="rounded-md bg-card text-fg-secondary hover:text-foreground"
+                        >
+                          <Icon icon={ZoomOutIcon} size={14} strokeWidth={1.9} />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent sideOffset={6}>Zoom out</TooltipContent>
+                    </Tooltip>
 
-              <button
-                type="button"
-                disabled={!hasBothProofs}
-                onClick={() => {
-                  setZoom(1);
-                  setPan({ x: 0, y: 0 });
-                }}
-                title="Reset to 100%"
-                className="inline-flex h-7 min-w-[52px] cursor-pointer items-center justify-center rounded-sm border border-transparent px-1.5 font-mono text-[11px] font-medium text-foreground hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40 tabular-nums"
-              >
-                {Math.round(zoom * 100)}%
-              </button>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setZoom(1);
+                            setPan({ x: 0, y: 0 });
+                          }}
+                          className="h-7 min-w-[50px] rounded-md bg-card px-2 font-ui text-[12px] font-medium text-foreground tabular-nums"
+                        >
+                          {Math.round(zoom * 100)}%
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent sideOffset={6}>
+                        Reset zoom to 100%
+                      </TooltipContent>
+                    </Tooltip>
 
-              <button
-                type="button"
-                disabled={!hasBothProofs}
-                onClick={() =>
-                  setZoom((z) => Math.min(4, Number((z * 1.25).toFixed(3))))
-                }
-                aria-label="Zoom in"
-                title="Zoom in"
-                className="inline-flex size-7 cursor-pointer items-center justify-center rounded-sm border border-border bg-card text-fg-secondary transition-colors hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Icon icon={ZoomInIcon} size={14} strokeWidth={1.9} />
-              </button>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-xs"
+                          onClick={() =>
+                            setZoom((z) =>
+                              Math.min(4, Number((z * 1.25).toFixed(3))),
+                            )
+                          }
+                          aria-label="Zoom in"
+                          className="rounded-md bg-card text-fg-secondary hover:text-foreground"
+                        >
+                          <Icon icon={ZoomInIcon} size={14} strokeWidth={1.9} />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent sideOffset={6}>Zoom in</TooltipContent>
+                    </Tooltip>
+                  </ButtonGroup>
 
-              <button
-                type="button"
-                disabled={!hasBothProofs}
-                onClick={() => {
-                  if (proofA) {
-                    fitProofToStage(
-                      diff?.width ?? proofA.width,
-                      diff?.height ?? proofA.height,
-                      viewMode,
-                    );
-                  }
-                }}
-                className="inline-flex h-7 cursor-pointer items-center justify-center rounded-sm border border-border bg-card px-2 font-ui text-[11.5px] font-medium text-fg-secondary transition-colors hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Fit
-              </button>
-            </div>
-          </div>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-xs"
+                        onClick={() => {
+                          fitProofToStage(
+                            diff?.width ?? proofA.width,
+                            diff?.height ?? proofA.height,
+                            viewMode,
+                          );
+                        }}
+                        aria-label="Fit to screen"
+                        className="rounded-md bg-card text-fg-secondary hover:text-foreground"
+                      >
+                        <Icon
+                          icon={FitToScreenIcon}
+                          size={14}
+                          strokeWidth={1.9}
+                        />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent sideOffset={6}>
+                      Fit to screen
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+              </div>
+            </>
+          ) : (
+            <LabelDiffSplitUploadStage
+              proofA={proofA}
+              proofB={proofB}
+              loadingA={loadingA}
+              loadingB={loadingB}
+              onUploadA={(file) => void handleUpload("A", file)}
+              onUploadB={(file) => void handleUpload("B", file)}
+              onClearA={handleClearA}
+              onClearB={handleClearB}
+              onPageA={(page) => void handleChangePage("A", page)}
+              onPageB={(page) => void handleChangePage("B", page)}
+              onSwap={handleSwap}
+              onLoadSamples={handleLoadSamples}
+              stageRef={stageRef}
+            />
+          )}
+        </div>
 
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-separator bg-subtle/80 px-4 py-2">
-            <button
-              type="button"
-              onClick={() => setAutoAlign((prev) => !prev)}
-              aria-pressed={autoAlign}
-              className={cn(
-                "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm border px-2.5 font-ui text-[12px] font-medium transition-colors",
-                autoAlign
-                  ? "border-primary/30 bg-primary-soft text-primary-700"
-                  : "border-border bg-card text-fg-secondary hover:bg-surface-hover",
-              )}
-            >
-              Auto-align
-            </button>
-
-            {diff && (
-              <span className="inline-flex h-6 items-center rounded-xs border border-separator bg-card px-2 font-mono text-[11px] text-muted-foreground tabular-nums">
-                Aligned: {formatOffset(diff.offsetX, diff.offsetY)}
-              </span>
-            )}
-
-            <div
-              role="group"
-              className="inline-flex items-center gap-0.5"
-              aria-label="Manual 1 pixel alignment nudge"
-            >
-              <button
-                type="button"
-                disabled={!hasBothProofs}
-                onClick={() => setManualOffsetX((x) => x - 1)}
-                title="Nudge Rev B left 1px"
-                aria-label="Nudge Rev B left 1px"
-                className="inline-flex size-6 cursor-pointer items-center justify-center rounded-xs border border-border bg-card text-fg-secondary hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Icon icon={ArrowLeft01Icon} size={13} strokeWidth={2} />
-              </button>
-              <button
-                type="button"
-                disabled={!hasBothProofs}
-                onClick={() => setManualOffsetX((x) => x + 1)}
-                title="Nudge Rev B right 1px"
-                aria-label="Nudge Rev B right 1px"
-                className="inline-flex size-6 cursor-pointer items-center justify-center rounded-xs border border-border bg-card text-fg-secondary hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Icon icon={ArrowRight01Icon} size={13} strokeWidth={2} />
-              </button>
-              <button
-                type="button"
-                disabled={!hasBothProofs}
-                onClick={() => setManualOffsetY((y) => y - 1)}
-                title="Nudge Rev B up 1px"
-                aria-label="Nudge Rev B up 1px"
-                className="inline-flex size-6 cursor-pointer items-center justify-center rounded-xs border border-border bg-card text-fg-secondary hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Icon icon={ArrowUp01Icon} size={13} strokeWidth={2} />
-              </button>
-              <button
-                type="button"
-                disabled={!hasBothProofs}
-                onClick={() => setManualOffsetY((y) => y + 1)}
-                title="Nudge Rev B down 1px"
-                aria-label="Nudge Rev B down 1px"
-                className="inline-flex size-6 cursor-pointer items-center justify-center rounded-xs border border-border bg-card text-fg-secondary hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Icon icon={ArrowDown01Icon} size={13} strokeWidth={2} />
-              </button>
-
-              {hasManualNudge && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setManualOffsetX(0);
-                    setManualOffsetY(0);
-                  }}
-                  title="Reset manual nudge"
-                  aria-label="Reset manual nudge"
-                  className="ml-0.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-xs border border-border bg-card text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-                >
-                  <Icon icon={RefreshIcon} size={12} strokeWidth={2} />
-                </button>
-              )}
-            </div>
-
-            <span aria-hidden="true" className="hidden h-4 w-px bg-border sm:inline-block" />
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={!hasBothProofs || viewMode === "side-by-side"}
-                onClick={() => setIsCropping((prev) => !prev)}
-                aria-pressed={isCropping}
-                className={cn(
-                  "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm border px-2.5 font-ui text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                  isCropping || cropRect
-                    ? "border-primary/30 bg-primary-soft text-primary-700"
-                    : "border-border bg-card text-fg-secondary hover:bg-surface-hover",
-                )}
-              >
-                <Icon icon={CropIcon} size={13} strokeWidth={1.9} />
-                Crop region
-              </button>
-
-              {cropRect && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCropRect(null);
-                    setIsCropping(false);
-                  }}
-                  className="cursor-pointer font-ui text-[11.5px] font-medium text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground"
-                >
-                  Reset crop
-                </button>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setGrayscale((prev) => !prev)}
-              aria-pressed={grayscale}
-              title="Ignore minor CMYK/RGB ink tint shifts by comparing luminance only"
-              className={cn(
-                "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm border px-2.5 font-ui text-[12px] font-medium transition-colors",
-                grayscale
-                  ? "border-primary/30 bg-primary-soft text-primary-700"
-                  : "border-border bg-card text-fg-secondary hover:bg-surface-hover",
-              )}
-            >
-              <Icon icon={EyeIcon} size={13} strokeWidth={1.9} />
-              Grayscale
-            </button>
-
-            <label className="ml-auto flex items-center gap-2">
-              <Icon
-                icon={SlidersHorizontalIcon}
-                size={13}
-                strokeWidth={1.9}
-                className="text-muted-foreground"
-              />
-              <span className="font-ui text-[11.5px] text-muted-foreground">
-                Tolerance
-              </span>
-              <input
-                type="range"
-                min={0.05}
-                max={0.35}
-                step={0.01}
-                value={sensitivity}
-                onChange={(e) => setSensitivity(Number(e.target.value))}
-                aria-label="Pixel comparison color tolerance threshold"
-                className="w-20 cursor-pointer accent-primary"
-              />
-              <span className="w-8 text-right font-mono text-[11px] text-foreground tabular-nums">
-                {Math.round(sensitivity * 100)}%
-              </span>
-            </label>
-          </div>
-
-          <LabelDiffCanvas
+        {sidebarOpen && (
+          <LabelDiffInspector
             proofA={proofA}
             proofB={proofB}
             diff={diff}
             comparing={comparing}
-            viewMode={viewMode}
-            zoom={zoom}
-            pan={pan}
-            onZoomChange={setZoom}
-            onPanChange={setPan}
             selectedRegionId={selectedRegionId}
-            pulseRegionId={pulseRegionId}
             onSelectRegion={handleSelectRegion}
-            isCropping={isCropping}
-            cropRect={cropRect}
-            onCommitCrop={(rect) => {
-              setCropRect(rect);
-              setIsCropping(false);
-            }}
-            flickerShowB={flickerShowB}
-            onLoadSamples={handleLoadSamples}
-            stageRef={stageRef}
           />
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-separator bg-card px-4 py-2 font-mono text-[11px] text-faint-foreground">
-            <span>
-              {isCropping
-                ? "Drag across the proof to define a comparison box"
-                : "Ctrl+scroll to zoom · Drag to pan · Click a numbered region to focus"}
-            </span>
-            <span className="tabular-nums">
-              {cropRect
-                ? `Cropped: ${Math.round(cropRect.width)} × ${Math.round(cropRect.height)} px`
-                : diff
-                  ? `Active region: Full proof (${diff.width} × ${diff.height} px)`
-                  : "Active region: Full proof"}
-            </span>
-          </div>
-        </div>
-
-        <LabelDiffInspector
-          proofA={proofA}
-          proofB={proofB}
-          diff={diff}
-          comparing={comparing}
-          selectedRegionId={selectedRegionId}
-          onSelectRegion={handleSelectRegion}
-          onDownloadPng={handleDownloadPng}
-          onCopyReport={handleCopyReport}
-        />
+        )}
       </TileRow>
+
+      <TileSpacerRow />
 
       <TileRow
         as="section"
@@ -988,22 +1368,42 @@ export default function LabelDiffWorkbench() {
         splitCenter
         centerClassName="grid grid-cols-1 gap-px sm:grid-cols-2 lg:grid-cols-4"
       >
-        {PROOF_TIPS.map((tip) => (
-          <div
+        {PROOF_TIPS.map((tip, index) => (
+          <motion.div
             key={tip.title}
-            className="flex flex-col gap-1.5 rounded-tile bg-tile px-5 py-6 sm:px-6"
+            initial={{ opacity: 0, y: 8 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-80px" }}
+            transition={{
+              duration: 0.45,
+              ease: EASE_OUT,
+              delay: index * 0.06,
+            }}
+            className="group flex items-start gap-3.5 rounded-tile bg-tile px-5 py-6 sm:px-6 sm:py-7 lg:px-6 lg:py-7"
           >
-            <h2 className="font-ui text-[14px] font-medium leading-[1.35] text-foreground">
-              {tip.title}
-            </h2>
-            <p className="font-ui text-body-s leading-[19px] text-muted-foreground">
-              {tip.body}
-            </p>
-          </div>
+            <span className="flex shrink-0 rounded-xl border border-separator bg-file-frame p-[3px] shadow-[0_1px_2px_rgba(0,0,0,0.05)] dark:border-edge-2 dark:bg-surface-3">
+              <span className="flex size-9 items-center justify-center rounded-[9px] bg-card shadow-[0_1px_3px_rgba(0,0,0,0.1),0_1px_2px_-1px_rgba(0,0,0,0.1)] dark:bg-surface-2">
+                <Icon
+                  icon={tip.icon}
+                  size={18}
+                  strokeWidth={1.8}
+                  className="shrink-0 text-muted-foreground transition-colors duration-200 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-foreground"
+                />
+              </span>
+            </span>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <h2 className="text-balance font-ui text-[16px] font-medium leading-[1.375] text-foreground">
+                {tip.title}
+              </h2>
+              <p className="text-pretty font-ui text-[14px] leading-[1.55] text-muted-foreground">
+                {tip.body}
+              </p>
+            </div>
+          </motion.div>
         ))}
       </TileRow>
 
       <TileSpacerRow />
-    </>
+    </MotionConfig>
   );
 }

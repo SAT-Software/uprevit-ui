@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Layers01Icon } from "@hugeicons/core-free-icons";
+import { ArrowDataTransferHorizontalIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
 import type {
@@ -95,7 +95,7 @@ function RegionOverlayBoxes({
               "absolute rounded-[2px] border transition-shadow outline-none",
               interactive ? "cursor-pointer" : "pointer-events-none",
               isSelected
-                ? "border-primary bg-primary/[0.08] shadow-[0_0_0_4px_rgba(127,34,254,0.22)]"
+                ? "border-foreground bg-foreground/[0.08] shadow-[0_0_0_4px_rgba(23,23,23,0.18)]"
                 : "border-destructive bg-transparent hover:bg-destructive/[0.06]",
               isPulsing && "animate-pulse",
             )}
@@ -106,8 +106,10 @@ function RegionOverlayBoxes({
                 transformOrigin: "top left",
               }}
               className={cn(
-                "pointer-events-none absolute left-0 top-0 inline-flex size-5 items-center justify-center rounded-full font-mono text-[10px] font-semibold text-white shadow-sm",
-                isSelected ? "bg-primary" : "bg-destructive",
+                "pointer-events-none absolute left-0 top-0 inline-flex size-5 items-center justify-center rounded-full font-ui text-[10.5px] font-semibold tabular-nums shadow-sm",
+                isSelected
+                  ? "bg-foreground text-background"
+                  : "bg-destructive text-white",
               )}
             >
               {region.id}
@@ -120,8 +122,8 @@ function RegionOverlayBoxes({
 }
 
 export interface LabelDiffCanvasProps {
-  proofA: LoadedProof | null;
-  proofB: LoadedProof | null;
+  proofA: LoadedProof;
+  proofB: LoadedProof;
   diff: DiffResult | null;
   comparing: boolean;
   viewMode: DiffViewMode;
@@ -136,7 +138,6 @@ export interface LabelDiffCanvasProps {
   cropRect: CropRect | null;
   onCommitCrop: (rect: CropRect) => void;
   flickerShowB: boolean;
-  onLoadSamples: () => void;
   stageRef: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -157,7 +158,6 @@ export function LabelDiffCanvas({
   cropRect,
   onCommitCrop,
   flickerShowB,
-  onLoadSamples,
   stageRef,
 }: LabelDiffCanvasProps) {
   const [curtainPct, setCurtainPct] = React.useState(50);
@@ -218,7 +218,9 @@ export function LabelDiffCanvas({
     };
   }, [stageRef, proofA, proofB, zoom, onZoomChange]);
 
-  const handleStagePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handleStagePointerDown = (
+    event: React.PointerEvent<HTMLDivElement>,
+  ) => {
     if (!proofA || !proofB || draggingCurtainRef.current) {
       return;
     }
@@ -234,10 +236,7 @@ export function LabelDiffCanvas({
       return;
     }
 
-    if (
-      event.target instanceof Element &&
-      event.target.closest("button")
-    ) {
+    if (event.target instanceof Element && event.target.closest("button")) {
       return;
     }
 
@@ -251,7 +250,9 @@ export function LabelDiffCanvas({
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  const handleStagePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handleStagePointerMove = (
+    event: React.PointerEvent<HTMLDivElement>,
+  ) => {
     if (draggingCurtainRef.current) {
       const container = proofContainerRef.current;
       if (!container) {
@@ -323,49 +324,6 @@ export function LabelDiffCanvas({
   const activeCrop = draftCrop ?? cropRect;
   const showCropFrame = Boolean(activeCrop && (isCropping || cropRect));
 
-  if (!proofA || !proofB) {
-    return (
-      <div
-        ref={stageRef}
-        className="relative flex min-h-[500px] flex-1 items-center justify-center overflow-hidden bg-file-frame p-6 lg:min-h-[540px]"
-      >
-        <div
-          aria-hidden="true"
-          className="tile-dots pointer-events-none absolute inset-0 opacity-50"
-        />
-        <div className="relative z-10 flex max-w-[380px] flex-col items-center rounded-lg border border-border bg-card p-6 text-center shadow-xs">
-          <span className="flex rounded-xl border border-separator bg-file-frame p-[3px] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-            <span className="flex size-10 items-center justify-center rounded-[9px] bg-card shadow-[0_1px_3px_rgba(0,0,0,0.1)]">
-              <Icon
-                icon={Layers01Icon}
-                size={19}
-                strokeWidth={1.8}
-                className="text-muted-foreground"
-              />
-            </span>
-          </span>
-          <h2 className="mt-4 font-sans text-[18px] font-medium tracking-[-0.02em] text-foreground">
-            {proofA || proofB
-              ? "Add the second label proof to compare"
-              : "Drop two label proofs above to begin"}
-          </h2>
-          <p className="mt-1.5 font-ui text-body-s leading-[19px] text-muted-foreground">
-            Compare print-ready PDFs or raster label exports locally with
-            automatic offset alignment and pixel-level inspection.
-          </p>
-          <button
-            type="button"
-            onClick={onLoadSamples}
-            className="mt-5 inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-sm border border-stroke-strong bg-card px-3.5 font-ui text-[13px] font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:bg-surface-hover active:scale-[0.98]"
-          >
-            <Icon icon={Layers01Icon} size={14} strokeWidth={1.9} />
-            Load sample labels
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div
       ref={stageRef}
@@ -388,14 +346,14 @@ export function LabelDiffCanvas({
       />
 
       {comparing && (
-        <div className="pointer-events-none absolute right-3 top-3 z-30 inline-flex items-center gap-1.5 rounded-sm border border-border bg-card/95 px-2.5 py-1 font-mono text-[11px] text-foreground shadow-xs backdrop-blur-xs">
-          <span className="size-1.5 animate-pulse rounded-full bg-primary" />
+        <div className="pointer-events-none absolute right-3 top-3 z-30 inline-flex items-center gap-1.5 rounded-md border border-border bg-card/95 px-2.5 py-1 font-ui text-[12px] font-medium text-foreground shadow-xs backdrop-blur-xs">
+          <span className="size-1.5 animate-pulse rounded-full bg-foreground" />
           Comparing…
         </div>
       )}
 
       {isCropping && (
-        <div className="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2 rounded-sm border border-primary/30 bg-primary-soft px-3 py-1 font-ui text-[12px] font-medium text-primary-700 shadow-xs">
+        <div className="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2 rounded-md border border-border bg-card/95 px-3 py-1 font-ui text-[12px] font-medium text-foreground shadow-xs backdrop-blur-xs">
           Drag a rectangle over the label to exclude title blocks or bleed marks
         </div>
       )}
@@ -403,8 +361,8 @@ export function LabelDiffCanvas({
       {viewMode === "side-by-side" ? (
         <div className="relative z-10 grid h-full min-h-[500px] w-full grid-cols-2 divide-x divide-border lg:min-h-[540px]">
           <div className="relative flex items-center justify-center overflow-hidden">
-            <span className="pointer-events-none absolute left-3 top-3 z-20 rounded-xs bg-invert/85 px-2 py-0.5 font-mono text-[10px] font-medium text-invert-foreground backdrop-blur-xs">
-              REV A · BASELINE
+            <span className="pointer-events-none absolute left-3 top-3 z-20 rounded-md border border-border bg-card/90 px-2 py-0.5 font-ui text-[11px] font-medium text-foreground shadow-2xs backdrop-blur-xs">
+              Rev A · Baseline
             </span>
             <div
               style={{
@@ -429,8 +387,8 @@ export function LabelDiffCanvas({
           </div>
 
           <div className="relative flex items-center justify-center overflow-hidden">
-            <span className="pointer-events-none absolute left-3 top-3 z-20 rounded-xs bg-primary/90 px-2 py-0.5 font-mono text-[10px] font-medium text-primary-foreground backdrop-blur-xs">
-              REV B · ALIGNED
+            <span className="pointer-events-none absolute left-3 top-3 z-20 rounded-md bg-invert/90 px-2 py-0.5 font-ui text-[11px] font-medium text-invert-foreground shadow-2xs backdrop-blur-xs">
+              Rev B · Aligned
             </span>
             <div
               style={{
@@ -459,11 +417,11 @@ export function LabelDiffCanvas({
       ) : (
         <>
           {viewMode === "flicker" && (
-            <div className="pointer-events-none absolute left-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-xs bg-invert/85 px-2.5 py-1 font-mono text-[10.5px] font-medium text-invert-foreground backdrop-blur-xs">
+            <div className="pointer-events-none absolute left-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-md border border-border bg-card/95 px-2.5 py-1 font-ui text-[11.5px] font-medium text-foreground shadow-2xs backdrop-blur-xs">
               <span
                 className={cn(
                   "size-1.5 rounded-full",
-                  flickerShowB ? "bg-primary-300" : "bg-white",
+                  flickerShowB ? "bg-foreground" : "bg-muted-foreground",
                 )}
               />
               Showing: {flickerShowB ? "Rev B (Aligned)" : "Rev A (Baseline)"}
@@ -472,11 +430,11 @@ export function LabelDiffCanvas({
 
           {viewMode === "overlay" && (
             <>
-              <span className="pointer-events-none absolute left-3 top-3 z-20 rounded-xs bg-invert/85 px-2 py-0.5 font-mono text-[10px] font-medium text-invert-foreground backdrop-blur-xs">
-                REV A · LEFT
+              <span className="pointer-events-none absolute left-3 top-3 z-20 rounded-md border border-border bg-card/90 px-2 py-0.5 font-ui text-[11px] font-medium text-foreground shadow-2xs backdrop-blur-xs">
+                Rev A · Left
               </span>
-              <span className="pointer-events-none absolute right-3 top-3 z-20 rounded-xs bg-primary/90 px-2 py-0.5 font-mono text-[10px] font-medium text-primary-foreground backdrop-blur-xs">
-                REV B · RIGHT
+              <span className="pointer-events-none absolute right-3 top-3 z-20 rounded-md bg-invert/90 px-2 py-0.5 font-ui text-[11px] font-medium text-invert-foreground shadow-2xs backdrop-blur-xs">
+                Rev B · Right
               </span>
             </>
           )}
@@ -544,14 +502,18 @@ export function LabelDiffCanvas({
                   style={{ left: `${curtainPct}%` }}
                   className="absolute inset-y-0 z-20 -ml-3 flex w-6 cursor-ew-resize items-center justify-center"
                 >
-                  <span className="h-full w-0.5 bg-primary shadow-[0_0_8px_rgba(127,34,254,0.45)]" />
+                  <span className="h-full w-0.5 bg-foreground shadow-[0_0_8px_rgba(23,23,23,0.3)]" />
                   <span
                     style={{
                       transform: `scale(${1 / Math.max(0.25, zoom)})`,
                     }}
-                    className="absolute inline-flex size-8 items-center justify-center rounded-full border border-primary bg-card font-mono text-[10px] font-bold text-primary shadow-md"
+                    className="absolute inline-flex size-8 items-center justify-center rounded-full border border-foreground bg-card text-foreground shadow-md"
                   >
-                    ⇄
+                    <Icon
+                      icon={ArrowDataTransferHorizontalIcon}
+                      size={14}
+                      strokeWidth={2}
+                    />
                   </span>
                 </div>
               </>
@@ -580,7 +542,7 @@ export function LabelDiffCanvas({
                     boxShadow: "0 0 0 9999px rgba(23, 23, 23, 0.25)",
                     borderWidth: Math.max(1.5, 2 / Math.max(0.25, zoom)),
                   }}
-                  className="absolute border-dashed border-primary bg-transparent"
+                  className="absolute border-dashed border-foreground bg-transparent"
                 />
               </div>
             )}
