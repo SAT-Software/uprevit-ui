@@ -20,10 +20,9 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
-  useEffect(
-    () => whenPostHogReady((posthog) => posthog.captureException(error)),
-    [error],
-  );
+  useEffect(() => {
+    whenPostHogReady((posthog) => posthog.captureException(error));
+  }, [error]);
 
   return (
     <TileGrid>

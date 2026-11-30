@@ -23,9 +23,12 @@ let flagSet: FlagSet | null = null;
 let flagSetPromise: Promise<FlagSet> | null = null;
 
 const loadFlagSet = () =>
-  (flagSetPromise ??= import("country-flag-icons/react/3x2").then(
-    (flags) => (flagSet = flags),
-  ));
+  (flagSetPromise ??= import("country-flag-icons/react/3x2")
+    .then((flags) => (flagSet = flags))
+    .catch((error: unknown) => {
+      flagSetPromise = null;
+      throw error;
+    }));
 
 export function CountryFlag({
   country,
@@ -33,9 +36,10 @@ export function CountryFlag({
   iconClassName,
 }: CountryFlagProps) {
   const [flags, setFlags] = useState(flagSet);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (!flags) void loadFlagSet().then(setFlags);
+    if (!flags) loadFlagSet().then(setFlags, () => setFailed(true));
   }, [flags]);
 
   const countryCode = country
@@ -54,7 +58,7 @@ export function CountryFlag({
     >
       {FlagComponent ? (
         <FlagComponent className="h-full w-full" />
-      ) : flags ? (
+      ) : flags || failed ? (
         <Icon
           icon={GlobalIcon}
           size={12}
