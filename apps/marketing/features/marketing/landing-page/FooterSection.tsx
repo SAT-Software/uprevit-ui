@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { ThemeToggle } from "@uprevit/ui/components/common/ThemeToggle";
-import { BrandLogo } from "@/components/BrandLogo";
+import { BrandLogo } from "@uprevit/ui/components/common/BrandLogo";
 import { openCookieConsent } from "@/components/CookieConsentBanner";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 
 const FOOTER_COLUMNS: {
   title: string;

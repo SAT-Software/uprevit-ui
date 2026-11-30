@@ -47,7 +47,7 @@ import {
   TooltipTrigger,
 } from "@uprevit/ui/components/ui/tooltip";
 import { cn } from "@uprevit/ui/lib/utils";
-import { TileRow, TileSpacerRow } from "@/components/TileGrid";
+import { TileRow, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import {
   exportDiffPng,

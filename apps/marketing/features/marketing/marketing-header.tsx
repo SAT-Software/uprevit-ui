@@ -28,8 +28,8 @@ import {
   SheetTrigger,
 } from "@uprevit/ui/components/ui/sheet";
 import { cn } from "@uprevit/ui/lib/utils";
-import { BrandLogo } from "@/components/BrandLogo";
-import { TileRow } from "@/components/TileGrid";
+import { BrandLogo } from "@uprevit/ui/components/common/BrandLogo";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 type ActiveMenu = "platform" | "resources" | null;

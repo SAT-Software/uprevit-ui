@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { BrandMark, BrandWordmark } from "@/components/BrandLogo";
+import { BrandMark, BrandWordmark } from "@uprevit/ui/components/common/BrandLogo";
 import { formatBlogDate, type BlogPost } from "@/lib/blog";
 
 const FONTS = [

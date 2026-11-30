@@ -8,7 +8,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
-import { TileRow, TileSpacerRow } from "@/components/TileGrid";
+import { TileRow, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 import type { StandardEntry } from "./standards-data";
 import {
   StandardsFilterPopover,

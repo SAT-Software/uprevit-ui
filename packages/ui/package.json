@@ -16,7 +16,8 @@
     "./components/kibo-ui/video-player": "./src/components/kibo-ui/video-player/index.tsx",
     "./hooks/general/use-mobile": "./src/hooks/general/use-mobile.ts",
     "./lib/utils": "./src/lib/utils.ts",
-    "./lib/theme-provider": "./src/lib/theme-provider.tsx"
+    "./lib/theme-provider": "./src/lib/theme-provider.tsx",
+    "./styles/*": "./src/styles/*"
   },
   "peerDependencies": {
     "next": "16.4.6",

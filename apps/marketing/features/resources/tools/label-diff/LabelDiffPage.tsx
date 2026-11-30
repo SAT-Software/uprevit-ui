@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { TileRow, TileSpacerRow } from "@/components/TileGrid";
+import { TileRow, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 
 function WorkbenchSkeleton() {
   return (

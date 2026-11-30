@@ -1,29 +1,48 @@
 "use client";
 
-import { ErrorState } from "@/components/common/ErrorState";
-import { AlertCircleIcon } from "@hugeicons/core-free-icons";
-import posthog from "posthog-js";
 import { useEffect } from "react";
+import Link from "next/link";
+import posthog from "posthog-js";
+import { ServerErrorIllustration } from "@uprevit/ui/components/common/ErrorIllustrations";
+import {
+  ERROR_PRIMARY_ACTION,
+  ERROR_SECONDARY_ACTION,
+  ErrorPageSection,
+} from "@uprevit/ui/components/common/ErrorPageSection";
 
 export default function AppError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     posthog.captureException(error);
   }, [error]);
 
   return (
-    <ErrorState
-      variant="panel"
-      icon={AlertCircleIcon}
+    <ErrorPageSection
+      inTileRow={false}
+      className="flex-1 justify-center bg-[var(--tile-surface-solid)]"
+      illustration={<ServerErrorIllustration />}
       title="Something went wrong"
-      description="This page failed to load. Please try again."
-      onRetry={reset}
-      fill
+      mutedTitle="We're on it."
+      description="An unexpected error stopped this page from loading. Try again in a moment, or head back to your dashboard."
+      actions={
+        <>
+          <button
+            type="button"
+            onClick={retry}
+            className={ERROR_PRIMARY_ACTION}
+          >
+            Try again
+          </button>
+          <Link href="/dashboard" className={ERROR_SECONDARY_ACTION}>
+            Go to dashboard
+          </Link>
+        </>
+      }
     />
   );
 }

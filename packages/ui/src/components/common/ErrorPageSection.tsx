@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
+import { cn } from "@uprevit/ui/lib/utils";
 
 export const ERROR_PRIMARY_ACTION =
   "inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-primary-700 bg-primary bg-[linear-gradient(180deg,rgba(255,255,255,0.1)_0%,rgba(0,0,0,0.04)_100%)] px-[18px] font-ui text-[14px] font-medium leading-[18px] text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_rgba(106,18,220,0.25)] outline-none transition-[background-color,box-shadow,transform] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] active:bg-primary-700 sm:h-10 sm:w-auto [@media(hover:hover)_and_(pointer:fine)]:hover:bg-primary-hover [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_8px_20px_-6px_rgba(127,34,254,0.6)]";
@@ -21,19 +22,23 @@ export function ErrorPageSection({
   mutedTitle,
   description,
   actions,
+  inTileRow = true,
+  className,
 }: {
   illustration: ReactNode;
   title: string;
   mutedTitle: string;
   description: string;
   actions: ReactNode;
+  inTileRow?: boolean;
+  className?: string;
 }) {
-  return (
-    <TileRow
-      as="section"
-      aria-labelledby="error-page-heading"
-      centerClassName="relative flex flex-col items-center overflow-hidden px-5 pt-12 pb-14 sm:px-8 sm:pt-16 sm:pb-20 lg:px-10 lg:pt-[72px] lg:pb-[96px]"
-    >
+  const sectionClassName = cn(
+    "relative flex flex-col items-center overflow-hidden px-5 pt-12 pb-14 sm:px-8 sm:pt-16 sm:pb-20 lg:px-10 lg:pt-[72px] lg:pb-[96px]",
+    className,
+  );
+  const content = (
+    <>
       <div
         aria-hidden="true"
         className="tile-dots pointer-events-none absolute inset-0 overflow-hidden"
@@ -76,6 +81,24 @@ export function ErrorPageSection({
           {actions}
         </div>
       </div>
+    </>
+  );
+
+  if (!inTileRow) {
+    return (
+      <section aria-labelledby="error-page-heading" className={sectionClassName}>
+        {content}
+      </section>
+    );
+  }
+
+  return (
+    <TileRow
+      as="section"
+      aria-labelledby="error-page-heading"
+      centerClassName={sectionClassName}
+    >
+      {content}
     </TileRow>
   );
 }

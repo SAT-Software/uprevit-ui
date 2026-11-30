@@ -4,6 +4,7 @@ import { useGetUser } from "@/hooks/user/useGetUser";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "react-oidc-context";
+import { AppLoadingScreen } from "@/components/common/AppLoadingScreen";
 import { WorkspaceAccessFrozenScreen } from "@/components/common/WorkspaceAccessFrozenScreen";
 import { WorkspaceAccessRemovedScreen } from "@/components/common/WorkspaceAccessRemovedScreen";
 import { getProfileValue } from "@/utils/authProfile";
@@ -102,11 +103,7 @@ export function AccessEligibilityGuard({
       !userProfileData &&
       !isActiveMemberFromToken)
   ) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center">
-        <p>Loading…</p>
-      </div>
-    );
+    return <AppLoadingScreen ariaLabel="Loading workspace" />;
   }
 
   return children;

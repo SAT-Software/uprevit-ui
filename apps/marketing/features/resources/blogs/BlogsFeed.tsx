@@ -4,7 +4,7 @@ import * as React from "react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 import { BlogPostCard, type BlogPostSummary } from "./BlogPostCard";
 
 const ALL_CATEGORY = "All posts";

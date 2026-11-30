@@ -1,7 +1,7 @@
 "use client";
 
 import { MotionConfig, motion } from "motion/react";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { SingleSignOn } from "@/features/marketing/landing-page/GovernanceSection";
 import { SectionHeader } from "@/features/marketing/landing-page/SectionHeader";

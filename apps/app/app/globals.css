@@ -4,6 +4,7 @@
 @source "../../../packages/ui/src";
 @source "../features/**/*.{ts,tsx}";
 @source "../app/**/*.{ts,tsx}";
+@import "@uprevit/ui/styles/error-pages.css";
 
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";

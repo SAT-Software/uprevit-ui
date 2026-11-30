@@ -3,15 +3,15 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import posthog from "posthog-js";
-import { TileGrid, TileSpacerRow } from "@/components/TileGrid";
+import { TileGrid, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 import MarketingHeader from "@/features/marketing/marketing-header";
 import FooterSection from "@/features/marketing/landing-page/FooterSection";
-import { ServerErrorIllustration } from "@/features/marketing/errors/ErrorIllustrations";
+import { ServerErrorIllustration } from "@uprevit/ui/components/common/ErrorIllustrations";
 import {
   ERROR_PRIMARY_ACTION,
   ERROR_SECONDARY_ACTION,
   ErrorPageSection,
-} from "@/features/marketing/errors/ErrorPageSection";
+} from "@uprevit/ui/components/common/ErrorPageSection";
 
 export default function ErrorPage({
   error,

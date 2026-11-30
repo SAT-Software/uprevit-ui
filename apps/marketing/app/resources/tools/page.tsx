@@ -1,5 +1,5 @@
 import { JsonLd } from "@/components/JsonLd";
-import { TileGrid, TileSpacerRow } from "@/components/TileGrid";
+import { TileGrid, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 import CTASection from "@/features/marketing/landing-page/CTASection";
 import FooterSection from "@/features/marketing/landing-page/FooterSection";
 import MarketingHeader from "@/features/marketing/marketing-header";

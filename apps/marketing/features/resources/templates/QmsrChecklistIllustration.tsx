@@ -5,7 +5,7 @@ import { motion, useInView } from "motion/react";
 import { LegalDocument01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
-import { BrandMark } from "@/components/BrandLogo";
+import { BrandMark } from "@uprevit/ui/components/common/BrandLogo";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 const STAGE_WIDTH = 696;

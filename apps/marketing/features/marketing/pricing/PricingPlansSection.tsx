@@ -4,7 +4,7 @@ import Link from "next/link";
 import { MotionConfig, motion } from "motion/react";
 import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import { TileRow } from "@/components/TileGrid";
+import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
