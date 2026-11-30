@@ -39,7 +39,6 @@ interface NavMenuItem {
   description: string;
   href: string;
   icon: IconSvgElement;
-  badge?: string;
 }
 
 const PLATFORM_MENU_COLUMNS: [NavMenuItem[], NavMenuItem[]] = [
@@ -97,7 +96,6 @@ const RESOURCES_MENU_ITEMS: NavMenuItem[] = [
     description: "Browser-based utilities like Label Diff for proof review.",
     href: "/resources/tools",
     icon: Wrench01Icon,
-    badge: "Free",
   },
   {
     title: "Templates",
@@ -113,11 +111,11 @@ const RESOURCES_MENU_ITEMS: NavMenuItem[] = [
   },
 ];
 
-const NEW_BADGE_CLASS =
-  "inline-flex items-center rounded-[5px] bg-primary-soft px-1.5 font-ui text-[10px] font-medium leading-4 text-primary-700 ring-1 ring-inset ring-primary/25 dark:text-primary-text";
+const DROPDOWN_PANEL_WIDTH = 632;
+const DROPDOWN_VIEWPORT_GUTTER = 16;
 
 const DROPDOWN_PANEL_CLASS =
-  "absolute left-1/2 top-full z-50 mt-2.5 w-[632px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl bg-card p-1 shadow-[0_0_0_1px_rgba(23,23,23,0.08),0_24px_48px_-12px_rgba(23,23,23,0.16),0_8px_16px_-8px_rgba(23,23,23,0.08)] dark:bg-surface-3 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_0_0_1px_rgba(255,255,255,0.12),0_2px_6px_rgba(0,0,0,0.4),0_16px_40px_rgba(0,0,0,0.6)]";
+  "absolute left-0 top-full z-50 mt-2.5 w-[632px] overflow-hidden rounded-xl bg-card p-1 shadow-[0_0_0_1px_rgba(23,23,23,0.08),0_24px_48px_-12px_rgba(23,23,23,0.16),0_8px_16px_-8px_rgba(23,23,23,0.08)] dark:bg-surface-3 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_0_0_1px_rgba(255,255,255,0.12),0_2px_6px_rgba(0,0,0,0.4),0_16px_40px_rgba(0,0,0,0.6)]";
 
 const ALL_PLATFORM_ITEMS = [
   ...PLATFORM_MENU_COLUMNS[0],
@@ -167,13 +165,8 @@ function DropdownMenuItem({
         />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
-        <span className="flex items-center gap-1.5">
-          <span className="font-ui text-[13px] font-medium leading-[18px] text-foreground/85 transition-colors duration-150 group-hover/item:text-foreground dark:text-foreground/90 dark:group-hover/item:text-foreground">
-            {item.title}
-          </span>
-          {item.badge && (
-            <span className={NEW_BADGE_CLASS}>{item.badge}</span>
-          )}
+        <span className="font-ui text-[13px] font-medium leading-[18px] text-foreground/85 transition-colors duration-150 group-hover/item:text-foreground dark:text-foreground/90 dark:group-hover/item:text-foreground">
+          {item.title}
         </span>
         <span className="font-ui text-[12px] leading-[16.5px] text-muted-foreground">
           {item.description}
@@ -215,11 +208,8 @@ function MobileMenuSection({
             <Icon icon={item.icon} size={16} strokeWidth={1.8} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="flex items-center gap-1.5 font-ui text-body-m font-medium text-foreground">
+            <span className="font-ui text-body-m font-medium text-foreground">
               {item.title}
-              {item.badge && (
-                <span className={NEW_BADGE_CLASS}>{item.badge}</span>
-              )}
             </span>
             <span className="font-ui text-label leading-snug text-muted-foreground">
               {item.description}
@@ -243,9 +233,10 @@ export default function MarketingHeader({
   const [activeMenu, setActiveMenu] = React.useState<ActiveMenu>(null);
   const [isMobileNavOpen, setIsMobileNavOpen] = React.useState(false);
   const [isScrolled, setIsScrolled] = React.useState(false);
-  const platformMenuRef = React.useRef<HTMLDivElement>(null);
+  const [panelX, setPanelX] = React.useState(0);
+  const [menuDirection, setMenuDirection] = React.useState(1);
+  const menusRef = React.useRef<HTMLDivElement>(null);
   const platformTriggerRef = React.useRef<HTMLButtonElement>(null);
-  const resourcesMenuRef = React.useRef<HTMLDivElement>(null);
   const resourcesTriggerRef = React.useRef<HTMLButtonElement>(null);
   const closeTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
     null,
@@ -280,9 +271,7 @@ export default function MarketingHeader({
     };
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
-      const inPlatform = platformMenuRef.current?.contains(target) ?? false;
-      const inResources = resourcesMenuRef.current?.contains(target) ?? false;
-      if (!inPlatform && !inResources) {
+      if (!menusRef.current?.contains(target)) {
         setActiveMenu(null);
       }
     };
@@ -302,20 +291,41 @@ export default function MarketingHeader({
     }
   }, []);
 
+  const positionPanel = React.useCallback((menu: Exclude<ActiveMenu, null>) => {
+    const trigger =
+      menu === "platform" ? platformTriggerRef.current : resourcesTriggerRef.current;
+    const container = menusRef.current;
+    if (!trigger || !container) return;
+    const triggerRect = trigger.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    const desiredLeft =
+      triggerRect.left + triggerRect.width / 2 - DROPDOWN_PANEL_WIDTH / 2;
+    const maxLeft =
+      window.innerWidth - DROPDOWN_VIEWPORT_GUTTER - DROPDOWN_PANEL_WIDTH;
+    const left = Math.max(
+      DROPDOWN_VIEWPORT_GUTTER,
+      Math.min(desiredLeft, maxLeft),
+    );
+    setPanelX(left - containerRect.left);
+    setMenuDirection(menu === "resources" ? 1 : -1);
+  }, []);
+
   const openMenu = React.useCallback(
     (menu: Exclude<ActiveMenu, null>) => {
       cancelCloseTimer();
+      positionPanel(menu);
       setActiveMenu(menu);
     },
-    [cancelCloseTimer],
+    [cancelCloseTimer, positionPanel],
   );
 
   const toggleMenu = React.useCallback(
     (menu: Exclude<ActiveMenu, null>) => {
       cancelCloseTimer();
+      positionPanel(menu);
       setActiveMenu((prev) => (prev === menu ? null : menu));
     },
-    [cancelCloseTimer],
+    [cancelCloseTimer, positionPanel],
   );
 
   const scheduleCloseMenu = React.useCallback(() => {
@@ -329,26 +339,22 @@ export default function MarketingHeader({
     return () => cancelCloseTimer();
   }, [cancelCloseTimer]);
 
-  const panelMotionProps = {
-    initial: reduceMotion
-      ? { opacity: 0 }
-      : { opacity: 0, scale: 0.96, y: -4 },
-    animate: reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 },
-    exit: reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -3 },
-    transition: {
-      duration: reduceMotion ? 0.12 : 0.18,
-      ease: [0.23, 1, 0.32, 1] as const,
-    },
-    style: { transformOrigin: "top center" },
+  const panelSpring = reduceMotion
+    ? { duration: 0.01 }
+    : { type: "spring" as const, duration: 0.32, bounce: 0 };
+  const panelFade = {
+    duration: reduceMotion ? 0.12 : 0.18,
+    ease: [0.23, 1, 0.32, 1] as const,
   };
+  const contentOffset = reduceMotion ? 0 : 24;
 
   const triggerBaseClass =
-    "inline-flex h-[30px] cursor-pointer items-center gap-1 rounded-sm px-2.5 font-ui text-[13px] font-medium leading-4 outline-none transition-[color,background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]";
+    "inline-flex h-[30px] cursor-pointer items-center gap-1 rounded-sm px-2.5 font-ui text-[13px] font-medium leading-4 outline-none transition-[color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]";
 
   const triggerInactiveClass =
-    "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-separator [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-surface-hover";
+    "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground";
 
-  const triggerActiveClass = "bg-separator text-foreground dark:bg-surface-hover";
+  const triggerActiveClass = "text-foreground";
 
   const row = (
     <TileRow
@@ -380,20 +386,22 @@ export default function MarketingHeader({
           className="hidden items-center gap-0.5 md:flex"
         >
           <div
-            ref={platformMenuRef}
-            className="relative"
-            onMouseEnter={() => openMenu("platform")}
+            ref={menusRef}
+            className="relative flex items-center gap-0.5"
+            onMouseEnter={cancelCloseTimer}
             onMouseLeave={scheduleCloseMenu}
           >
             <button
               ref={platformTriggerRef}
               type="button"
               aria-expanded={activeMenu === "platform"}
-              aria-controls="platform-nav-panel"
+              aria-controls="nav-dropdown-panel"
+              onMouseEnter={() => openMenu("platform")}
               onClick={() => toggleMenu("platform")}
               className={cn(
                 triggerBaseClass,
-                activeMenu === "platform" || pathname.startsWith("/platform")
+                activeMenu === "platform" ||
+                  (!activeMenu && pathname.startsWith("/platform"))
                   ? triggerActiveClass
                   : triggerInactiveClass,
               )}
@@ -401,47 +409,17 @@ export default function MarketingHeader({
               Platform
             </button>
 
-            <AnimatePresence>
-              {activeMenu === "platform" && (
-                <motion.div
-                  id="platform-nav-panel"
-                  aria-label="Platform pages"
-                  {...panelMotionProps}
-                  className={DROPDOWN_PANEL_CLASS}
-                >
-                  <div className="grid grid-cols-2 gap-1">
-                    {PLATFORM_MENU_COLUMNS.map((column, colIndex) => (
-                      <div key={colIndex} className="flex flex-col gap-1">
-                        {column.map((item) => (
-                          <DropdownMenuItem
-                            key={item.title}
-                            item={item}
-                            onSelect={() => setActiveMenu(null)}
-                          />
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          <div
-            ref={resourcesMenuRef}
-            className="relative"
-            onMouseEnter={() => openMenu("resources")}
-            onMouseLeave={scheduleCloseMenu}
-          >
             <button
               ref={resourcesTriggerRef}
               type="button"
               aria-expanded={activeMenu === "resources"}
-              aria-controls="resources-nav-panel"
+              aria-controls="nav-dropdown-panel"
+              onMouseEnter={() => openMenu("resources")}
               onClick={() => toggleMenu("resources")}
               className={cn(
                 triggerBaseClass,
-                activeMenu === "resources" || pathname.startsWith("/resources")
+                activeMenu === "resources" ||
+                  (!activeMenu && pathname.startsWith("/resources"))
                   ? triggerActiveClass
                   : triggerInactiveClass,
               )}
@@ -450,22 +428,82 @@ export default function MarketingHeader({
             </button>
 
             <AnimatePresence>
-              {activeMenu === "resources" && (
+              {activeMenu && (
                 <motion.div
-                  id="resources-nav-panel"
-                  aria-label="Resources pages"
-                  {...panelMotionProps}
+                  key="nav-dropdown-panel"
+                  id="nav-dropdown-panel"
+                  aria-label={
+                    activeMenu === "platform" ? "Platform pages" : "Resources pages"
+                  }
+                  layout
                   className={DROPDOWN_PANEL_CLASS}
+                  style={{ transformOrigin: "top center" }}
+                  initial={
+                    reduceMotion
+                      ? { opacity: 0, x: panelX }
+                      : { opacity: 0, x: panelX, y: -4, scale: 0.96 }
+                  }
+                  animate={{ opacity: 1, x: panelX, y: 0, scale: 1 }}
+                  exit={
+                    reduceMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: -3, scale: 0.97 }
+                  }
+                  transition={{
+                    layout: panelSpring,
+                    x: panelSpring,
+                    opacity: panelFade,
+                    y: panelFade,
+                    scale: panelFade,
+                  }}
                 >
-                  <div className="grid grid-cols-2 gap-1">
-                    {RESOURCES_MENU_ITEMS.map((item) => (
-                      <DropdownMenuItem
-                        key={item.title}
-                        item={item}
-                        onSelect={() => setActiveMenu(null)}
-                      />
-                    ))}
-                  </div>
+                  <AnimatePresence
+                    mode="popLayout"
+                    initial={false}
+                    custom={menuDirection}
+                  >
+                    <motion.div
+                      key={activeMenu}
+                      layout
+                      custom={menuDirection}
+                      variants={{
+                        enter: (direction: number) => ({
+                          opacity: 0,
+                          x: direction * contentOffset,
+                        }),
+                        center: { opacity: 1, x: 0 },
+                        exit: (direction: number) => ({
+                          opacity: 0,
+                          x: direction * -contentOffset,
+                        }),
+                      }}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      transition={{ layout: panelSpring, x: panelSpring, opacity: panelFade }}
+                      className="grid grid-cols-2 gap-1"
+                    >
+                      {activeMenu === "platform"
+                        ? PLATFORM_MENU_COLUMNS.map((column, colIndex) => (
+                            <div key={colIndex} className="flex flex-col gap-1">
+                              {column.map((item) => (
+                                <DropdownMenuItem
+                                  key={item.title}
+                                  item={item}
+                                  onSelect={() => setActiveMenu(null)}
+                                />
+                              ))}
+                            </div>
+                          ))
+                        : RESOURCES_MENU_ITEMS.map((item) => (
+                            <DropdownMenuItem
+                              key={item.title}
+                              item={item}
+                              onSelect={() => setActiveMenu(null)}
+                            />
+                          ))}
+                    </motion.div>
+                  </AnimatePresence>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -482,7 +520,7 @@ export default function MarketingHeader({
                   "inline-flex h-[30px] items-center rounded-sm px-2.5 font-ui text-[13px] font-medium leading-4 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring",
                   isActive
                     ? triggerActiveClass
-                    : "text-muted-foreground hover:bg-separator hover:text-foreground dark:hover:bg-surface-hover",
+                    : triggerInactiveClass,
                 )}
               >
                 {link.label}

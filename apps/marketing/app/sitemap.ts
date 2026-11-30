@@ -1,5 +1,4 @@
 import type { MetadataRoute } from "next";
-import { STANDARDS_DATA } from "@/features/resources/standards/standards-data";
 import { blogPosts } from "@/lib/blog";
 import { siteUrl } from "@/lib/metadata";
 
@@ -17,7 +16,6 @@ const paths = [
   "/resources/tools",
   "/resources/tools/label-diff",
   "/resources/templates",
-  "/resources/templates/fda-qmsr-labeling-checklist",
   "/resources/standards",
 ];
 
@@ -27,9 +25,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...blogPosts.map((post) => ({
       url: `${siteUrl}/resources/blogs/${post.slug}`,
       lastModified: post.date,
-    })),
-    ...STANDARDS_DATA.map((standard) => ({
-      url: `${siteUrl}/resources/standards/${standard.slug}`,
     })),
   ];
 }
