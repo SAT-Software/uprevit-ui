@@ -56,6 +56,7 @@ export function BlogPostCard({
       <TileRow as="section" splitCenter aria-label={`Featured article: ${post.title}`}>
         <Link
           href={`/resources/blogs/${post.slug}`}
+          data-attr="blog-featured-post"
           className="group grid grid-cols-1 gap-px outline-none focus-visible:ring-2 focus-visible:ring-ring lg:grid-cols-[1fr_1.25fr]"
         >
           <div className="order-2 flex flex-col justify-between gap-7 rounded-tile bg-tile px-5 py-7 transition-colors duration-150 group-hover:bg-surface-hover/50 sm:px-8 sm:py-9 lg:order-1 lg:gap-10 lg:px-10 lg:py-10 dark:group-hover:bg-surface-2">
@@ -90,6 +91,7 @@ export function BlogPostCard({
   return (
     <Link
       href={`/resources/blogs/${post.slug}`}
+      data-attr="blog-post-card"
       className="group flex flex-col gap-5 rounded-tile bg-tile px-4 pt-4 pb-6 outline-none transition-colors duration-150 hover:bg-surface-hover/50 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-surface-2"
     >
       <BlogCover

@@ -8,6 +8,12 @@ import { cn } from "@uprevit/ui/lib/utils";
 import { BrandMark } from "@uprevit/ui/components/common/BrandLogo";
 import { TileRow } from "@uprevit/ui/components/common/TileGrid";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
+import {
+  failureReason,
+  identifyLead,
+  track,
+  type FailureReason,
+} from "@/lib/analytics";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import type { BlogPostSummary } from "./BlogPostCard";
 
@@ -262,6 +268,10 @@ export function BlogNewsletterSection({
   const [turnstileError, setTurnstileError] = React.useState(false);
   const [turnstileResetCount, setTurnstileResetCount] = React.useState(0);
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const startedRef = React.useRef(false);
+
+  const trackFailure = (reason: FailureReason, status?: number) =>
+    track("newsletter_signup_failed", { source: "blog", reason, status });
 
   const displayEmail = (submittedEmail || email).trim() || "you@company.com";
 
@@ -299,11 +309,13 @@ export function BlogNewsletterSection({
     if (!trimmed) {
       setError("Enter your work email.");
       inputRef.current?.focus();
+      trackFailure("validation");
       return;
     }
     if (trimmed.length > 254 || !EMAIL_REGEX.test(trimmed)) {
       setError("Enter a valid email address.");
       inputRef.current?.focus();
+      trackFailure("validation");
       return;
     }
 
@@ -313,6 +325,7 @@ export function BlogNewsletterSection({
           ? TURNSTILE_LOAD_ERROR_MESSAGE
           : TURNSTILE_WAITING_MESSAGE,
       );
+      trackFailure("verification");
       return;
     }
 
@@ -350,10 +363,14 @@ export function BlogNewsletterSection({
               "We couldn't process your subscription right now. Please try again later.",
           );
         }
+        trackFailure(failureReason(response.status), response.status);
         resetTurnstile();
         return;
       }
 
+      track("newsletter_signup_succeeded", { source: "blog" });
+      void identifyLead(trimmed, "newsletter");
+      startedRef.current = false;
       setSubmittedEmail(trimmed);
       setEmail("");
       setWebsite("");
@@ -362,6 +379,7 @@ export function BlogNewsletterSection({
       setError(
         "Unable to reach our server right now. Please check your connection and try again.",
       );
+      trackFailure("network");
       resetTurnstile();
     } finally {
       setSubmitting(false);
@@ -463,6 +481,10 @@ export function BlogNewsletterSection({
                   onChange={(e) => {
                     setEmail(e.target.value);
                     if (error) setError(null);
+                    if (!startedRef.current) {
+                      startedRef.current = true;
+                      track("newsletter_signup_started", { source: "blog" });
+                    }
                   }}
                   placeholder="you@company.com"
                   aria-invalid={Boolean(error)}

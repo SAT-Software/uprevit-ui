@@ -110,6 +110,7 @@ export default function ResourcesHub() {
           <Link
             key={resource.id}
             href={resource.href}
+            data-attr={`resources-hub-${resource.id}`}
             className="group flex flex-col justify-between gap-8 rounded-tile bg-tile px-5 py-7 outline-none transition-colors duration-150 hover:bg-surface-hover/50 focus-visible:ring-2 focus-visible:ring-ring sm:px-8 sm:py-9 lg:px-10 lg:py-10 dark:hover:bg-surface-2"
           >
             <div className="flex flex-col gap-5">

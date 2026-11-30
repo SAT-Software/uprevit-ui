@@ -120,6 +120,7 @@ export default function FreeToolsSection() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/resources/tools/label-diff"
+              data-attr="tools-open-label-diff"
               className={`${BUTTON_BASE} border border-primary-700 bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-primary-hover`}
             >
               Open Label Diff
@@ -127,6 +128,7 @@ export default function FreeToolsSection() {
             </Link>
             <Link
               href="/resources/tools/label-diff?sample=1"
+              data-attr="tools-label-diff-sample"
               className={`${BUTTON_BASE} border border-border bg-card px-4 text-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-surface-hover`}
             >
               Try sample labels

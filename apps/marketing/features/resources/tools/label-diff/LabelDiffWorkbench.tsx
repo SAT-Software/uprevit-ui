@@ -48,6 +48,7 @@ import {
 } from "@uprevit/ui/components/ui/tooltip";
 import { cn } from "@uprevit/ui/lib/utils";
 import { TileRow, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
+import { track } from "@/lib/analytics";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import {
   exportDiffPng,
@@ -105,6 +106,10 @@ export default function LabelDiffWorkbench() {
   const loadIdARef = React.useRef(0);
   const loadIdBRef = React.useRef(0);
   const prevProofPairRef = React.useRef<{
+    a: LoadedProof | null;
+    b: LoadedProof | null;
+  }>({ a: null, b: null });
+  const reportedProofPairRef = React.useRef<{
     a: LoadedProof | null;
     b: LoadedProof | null;
   }>({ a: null, b: null });
@@ -239,6 +244,13 @@ export default function LabelDiffWorkbench() {
       return;
     }
 
+    const markProofPairReported = () => {
+      const reported = reportedProofPairRef.current;
+      if (reported.a === proofA && reported.b === proofB) return false;
+      reportedProofPairRef.current = { a: proofA, b: proofB };
+      return true;
+    };
+
     const delayMs = proofsChanged ? 0 : 150;
     const debounceTimer = window.setTimeout(() => {
       if (cancelled) {
@@ -259,6 +271,13 @@ export default function LabelDiffWorkbench() {
           }
           setFailedCompareKey(null);
           setErrorMessage(null);
+          if (markProofPairReported()) {
+            track("label_diff_compared", {
+              sample: proofA.id.startsWith("sample-"),
+              file_kinds: `${proofA.kind},${proofB.kind}`,
+              regions: result.regions.length,
+            });
+          }
           setDiffRecord({ key: compareKey, result });
           setSelectedRegionId((prev) =>
             prev && result.regions.some((r) => r.id === prev) ? prev : null,
@@ -269,6 +288,7 @@ export default function LabelDiffWorkbench() {
             return;
           }
           setFailedCompareKey(compareKey);
+          if (markProofPairReported()) track("label_diff_compare_failed");
           setErrorMessage(
             err instanceof Error ? err.message : "Failed to compare proofs.",
           );
@@ -605,6 +625,7 @@ export default function LabelDiffWorkbench() {
       return;
     }
     exportDiffPng(diff, proofA.fileName, proofB.fileName);
+    track("label_diff_report_exported", { format: "png" });
   }, [diff, comparing, proofA, proofB]);
 
   const handleDownloadPdf = React.useCallback(async () => {
@@ -623,6 +644,7 @@ export default function LabelDiffWorkbench() {
         autoAlign,
         cropRect,
       });
+      track("label_diff_report_exported", { format: "pdf" });
     } catch (err: unknown) {
       setErrorMessage(
         err instanceof Error
@@ -694,6 +716,7 @@ export default function LabelDiffWorkbench() {
         >
           <Link
             href="/resources/tools"
+            data-attr="label-diff-back-to-tools"
             className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
           >
             <Icon icon={ArrowLeft02Icon} size={14} strokeWidth={1.9} />
@@ -725,6 +748,7 @@ export default function LabelDiffWorkbench() {
               variant="outline"
               size="sm"
               onClick={handleLoadSamples}
+              data-attr="label-diff-load-sample"
               className="h-8 rounded-md bg-card px-3 font-ui text-[12.5px] shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
             >
               <Icon icon={Layers01Icon} size={14} strokeWidth={1.9} />

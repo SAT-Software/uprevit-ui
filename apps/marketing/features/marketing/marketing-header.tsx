@@ -138,6 +138,7 @@ function DropdownMenuItem({
     <Link
       href={item.href}
       onClick={onSelect}
+      data-attr="header-nav"
       className="group/item flex items-start gap-2.5 rounded-lg p-2 outline-none transition-colors duration-150 focus-visible:bg-foreground/[0.035] focus-visible:ring-2 focus-visible:ring-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-foreground/[0.035] dark:focus-visible:bg-white/[0.05] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[0.05]"
     >
       <span className="relative flex size-[52px] shrink-0 items-center justify-center overflow-hidden rounded-sm bg-card shadow-[inset_0_0_0_1px_rgba(23,23,23,0.08)] transition-[background-color,box-shadow] duration-150 group-hover/item:shadow-[inset_0_0_0_1px_rgba(23,23,23,0.14)] dark:bg-surface-2 dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] dark:group-hover/item:bg-surface-4 dark:group-hover/item:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),inset_0_1px_0_rgba(255,255,255,0.08)]">
@@ -202,6 +203,7 @@ function MobileMenuSection({
           key={item.title}
           href={item.href}
           onClick={onSelect}
+          data-attr="header-nav"
           className="flex items-start gap-3 rounded-md px-2 py-2.5 outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-sm border border-stroke-primary bg-card text-icon dark:bg-surface-2">
@@ -375,6 +377,7 @@ export default function MarketingHeader({
       <div className="flex h-14 w-full items-center justify-between gap-4">
         <Link
           href="/"
+          data-attr="header-logo"
           className="inline-flex shrink-0 items-center rounded-md outline-none transition-transform duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]"
           aria-label="Uprevit home"
         >
@@ -516,6 +519,7 @@ export default function MarketingHeader({
               <Link
                 key={link.href}
                 href={link.href}
+                data-attr="header-nav"
                 className={cn(
                   "inline-flex h-[30px] items-center rounded-sm px-2.5 font-ui text-[13px] font-medium leading-4 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring",
                   isActive
@@ -580,6 +584,7 @@ export default function MarketingHeader({
                         key={link.href}
                         href={link.href}
                         onClick={() => setIsMobileNavOpen(false)}
+                        data-attr="header-nav"
                         className="flex h-10 items-center rounded-md px-3 font-ui text-body-m font-medium text-foreground outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {link.label}
@@ -591,6 +596,7 @@ export default function MarketingHeader({
                     <Link
                       href="/contact?topic=demo"
                       onClick={() => setIsMobileNavOpen(false)}
+                      data-attr="header-mobile-book-demo"
                       className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-primary-700 bg-primary px-4 font-ui text-body-m font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] outline-none transition-transform duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]"
                     >
                       Book a demo

@@ -11,6 +11,7 @@ import {
 } from "./BlogArticleSidebar";
 import { BlogCover } from "./BlogCover";
 import { blogMdxComponents } from "./BlogMdxComponents";
+import { BlogReadTracker } from "./BlogReadTracker";
 
 export function BlogPostArticle({ post }: { post: BlogPost }) {
   const Body = post.body;
@@ -40,6 +41,7 @@ export function BlogPostArticle({ post }: { post: BlogPost }) {
         <div className="relative flex flex-col gap-6 lg:gap-8">
           <Link
             href="/resources/blogs"
+            data-attr="blog-article-all-articles"
             className="inline-flex w-fit items-center gap-1.5 rounded-sm font-ui text-body-m font-medium leading-5 text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Icon icon={ArrowLeft02Icon} size={15} strokeWidth={1.8} />
@@ -120,13 +122,16 @@ export function BlogPostArticle({ post }: { post: BlogPost }) {
 
         <div className="rounded-tile bg-tile px-5 pt-7 pb-9 sm:px-8 sm:py-10 lg:py-12 lg:pb-16 lg:pl-[72px] lg:pr-16">
           <div className="max-w-[660px]">
-            <div className="[&>*:first-child]:mt-0">
-              <Body components={blogMdxComponents} />
-            </div>
+            <BlogReadTracker slug={post.slug} category={post.category}>
+              <div className="[&>*:first-child]:mt-0">
+                <Body components={blogMdxComponents} />
+              </div>
+            </BlogReadTracker>
 
             <footer className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-separator pt-7">
               <Link
                 href="/resources/blogs"
+                data-attr="blog-article-back-to-all"
                 className="inline-flex items-center gap-1.5 rounded-sm font-ui text-body-m font-medium text-foreground outline-none transition-colors duration-150 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-primary-text"
               >
                 <Icon icon={ArrowLeft02Icon} size={15} strokeWidth={1.8} />

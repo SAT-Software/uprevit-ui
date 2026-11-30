@@ -10,6 +10,12 @@ import { Label } from "@uprevit/ui/components/ui/label";
 import { Textarea } from "@uprevit/ui/components/ui/textarea";
 import { cn } from "@uprevit/ui/lib/utils";
 import { TileRow } from "@uprevit/ui/components/common/TileGrid";
+import {
+  failureReason,
+  identifyLead,
+  track,
+  type FailureReason,
+} from "@/lib/analytics";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import {
   ContactNoteRouting,
@@ -109,6 +115,20 @@ export default function ContactHeroSection({
   const [turnstileError, setTurnstileError] = React.useState(false);
   const [turnstileResetCount, setTurnstileResetCount] = React.useState(0);
   const hasToggledStepRef = React.useRef(false);
+  const startedRef = React.useRef(false);
+
+  const trackFailure = (
+    reason: FailureReason,
+    extra?: { status?: number; fields?: string },
+  ) =>
+    track("contact_form_failed", { topic: selectedTopic, reason, ...extra });
+
+  const selectTopic = (topic: ContactTopicId, source: "routing" | "form") => {
+    if (topic !== selectedTopic) {
+      track("contact_topic_selected", { topic, source });
+    }
+    onSelectTopic(topic);
+  };
 
   const submitted = submittedSnapshot !== null;
 
@@ -125,6 +145,10 @@ export default function ContactHeroSection({
     TOPICS.find((item) => item.id === selectedTopic)?.label ?? "Book a demo";
 
   const handleFieldChange = (field: keyof FormValues, value: string) => {
+    if (!startedRef.current) {
+      startedRef.current = true;
+      track("contact_form_started", { topic: selectedTopic });
+    }
     setValues((prev) => ({ ...prev, [field]: value }));
     if (submitError) setSubmitError(null);
     if (errors[field]) {
@@ -173,6 +197,7 @@ export default function ContactHeroSection({
       const firstKey = Object.keys(nextErrors)[0];
       const fieldEl = document.getElementById(`contact-${firstKey}`);
       fieldEl?.focus();
+      trackFailure("validation", { fields: Object.keys(nextErrors).join(",") });
       return;
     }
 
@@ -182,6 +207,7 @@ export default function ContactHeroSection({
           ? TURNSTILE_LOAD_ERROR_MESSAGE
           : TURNSTILE_WAITING_MESSAGE,
       );
+      trackFailure("verification");
       return;
     }
 
@@ -244,10 +270,17 @@ export default function ContactHeroSection({
               "We couldn't send your message right now. Please try again or email contact@uprevit.com.",
           );
         }
+        trackFailure(failureReason(response.status), {
+          status: response.status,
+          fields: data.errors ? Object.keys(data.errors).join(",") : undefined,
+        });
         resetTurnstile();
         return;
       }
 
+      track("contact_form_succeeded", { topic: selectedTopic });
+      void identifyLead(trimmedValues.email, "contact");
+      startedRef.current = false;
       hasToggledStepRef.current = true;
       setSubmittedSnapshot({
         ...trimmedValues,
@@ -260,6 +293,7 @@ export default function ContactHeroSection({
       setSubmitError(
         "Unable to reach our server right now. Please check your connection and try again, or email contact@uprevit.com.",
       );
+      trackFailure("network");
       resetTurnstile();
     } finally {
       setSubmitting(false);
@@ -336,7 +370,7 @@ export default function ContactHeroSection({
           <ContactNoteRouting
             selectedTopic={selectedTopic}
             onSelectTopic={(topic) => {
-              onSelectTopic(topic);
+              selectTopic(topic, "routing");
               if (submitted) {
                 hasToggledStepRef.current = true;
                 setSubmittedSnapshot(null);
@@ -420,6 +454,7 @@ export default function ContactHeroSection({
                     <button
                       type="button"
                       onClick={handleSendAnother}
+                      data-attr="contact-send-another"
                       className="inline-flex h-10 cursor-pointer items-center justify-center rounded-sm border border-border bg-card px-4 font-ui text-body-m font-medium leading-[18px] text-foreground transition-[color,background-color,border-color,transform] duration-150 hover:border-stroke-strong hover:bg-subtle focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] dark:border-edge-3 dark:bg-surface-3 dark:hover:bg-surface-4"
                     >
                       Send another message
@@ -626,7 +661,7 @@ export default function ContactHeroSection({
                               name="contact-topic"
                               value={topic.id}
                               checked={isSelected}
-                              onChange={() => onSelectTopic(topic.id)}
+                              onChange={() => selectTopic(topic.id, "form")}
                               className="peer sr-only"
                             />
                             <span
@@ -706,6 +741,7 @@ export default function ContactHeroSection({
                       By contacting us you agree to our{" "}
                       <Link
                         href="/privacy-policy"
+                        data-attr="contact-form-privacy-policy"
                         className="text-foreground underline underline-offset-2 transition-opacity hover:opacity-80"
                       >
                         Privacy policy
