@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { TileGrid, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 import MarketingHeader from "@/features/marketing/marketing-header";
 import HeroSection from "@/features/marketing/landing-page/HeroSection";
@@ -21,27 +22,49 @@ export default function Home() {
       <main id="main-content" className="contents">
         <HeroSection />
         <TileSpacerRow />
-        <StandardsSection />
+        <Suspense>
+          <StandardsSection />
+        </Suspense>
         <TileSpacerRow />
-        <ProblemSection />
+        <Suspense>
+          <ProblemSection />
+        </Suspense>
         <TileSpacerRow />
-        <SolutionSection />
+        <Suspense>
+          <SolutionSection />
+        </Suspense>
         <TileSpacerRow />
-        <HowItWorksSection />
+        <Suspense>
+          <HowItWorksSection />
+        </Suspense>
         <TileSpacerRow />
-        <FeaturesSection />
+        <Suspense>
+          <FeaturesSection />
+        </Suspense>
         <TileSpacerRow />
-        <RedlinesSection />
+        <Suspense>
+          <RedlinesSection />
+        </Suspense>
         <TileSpacerRow />
-        <ReportsSection />
+        <Suspense>
+          <ReportsSection />
+        </Suspense>
         <TileSpacerRow />
-        <GovernanceSection />
+        <Suspense>
+          <GovernanceSection />
+        </Suspense>
         <TileSpacerRow />
-        <FAQSection />
+        <Suspense>
+          <FAQSection />
+        </Suspense>
         <TileSpacerRow />
-        <CTASection />
+        <Suspense>
+          <CTASection />
+        </Suspense>
       </main>
-      <FooterSection inTileGrid />
+      <Suspense>
+        <FooterSection inTileGrid />
+      </Suspense>
     </TileGrid>
   );
 }

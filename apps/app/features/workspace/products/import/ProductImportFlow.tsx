@@ -9,7 +9,6 @@ import { IMPORT_BATCH_SIZE, useImportProducts } from "@/hooks/product/useImportP
 import { getErrorMessage } from "@/lib/api-error";
 import type { ImportCheckResult, ImportCreateResult, ImportProjectChoice, ImportWorkbook } from "@/types/product-import";
 import { isAdminProfile } from "@/utils/isAdmin";
-import { parseImportWorkbook } from "@/utils/product/product-import-workbook";
 import { buildImportRows, importCheckInput, planKey, toImportPayload } from "@/utils/product/product-import-review";
 import { ProductImportProgress, ProductImportResult } from "./ProductImportResult";
 import { ProductImportReview } from "./ProductImportReview";
@@ -78,6 +77,7 @@ export function ProductImportFlow() {
     reset();
     try {
       setBusyLabel("Reading the file…");
+      const { parseImportWorkbook } = await import("@/utils/product/product-import-workbook");
       const workbook = parseImportWorkbook(await file.arrayBuffer());
       setBusyLabel("Checking plan numbers and projects in your workspace…");
       const check = await checkImport(importCheckInput(workbook.products));

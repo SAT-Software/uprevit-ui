@@ -7,7 +7,7 @@ import { Spinner } from "@uprevit/ui/components/ui/spinner";
 import { cn } from "@uprevit/ui/lib/utils";
 import { ErrorState } from "@/components/common/ErrorState";
 import { useFileUpload } from "@/hooks/general/use-file-upload";
-import { MAX_IMPORT_FILE_BYTES, MAX_IMPORT_FILE_MB, MAX_IMPORT_PRODUCTS } from "@/utils/product/product-import-workbook";
+import { MAX_IMPORT_FILE_BYTES, MAX_IMPORT_FILE_MB, MAX_IMPORT_PRODUCTS } from "@/utils/product/product-import-limits";
 
 export const IMPORT_TEMPLATE_URL = "/templates/Uprevit-Import-Template-v1.xlsx";
 export const IMPORT_EXAMPLE_URL = "/templates/Uprevit-Import-Example-v1.xlsx";

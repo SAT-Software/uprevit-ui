@@ -4,16 +4,13 @@ import { COMPLIANCE_STANDARDS } from "@/data/compliance-standards";
 import { COUNTRIES } from "@/data/countries";
 import { DEVICE_CLASS_OPTIONS } from "@/data/device-classes";
 import { GEO_MARKETS } from "@/data/geo-markets";
+import { MAX_IMPORT_FILE_BYTES, MAX_IMPORT_FILE_MB, MAX_IMPORT_PRODUCTS } from "@/utils/product/product-import-limits";
 import { planKey } from "@/utils/product/product-import-review";
 import type {
   ImportComponent,
   ImportedProduct,
   ImportWorkbook,
 } from "@/types/product-import";
-
-export const MAX_IMPORT_FILE_MB = 200;
-export const MAX_IMPORT_FILE_BYTES = MAX_IMPORT_FILE_MB * 1024 * 1024;
-export const MAX_IMPORT_PRODUCTS = 5000;
 
 const SHEETS = {
   products: "products",

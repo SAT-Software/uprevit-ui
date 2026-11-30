@@ -3,17 +3,11 @@
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
 import { TileRow } from "@uprevit/ui/components/common/TileGrid";
+import { useInViewReveal } from "@/lib/use-in-view-reveal";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
-function reveal(delay: number) {
-  return {
-    initial: { opacity: 0, y: 8 },
-    whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, margin: "-40px" },
-    transition: { duration: 0.45, ease: EASE_OUT, delay },
-  };
-}
+const reveal = (delay: number) => ({ duration: 0.45, ease: EASE_OUT, delay });
 
 export function SectionHeader({
   id,
@@ -28,6 +22,9 @@ export function SectionHeader({
   mutedTitle: ReactNode;
   children: ReactNode;
 }) {
+  const titleReveal = useInViewReveal<HTMLHeadingElement>(8, reveal(0));
+  const bodyReveal = useInViewReveal<HTMLParagraphElement>(8, reveal(0.08));
+
   return (
     <TileRow
       id={anchorId}
@@ -36,7 +33,7 @@ export function SectionHeader({
     >
       <motion.h2
         id={id}
-        {...reveal(0)}
+        {...titleReveal}
         className="text-balance font-sans text-[26px] font-medium leading-[1.15] tracking-[-0.035em] text-foreground sm:text-[34px] lg:text-[40px]"
       >
         {title}
@@ -45,7 +42,7 @@ export function SectionHeader({
         <span className="text-foreground/55">{mutedTitle}</span>
       </motion.h2>
       <motion.p
-        {...reveal(0.08)}
+        {...bodyReveal}
         className="border-s border-border ps-4 text-pretty font-ui text-[14px] leading-[1.5] text-muted-foreground sm:ps-6 sm:text-[16px] lg:w-[440px] lg:shrink-0 dark:border-edge-2"
       >
         {children}

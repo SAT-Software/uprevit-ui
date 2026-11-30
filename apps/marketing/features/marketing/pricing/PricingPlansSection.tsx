@@ -5,6 +5,7 @@ import { MotionConfig, motion } from "motion/react";
 import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { TileRow } from "@uprevit/ui/components/common/TileGrid";
+import { useInViewReveal } from "@/lib/use-in-view-reveal";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
@@ -115,6 +116,11 @@ function StepColumn({
 }
 
 export default function PricingPlansSection() {
+  const planReveal = useInViewReveal<HTMLDivElement>(10, {
+    duration: 0.45,
+    ease: EASE_OUT,
+  });
+
   return (
     <MotionConfig reducedMotion="user">
       <TileRow
@@ -133,10 +139,7 @@ export default function PricingPlansSection() {
         />
 
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-40px" }}
-          transition={{ duration: 0.45, ease: EASE_OUT }}
+          {...planReveal}
           className="order-1 flex min-w-0 flex-col gap-7 rounded-tile bg-card p-6 shadow-[inset_0_0_0_1px_var(--border),0_4px_16px_rgba(0,0,0,0.04)] sm:p-8 lg:order-2 dark:bg-surface-2 dark:shadow-[inset_0_0_0_1px_var(--edge-3),0_4px_16px_rgba(0,0,0,0.4)]"
         >
           <div className="flex flex-col gap-1.5">
