@@ -8,7 +8,7 @@ import TemplatesSection from "@/features/resources/templates/TemplatesSection";
 
 export const metadata = pageMetadata(
   "Medical Device Labeling Templates",
-  "Ungated, audit-ready checklists and Excel workbooks built for FDA QMSR, EU MDR, and ISO 13485 medical device labeling reviews.",
+  "Ungated, audit-ready checklists and Excel workbooks built for FDA QMSR and ISO 13485 medical device labeling reviews.",
   "/resources/templates",
   true,
 );
@@ -18,7 +18,7 @@ const templatesSchema = {
   "@type": "CollectionPage",
   name: "Medical Device Labeling Templates",
   description:
-    "Ungated, audit-ready checklists and Excel workbooks built for FDA QMSR, EU MDR, and ISO 13485 medical device labeling reviews.",
+    "Ungated, audit-ready checklists and Excel workbooks built for FDA QMSR and ISO 13485 medical device labeling reviews.",
   url: `${siteUrl}/resources/templates`,
   publisher: {
     "@type": "Organization",

@@ -70,8 +70,8 @@ const CHECKLIST_ITEMS = [
     id: "QMSR-03",
     section: "MDF & Document Control",
     requirement:
-      "Link labeling changes (warnings, contraindications, storage, IFU) to Clause 7.1 risk files and verify internal audit coverage under CP 7382.850.",
-    citation: "ISO 13485 Cl. 7.1 · CP 7382.850",
+      "Link labeling changes (warnings, contraindications, storage, IFU) to Clause 7.1 risk files and verify internal audit coverage under Cl. 8.2.4 and CP 7382.850.",
+    citation: "ISO 13485 Cl. 7.1, 8.2.4 · CP 7382.850",
     artifact:
       "Risk file traceability matrix for label updates and closed internal audit reports/CAPAs",
     owner: "QA",
@@ -81,7 +81,7 @@ const CHECKLIST_ITEMS = [
     id: "QMSR-04",
     section: "US Label Content & Formatting",
     requirement:
-      "Conspicuously state manufacturer, packer, or distributor legal name and place of business (street address, city, state, ZIP).",
+      "Conspicuously state manufacturer, packer, or distributor legal name and place of business (city, state, ZIP, and street address unless listed in a current city or telephone directory per § 801.1(d)).",
     citation: "21 CFR § 801.1",
     artifact:
       "Approved primary and carton label proofs verified against FDA establishment registration",
@@ -92,10 +92,10 @@ const CHECKLIST_ITEMS = [
     id: "QMSR-05",
     section: "US Label Content & Formatting",
     requirement:
-      "Confirm English prominence, legibility, and stand-alone symbol compliance with FDA-recognized standards and glossary where required.",
-    citation: "21 CFR § 801.15",
+      "Confirm English prominence, legibility, and stand-alone symbols conforming to an FDA-recognized or SDO-developed standard with a paper or electronic symbols glossary referenced prominently on/within the package.",
+    citation: "21 CFR § 801.15(c)",
     artifact:
-      "Label legibility and font-size check sheet plus recognized-symbol compliance review",
+      "Label legibility check sheet, stand-alone symbol conformance review, and symbols glossary reference check",
     owner: "RA",
     priority: "High",
   },
@@ -103,7 +103,7 @@ const CHECKLIST_ITEMS = [
     id: "QMSR-06",
     section: "US Label Content & Formatting",
     requirement:
-      "Enforce standardized YYYY-MM-DD date formatting (or YYYY-MM where day is not applicable) across all user-facing dates.",
+      "Format all user-facing expiration, manufacture, and use-by dates strictly as YYYY-MM-DD per § 801.18(a) (unless a § 801.18(b) exception applies).",
     citation: "21 CFR § 801.18",
     artifact:
       "Date-format verification record across primary, sterile pouch, shelf-box, and shipper labels",
@@ -114,8 +114,8 @@ const CHECKLIST_ITEMS = [
     id: "QMSR-07",
     section: "US Label Content & Formatting",
     requirement:
-      "Verify prescription ('Rx only') statement, intended use, warnings, and directions align with FDA 510(k), PMA, or De Novo clearance.",
-    citation: "21 CFR § 801.109",
+      "Verify intended use, OTC adequate directions for use (§ 801.5), or prescription 'Rx only' and practitioner information for use (§ 801.109) align with the 510(k) clearance, PMA approval, or De Novo grant.",
+    citation: "21 CFR §§ 801.4, 801.5, 801.109",
     artifact:
       "Labeling claims matrix cross-referenced to FDA marketing authorization and approved IFU",
     owner: "RA",
@@ -147,10 +147,10 @@ const CHECKLIST_ITEMS = [
     id: "QMSR-10",
     section: "UDI Assignment, Carrier & GUDID",
     requirement:
-      "Print dual human-readable (HRI) and machine-readable AIDC UDI carriers on the device label and all higher packaging levels.",
-    citation: "21 CFR § 801.20",
+      "Print dual easily readable plain-text (HRI) and machine-readable AIDC UDI carriers on the device label and every device package (excluding shipping containers per § 801.30(c)).",
+    citation: "21 CFR § 801.20 · § 801.40(a) · § 801.30(c)",
     artifact:
-      "Barcode verifier grade report (ISO/ANSI Grade C/1.5+) and HRI-to-AIDC scan match log",
+      "Barcode verifier grade report (ISO/IEC 15415/15416, e.g. GS1-recommended grade 1.5/C or better) and HRI-to-AIDC scan match log",
     owner: "Packaging",
     priority: "Critical",
   },
@@ -158,10 +158,10 @@ const CHECKLIST_ITEMS = [
     id: "QMSR-11",
     section: "UDI Assignment, Carrier & GUDID",
     requirement:
-      "Apply permanent Direct Part Marking (DPM) for reusable devices reprocessed before each use, or document a § 801.45 exception in the MDF.",
-    citation: "21 CFR § 801.20 · § 801.45",
+      "Apply permanent Direct Part Marking (DPM) for reusable devices reprocessed before each use, or document a § 801.45(d) exception in the design and development files (§ 820.10(c) / ISO 13485 Cl. 7.3.10).",
+    citation: "21 CFR § 801.20 · § 801.45(d)–(e)",
     artifact:
-      "Direct-marking legibility validation after reprocessing cycles or documented § 801.45 exception",
+      "Direct-marking legibility validation after reprocessing cycles or documented § 801.45(d) exception in design and development files",
     owner: "Packaging",
     priority: "High",
   },
@@ -169,8 +169,8 @@ const CHECKLIST_ITEMS = [
     id: "QMSR-12",
     section: "UDI Assignment, Carrier & GUDID",
     requirement:
-      "Submit complete DI records to FDA GUDID prior to commercial distribution and reconcile GUDID attributes whenever label specs change.",
-    citation: "21 CFR § 830.300",
+      "Submit complete DI records to FDA GUDID no later than the date the label must bear a UDI and submit GUDID updates within 10 business days of any change (§ 830.330(b)).",
+    citation: "21 CFR §§ 830.300–830.330",
     artifact:
       "Published GUDID export reconciled line-by-line against current MDF label attributes",
     owner: "RA",
@@ -213,8 +213,8 @@ const CHECKLIST_ITEMS = [
     id: "QMSR-16",
     section: "Pre-Release Accuracy & Mix-Up Controls",
     requirement:
-      "Enforce label storage segregation, line clearance, and pre-use MDF inspection to prevent mix-ups and keep a written record of the check.",
-    citation: "21 CFR § 820.45(c) · ISO 13485 Cl. 7.5.8",
+      "Enforce label storage segregation, line clearance, and pre-use MDF inspection to prevent mix-ups and document inspection results per ISO 13485 Cl. 4.2.5.",
+    citation: "21 CFR § 820.45 (intro) & (c) · ISO 13485 Cl. 4.2.5, 7.5.8",
     artifact:
       "Line clearance checklist, label count reconciliation, and documented pre-use MDF match record",
     owner: "Ops",
@@ -235,8 +235,8 @@ const CHECKLIST_ITEMS = [
     id: "QMSR-18",
     section: "Records, UDI Traceability & Complaints",
     requirement:
-      "Record the UDI (or UPC) for each device or batch produced, linking applied label revision, quantity reconciled, and QA release acceptance.",
-    citation: "21 CFR § 820.35 · ISO 13485 Cl. 8.2.6",
+      "Record the UDI for each medical device or batch produced, linking applied label revision, quantity reconciled, and QA release acceptance.",
+    citation: "21 CFR § 820.35(c) · ISO 13485 Cl. 7.5.1, 7.5.8, 7.5.9 & 8.2.6",
     artifact:
       "Batch/device production record containing UDI, label specimen/revision, and QA release sign-off",
     owner: "Ops",
@@ -258,7 +258,7 @@ const CHECKLIST_ITEMS = [
     section: "Records, UDI Traceability & Complaints",
     requirement:
       "Reconcile UDI across labels, MDF, GUDID, and complaint logs and verify labeling CAPA and rapid lot-traceability for recalls or FDA inspections.",
-    citation: "ISO 13485 Cl. 4.2.5 · CP 7382.850",
+    citation: "ISO 13485 Cl. 7.5.9, 8.3.3, 8.5.2 · CP 7382.850",
     artifact:
       "Cross-system UDI reconciliation report, labeling nonconformance trend review, and mock recall log",
     owner: "QA",
@@ -270,7 +270,7 @@ const CROSS_MAP = [
   {
     legacyRef: "21 CFR § 820.120 & § 820.130",
     legacyTopic: "Device Labeling & Device Packaging",
-    qmsrEquivalent: "21 CFR § 820.45(a)–(c) + ISO 13485 Cl. 7.5.1 & 7.5.11",
+    qmsrEquivalent: "21 CFR § 820.45(a)–(c) + ISO 13485 Cl. 4.2.5, 7.5.1 & 7.5.11",
     keyShift:
       "FDA retained explicit 5-point pre-release accuracy checks, documented release under Cl. 4.2.5, and pre-use mix-up/MDF inspection on top of ISO 13485.",
     mappedIds: "QMSR-01, QMSR-02, QMSR-13–17",
@@ -284,11 +284,11 @@ const CROSS_MAP = [
     mappedIds: "QMSR-01, QMSR-16",
   },
   {
-    legacyRef: "21 CFR § 820.184 & § 820.198",
-    legacyTopic: "Device History Record (DHR) & Complaint Files",
-    qmsrEquivalent: "21 CFR § 820.35 + ISO 13485 Cl. 4.2.5 & 8.2.6",
+    legacyRef: "21 CFR § 820.184, § 820.198 & § 820.200",
+    legacyTopic: "DHR, Complaint Files & Servicing",
+    qmsrEquivalent: "21 CFR § 820.35(a)–(c) + ISO 13485 Cl. 4.2.5, 7.5.1, 7.5.4, 7.5.8, 7.5.9, 8.2.2 & 8.2.6",
     keyShift:
-      "Requires UDI/UPC capture in complaint and servicing records and UDI recording for each device or batch produced.",
+      "Requires UDI/UPC capture in complaint (Cl. 8.2.2) and servicing (Cl. 7.5.4) records and UDI recording for each device or batch produced (§ 820.35(c)).",
     mappedIds: "QMSR-15, QMSR-18, QMSR-19",
   },
   {
@@ -478,7 +478,7 @@ function buildOverviewSheet() {
   setCell(
     ws,
     "A2",
-    "Aligned to 21 CFR § 820.45, § 820.35, Parts 801 / 809 / 830, ISO 13485:2016 & FDA Compliance Program 7382.850 (Effective February 2, 2026)",
+    "Aligned to 21 CFR §§ 820.7, 820.10, 820.35, 820.45, Parts 801 / 809 / 830, ISO 13485:2016 & FDA Compliance Program 7382.850 (Effective February 2, 2026)",
     STYLES.bannerSub,
   );
 
@@ -554,7 +554,7 @@ function buildOverviewSheet() {
   setFormula(
     ws,
     "B17",
-    "SUM(B12:B16)",
+    "COUNTA('QMSR Labeling Checklist'!$A$4:$A$23)",
     STYLES.metricNum(true, true),
     undefined,
     CHECKLIST_ITEMS.length,
@@ -612,11 +612,11 @@ function buildOverviewSheet() {
     "Primary Citations",
   ];
   const secCitations = [
-    "ISO 13485 Cl. 4.2.3, 4.2.4, 7.1 · CP 7382.850",
-    "21 CFR § 801.1, § 801.15, § 801.18, § 801.109, § 809.10",
-    "21 CFR § 801.20, § 801.45, § 830.20, § 830.40, § 830.300",
+    "21 CFR § 820.45 · ISO 13485 Cl. 4.2.3, 4.2.4, 7.1, 8.2.4 · CP 7382.850",
+    "21 CFR §§ 801.1, 801.4, 801.5, 801.15(c), 801.18, 801.109, 809.10",
+    "21 CFR §§ 801.20, 801.30(c), 801.40(a), 801.45(d)–(e), 830.20, 830.40, 830.300–830.330",
     "21 CFR § 820.45(a)–(c) · ISO 13485 Cl. 4.2.5, 7.5.1, 7.5.8, 7.5.11",
-    "21 CFR § 820.35 · ISO 13485 Cl. 4.2.5, 8.2.6 · CP 7382.850",
+    "21 CFR § 820.35(a)–(c) · ISO 13485 Cl. 7.5.1, 7.5.8, 7.5.9, 8.2.2, 8.2.6, 8.3.3, 8.5.2 · CP 7382.850",
   ];
 
   ["A", "B", "C", "D", "E", "F"].forEach((col, i) => {
@@ -674,7 +674,7 @@ function buildOverviewSheet() {
     "2. Open the 'QMSR Labeling Checklist' tab and update Column H (Status) using: Compliant, In Progress, Gap Identified, N/A, or Not Started.",
     "3. Link objective evidence (MDF IDs, ECO numbers, barcode grade reports, GUDID exports) in Column I and assign corrective actions in Columns J–K.",
     "4. Use the 'Pre-Release 820.45 Log' tab during batch/lot release to record all five mandatory 21 CFR § 820.45(a) checks, § 820.45(c) MDF match, and § 820.45(b) release date.",
-    "5. Reference the 'QSR to QMSR Cross-Map' tab when retiring legacy 21 CFR § 820.120 / § 820.130 / § 820.184 citations in your labeling SOPs.",
+    "5. Reference the 'QSR to QMSR Cross-Map' tab when retiring legacy 21 CFR § 820.120 / § 820.130 / § 820.184 / § 820.198 / § 820.200 citations in your labeling SOPs.",
   ];
   instructions.forEach((line, idx) => {
     const r = 29 + idx;
@@ -873,7 +873,7 @@ function buildPreReleaseLogSheet() {
     "§820.45(a) Handling Instructions",
     "§820.45(a) Processing Instructions",
     "§820.45(c) MDF Match & Line Clearance",
-    "Verifier Name & Role",
+    "Verifier Name, Role & Signature",
     "§820.45(b) Release Date",
     "Decision",
   ];
@@ -937,7 +937,6 @@ function buildPreReleaseLogSheet() {
     { s: { r: 1, c: 0 }, e: { r: 1, c: 11 } },
     { s: { r: summaryRow - 1, c: 0 }, e: { r: summaryRow - 1, c: 2 } },
   ];
-  ws["!autofilter"] = { ref: `A3:L${summaryRow - 1}` };
 
   ws["!cols"] = [
     { wch: 22 },
@@ -1030,6 +1029,31 @@ XLSX.utils.book_append_sheet(wb, buildOverviewSheet(), "Overview & Readiness");
 XLSX.utils.book_append_sheet(wb, buildChecklistSheet(), "QMSR Labeling Checklist");
 XLSX.utils.book_append_sheet(wb, buildPreReleaseLogSheet(), "Pre-Release 820.45 Log");
 XLSX.utils.book_append_sheet(wb, buildCrossMapSheet(), "QSR to QMSR Cross-Map");
+
+wb.Workbook = {
+  Names: [
+    {
+      Name: "_xlnm.Print_Area",
+      Sheet: 0,
+      Ref: "'Overview & Readiness'!$A$1:$F$33",
+    },
+    {
+      Name: "_xlnm.Print_Area",
+      Sheet: 1,
+      Ref: `'QMSR Labeling Checklist'!$A$1:$K$${3 + CHECKLIST_ITEMS.length}`,
+    },
+    {
+      Name: "_xlnm.Print_Area",
+      Sheet: 2,
+      Ref: "'Pre-Release 820.45 Log'!$A$1:$L$25",
+    },
+    {
+      Name: "_xlnm.Print_Area",
+      Sheet: 3,
+      Ref: `'QSR to QMSR Cross-Map'!$A$1:$E$${3 + CROSS_MAP.length}`,
+    },
+  ],
+};
 
 fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 XLSX.writeFile(wb, outputPath);
