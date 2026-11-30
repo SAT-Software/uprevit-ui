@@ -38,6 +38,7 @@ export const blogMdxComponents: MDXComponents = {
   a: ({ href = "", ...props }) => (
     <Link
       href={href}
+      data-attr="blog-article-inline-link"
       className="font-medium text-foreground underline decoration-primary-300 underline-offset-4 transition-colors hover:decoration-primary dark:decoration-primary-text/50 dark:hover:decoration-primary-text"
       {...props}
     />

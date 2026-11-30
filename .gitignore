@@ -55,3 +55,6 @@ monorepo*
 # local planning notes
 /plans-resources
 /workflow-plan
+
+# generated pdf.js static assets
+apps/marketing/public/pdfjs/

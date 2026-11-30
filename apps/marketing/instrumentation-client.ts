@@ -1,3 +1,4 @@
+import { trackCtaClicks } from "@/lib/analytics";
 import { loadPostHog } from "@/lib/posthog";
 
 const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
@@ -26,4 +27,5 @@ if (token) {
 
   if (document.readyState === "complete") load();
   else window.addEventListener("load", load, { once: true });
+  trackCtaClicks();
 }
