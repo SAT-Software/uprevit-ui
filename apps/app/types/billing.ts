@@ -104,6 +104,13 @@ export type WorkspaceBillingSummary = {
 export type WorkspaceFreezes = {
   usageFreeze: { enabled: boolean; updatedAt: string | null };
   accessFreeze: { enabled: boolean; updatedAt: string | null };
+  endedAt: string | null;
+};
+
+export type WorkspaceFreezesInput = {
+  usageFreezeEnabled?: boolean;
+  accessFreezeEnabled?: boolean;
+  endedAt?: string | null;
 };
 
 export type PlatformBillingDetail = {
