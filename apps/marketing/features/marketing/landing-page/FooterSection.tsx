@@ -5,10 +5,21 @@ import { ThemeToggle } from "@uprevit/ui/components/common/ThemeToggle";
 import { BrandLogo } from "@uprevit/ui/components/common/BrandLogo";
 import { openCookieConsent } from "@/components/CookieConsentBanner";
 import { TileRow } from "@uprevit/ui/components/common/TileGrid";
+import { Icon } from "@uprevit/ui/components/common/Icon";
+import { Linkedin01Icon } from "@hugeicons/core-free-icons";
+
+const FOOTER_LINK_CLASS =
+  "inline-flex min-h-6 cursor-pointer items-center rounded-xs font-ui text-[14px] leading-[18px] text-[#EDEDED] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E] [@media(hover:hover)_and_(pointer:fine)]:hover:text-white/75";
 
 const FOOTER_COLUMNS: {
   title: string;
-  links: { label: string; href: string; external?: boolean }[];
+  links: {
+    label: string;
+    href?: string;
+    external?: boolean;
+    icon?: typeof Linkedin01Icon;
+    onClick?: () => void;
+  }[];
 }[] = [
   {
     title: "Product",
@@ -33,21 +44,23 @@ const FOOTER_COLUMNS: {
   },
   {
     title: "Company",
-    links: [{ label: "Contact", href: "/contact" }],
-  },
-  {
-    title: "Follow",
     links: [
+      { label: "Contact", href: "/contact" },
       {
         label: "LinkedIn",
         href: "https://linkedin.com/company/uprevit",
         external: true,
+        icon: Linkedin01Icon,
       },
-      {
-        label: "X",
-        href: "https://x.com/uprevit",
-        external: true,
-      },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "Privacy policy", href: "/legal/privacy-policy" },
+      { label: "Terms of service", href: "/legal/terms-of-service" },
+      { label: "DPA", href: "/legal/dpa" },
+      { label: "Cookie settings", onClick: openCookieConsent },
     ],
   },
 ];
@@ -181,15 +194,22 @@ export default function FooterSection({ inTileGrid = false }: FooterSectionProps
               <ul className="flex flex-col gap-3 lg:gap-3.5">
                 {col.links.map((item) => (
                   <li key={item.label}>
-                    <Link
-                      href={item.href}
-                      target={item.external ? "_blank" : undefined}
-                      rel={item.external ? "noopener noreferrer" : undefined}
-                      data-attr="footer-link"
-                      className="inline-flex min-h-6 items-center rounded-xs font-ui text-[14px] leading-[18px] text-[#EDEDED] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E] [@media(hover:hover)_and_(pointer:fine)]:hover:text-white/75"
-                    >
-                      {item.label}
-                    </Link>
+                    {item.href ? (
+                      <Link
+                        href={item.href}
+                        target={item.external ? "_blank" : undefined}
+                        rel={item.external ? "noopener noreferrer" : undefined}
+                        aria-label={item.icon ? item.label : undefined}
+                        data-attr="footer-link"
+                        className={FOOTER_LINK_CLASS}
+                      >
+                        {item.icon ? <Icon icon={item.icon} size={20} /> : item.label}
+                      </Link>
+                    ) : (
+                      <button type="button" onClick={item.onClick} className={FOOTER_LINK_CLASS}>
+                        {item.label}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -206,37 +226,7 @@ export default function FooterSection({ inTileGrid = false }: FooterSectionProps
           © {new Date().getFullYear()} Uprevit. All rights reserved.
         </p>
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 font-ui text-[13px] leading-4 text-[#A1A1A1] sm:gap-6">
-          <Link
-            href="/legal/privacy-policy"
-            data-attr="footer-legal"
-            className="inline-flex min-h-6 items-center rounded-xs outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[#EDEDED]"
-          >
-            Privacy policy
-          </Link>
-          <Link
-            href="/legal/terms-of-service"
-            data-attr="footer-legal"
-            className="inline-flex min-h-6 items-center rounded-xs outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[#EDEDED]"
-          >
-            Terms of service
-          </Link>
-          <Link
-            href="/legal/dpa"
-            data-attr="footer-legal"
-            className="inline-flex min-h-6 items-center rounded-xs outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[#EDEDED]"
-          >
-            DPA
-          </Link>
-          <button
-            type="button"
-            onClick={openCookieConsent}
-            className="inline-flex min-h-6 cursor-pointer items-center rounded-xs outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[#EDEDED]"
-          >
-            Cookie settings
-          </button>
-          <ThemeToggle background="dark" />
-        </div>
+        <ThemeToggle background="dark" />
       </div>
 
       <div className="relative h-[220px] overflow-hidden sm:h-[300px] lg:h-[360px]">
