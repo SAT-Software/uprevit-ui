@@ -27,7 +27,8 @@ export const REPORTS_QUERY_BUILDER_OPTIONS: QueryBuilderOptions<QueryCondition> 
         return true;
       return Array.isArray(condition.value)
         ? condition.value.length > 0
-        : !!condition.value;
+        : typeof condition.value === "string" &&
+            condition.value.trim().length > 0;
     },
   };
 
