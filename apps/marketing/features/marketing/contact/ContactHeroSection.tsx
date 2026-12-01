@@ -740,7 +740,7 @@ export default function ContactHeroSection({
                     <p className="max-w-[300px] font-ui text-body-s leading-5 text-muted-foreground">
                       By contacting us you agree to our{" "}
                       <Link
-                        href="/privacy-policy"
+                        href="/legal/privacy-policy"
                         data-attr="contact-form-privacy-policy"
                         className="text-foreground underline underline-offset-2 transition-opacity hover:opacity-80"
                       >

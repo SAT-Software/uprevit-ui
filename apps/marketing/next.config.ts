@@ -59,6 +59,20 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  async redirects() {
+    return [
+      {
+        source: "/privacy-policy",
+        destination: "/legal/privacy-policy",
+        permanent: true,
+      },
+      {
+        source: "/terms-of-service",
+        destination: "/legal/terms-of-service",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
     return [
       ...(apiProxyTarget

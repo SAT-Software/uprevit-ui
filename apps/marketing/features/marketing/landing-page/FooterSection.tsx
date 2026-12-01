@@ -208,18 +208,25 @@ export default function FooterSection({ inTileGrid = false }: FooterSectionProps
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 font-ui text-[13px] leading-4 text-[#A1A1A1] sm:gap-6">
           <Link
-            href="/privacy-policy"
+            href="/legal/privacy-policy"
             data-attr="footer-legal"
             className="inline-flex min-h-6 items-center rounded-xs outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[#EDEDED]"
           >
             Privacy policy
           </Link>
           <Link
-            href="/terms-of-service"
+            href="/legal/terms-of-service"
             data-attr="footer-legal"
             className="inline-flex min-h-6 items-center rounded-xs outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[#EDEDED]"
           >
             Terms of service
+          </Link>
+          <Link
+            href="/legal/dpa"
+            data-attr="footer-legal"
+            className="inline-flex min-h-6 items-center rounded-xs outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E0E] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[#EDEDED]"
+          >
+            DPA
           </Link>
           <button
             type="button"

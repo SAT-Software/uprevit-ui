@@ -23,3 +23,6 @@
 - [Templates](https://www.uprevit.com/resources/templates): Audit-ready labeling checklists and regulatory worksheets
 - [Standards Glossary](https://www.uprevit.com/resources/standards): Global medical device labeling rules and standards by country
 - [Contact](https://www.uprevit.com/contact): Demos, pricing, and enterprise questions (contact@uprevit.com)
+- [Privacy Policy](https://www.uprevit.com/legal/privacy-policy): How Uprevit collects, uses, retains, and protects personal data
+- [Terms of Service](https://www.uprevit.com/legal/terms-of-service): Commercial terms for using the Uprevit software and website
+- [Data Processing Agreement](https://www.uprevit.com/legal/dpa): GDPR, UK GDPR, Swiss FADP, and DPDP Act data processing terms, sub-processors, and security measures

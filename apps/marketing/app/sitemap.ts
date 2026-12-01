@@ -17,6 +17,9 @@ const paths = [
   "/resources/tools/label-diff",
   "/resources/templates",
   "/resources/standards",
+  "/legal/privacy-policy",
+  "/legal/terms-of-service",
+  "/legal/dpa",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

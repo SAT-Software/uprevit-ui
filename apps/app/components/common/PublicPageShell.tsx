@@ -14,8 +14,9 @@ export const PUBLIC_HEADER_PRIMARY_ACTION =
   "inline-flex h-[30px] cursor-pointer items-center rounded-sm border border-primary-700 bg-primary px-3 font-ui text-[12.5px] font-medium leading-4 text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] outline-none transition-[background-color,box-shadow,transform] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] active:bg-primary-700 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-primary-hover";
 
 const footerLinks = [
-  { label: "Privacy policy", path: "/privacy-policy" },
-  { label: "Terms of service", path: "/terms-of-service" },
+  { label: "Privacy policy", path: "/legal/privacy-policy" },
+  { label: "Terms of service", path: "/legal/terms-of-service" },
+  { label: "DPA", path: "/legal/dpa" },
 ];
 
 const footerLinkClassName =

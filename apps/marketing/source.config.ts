@@ -15,4 +15,16 @@ export const blog = defineCollections({
   }),
 });
 
+export const legal = defineCollections({
+  type: "doc",
+  dir: "content/legal",
+  schema: z.object({
+    title: z.string(),
+    shortTitle: z.string(),
+    description: z.string(),
+    lastUpdated: z.iso.date(),
+    order: z.number(),
+  }),
+});
+
 export default defineConfig();
