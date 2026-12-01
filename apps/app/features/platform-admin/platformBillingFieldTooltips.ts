@@ -25,6 +25,8 @@ export const WORKSPACE_FREEZE_FIELD_TOOLTIPS = {
     "Blocks invites, exports, and uploads while still allowing users to log in and read workspace data.",
   accessFreeze:
     "Blocks workspace login and all usage actions. Use for full workspace suspension.",
+  endedAt:
+    "The date the customer's contract ended. They have 45 days to request an export, and their data must be deleted within 90 days.",
 } as const;
 
 export const BILLING_OPERATIONS_FIELD_TOOLTIPS = {
@@ -49,6 +51,7 @@ export const BILLING_SUMMARY_FIELD_TOOLTIPS = {
   uploadGb: BILLING_ACCOUNT_FIELD_TOOLTIPS.uploadGb,
   usageFreeze: WORKSPACE_FREEZE_FIELD_TOOLTIPS.usageFreeze,
   accessFreeze: WORKSPACE_FREEZE_FIELD_TOOLTIPS.accessFreeze,
+  endedAt: WORKSPACE_FREEZE_FIELD_TOOLTIPS.endedAt,
   enforcementMode:
     "Whether over-limit usage is blocked or allowed. Only platform operators can change this setting.",
   currentPeriod:

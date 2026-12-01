@@ -24,7 +24,17 @@ const MAX_CHAT_CHARS = 60_000
 const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
 })
-const model = openrouter.chat(process.env.OPENROUTER_MODEL ?? "openrouter/free")
+const model = openrouter.chat(
+  process.env.OPENROUTER_MODEL?.trim() || "deepseek/deepseek-v4.1-flash-1017",
+  {
+    provider: {
+      order: ["nebius"],
+      zdr: true,
+      data_collection: "deny",
+      allow_fallbacks: true,
+    },
+  }
+)
 
 const instructions = [
   "You are the Ask AI assistant for this documentation site.",

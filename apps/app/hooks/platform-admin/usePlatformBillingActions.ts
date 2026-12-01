@@ -3,7 +3,7 @@ import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
 import { fetchPlatformAdmin } from "@/hooks/platform-admin/fetchPlatformAdmin";
 import { getErrorMessage } from "@/lib/api-error";
-import type { BillingUsageMetric } from "@/types/billing";
+import type { BillingUsageMetric, WorkspaceFreezesInput } from "@/types/billing";
 
 export function usePlatformBillingActions(workspaceId: string) {
   const auth = useAuth();
@@ -14,7 +14,7 @@ export function usePlatformBillingActions(workspaceId: string) {
   };
 
   const updateFreezes = useMutation({
-    mutationFn: (input: { usageFreezeEnabled?: boolean; accessFreezeEnabled?: boolean }) =>
+    mutationFn: (input: WorkspaceFreezesInput) =>
       fetchPlatformAdmin(
         `/api/platform-admin/workspaces/${workspaceId}/freezes`,
         { auth, method: "POST", body: input },
