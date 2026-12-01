@@ -48,9 +48,9 @@ export function CookieConsentBanner() {
     >
       <p className="text-pretty text-sm text-muted-foreground">
         We use cookies to understand how you use our site. If you decline,
-        we only count anonymous visits.{" "}
+        we only collect anonymous usage data without cookies.{" "}
         <Link
-          href="/privacy-policy"
+          href="/legal/privacy-policy"
           className="rounded-xs underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           Privacy policy

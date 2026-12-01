@@ -46,5 +46,9 @@ const LabelDiffWorkbench = dynamic(() => import("./LabelDiffWorkbench"), {
 });
 
 export default function LabelDiffPage() {
-  return <LabelDiffWorkbench />;
+  return (
+    <div className="ph-no-capture flex flex-col gap-px">
+      <LabelDiffWorkbench />
+    </div>
+  );
 }
