@@ -1,33 +1,35 @@
+"use client";
+
 import * as React from "react";
 
 import { GuardedLink } from "@/components/common/GuardedLink";
-import { UprevitLogo } from "@/components/common/UprevitLogo";
+import { useGetDashboardStats } from "@/hooks/dashboard/useGetDashboardStats";
 import { useGetProductTabData } from "@/hooks/product/useGetProductTabData";
 import { useGetWorkspace } from "@/hooks/workspace/useGetWorkspace";
-import type { AllTabsData } from "@/types/product";
+import { PRODUCT_TABS, type ProductTabSlug } from "@/lib/product-tabs";
+import type { IconSvgElement } from "@hugeicons/react";
 import {
   AiSheetsIcon,
   Album02Icon,
   Archive01Icon,
   ArchiveIcon,
-  ArrowDown01Icon,
   Blockchain03Icon,
   Bookmark01Icon,
   BookOpen02Icon,
   Chart02Icon,
   ContractsIcon,
+  Copy01Icon,
   FileDatabaseIcon,
-  Folder02Icon,
   Home04Icon,
   KanbanIcon,
   LabelImportantIcon,
   LayerIcon,
   Layout01Icon,
   NewOfficeIcon,
+  UnfoldMoreIcon,
   WorkflowIcon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import { Badge } from "@uprevit/ui/components/ui/badge";
 import {
   Collapsible,
   CollapsibleContent,
@@ -55,248 +57,55 @@ import {
 } from "@uprevit/ui/components/ui/tooltip";
 import { cn } from "@uprevit/ui/lib/utils";
 import { usePathname, useSearchParams } from "next/navigation";
-import { version } from "../../package.json";
+import { SidebarSearchButton } from "./AppSidebarSearchButton";
 import { SidebarSupportButton } from "./AppSidebarSupportButton";
 import { SidebarSystemStatusButton } from "./AppSidebarSystemStatusButton";
 import { SidebarNavWorkspace } from "./SidebarNavWorkspace";
 
-const data = {
-  navMain: [
-    {
-      title: "Workspace",
-      items: [
-        {
-          title: "Dashboard",
-          url: "/dashboard",
-          icon: (
-            <Icon
-              icon={Home04Icon}
-              size={16}
-              strokeWidth={2}
-            />
-          ),
-        },
-        {
-          title: "Departments",
-          url: "/departments",
-          icon: (
-            <Icon
-              icon={NewOfficeIcon}
-              size={16}
-              strokeWidth={2}
-            />
-          ),
-        },
-        {
-          title: "Projects",
-          url: "/projects",
-          icon: (
-            <Icon
-              icon={KanbanIcon}
-              size={16}
-              strokeWidth={2}
-            />
-          ),
-        },
-        {
-          title: "Products",
-          url: "/products",
-          icon: (
-            <Icon
-              icon={Blockchain03Icon}
-              size={16}
-              strokeWidth={2}
-            />
-          ),
-        },
-        {
-          title: "Workflows",
-          url: "/workflows",
-          icon: (
-            <Icon
-              icon={WorkflowIcon}
-              size={16}
-              strokeWidth={2}
-            />
-          ),
-        },
-      ],
-    },
-    {
-      title: "Library",
-      items: [
-        {
-          title: "Source Files",
-          url: "/source-files",
-          icon: (
-            <Icon
-              icon={Folder02Icon}
-              size={16}
-              strokeWidth={2}
-            />
-          ),
-        },
-        {
-          title: "Bookmarked Products",
-          url: "/bookmarked-products",
-          icon: (
-            <Icon
-              icon={Bookmark01Icon}
-              size={16}
-              strokeWidth={2}
-            />
-          ),
-        },
-        {
-          title: "Archive",
-          url: "/archive",
-          icon: (
-            <Icon
-              icon={ArchiveIcon}
-              size={16}
-              strokeWidth={2}
-            />
-          ),
-        },
-      ],
-    },
-    {
-      title: "Insights",
-      items: [
-        {
-          title: "Reports",
-          url: "/reports",
-          icon: (
-            <Icon
-              icon={Archive01Icon}
-              size={16}
-              strokeWidth={2}
-            />
-          ),
-        },
-        {
-          title: "Analytics",
-          url: "/analytics",
-          icon: (
-            <Icon
-              icon={Chart02Icon}
-              size={16}
-              strokeWidth={2}
-            />
-          ),
-        },
-      ],
-    },
-    {
-      title: "Help",
-      items: [
-        {
-          title: "Documentation",
-          url: "/docs",
-          icon: (
-            <Icon
-              icon={BookOpen02Icon}
-              size={16}
-              strokeWidth={2}
-            />
-          ),
-        },
-      ],
-    },
-  ],
+const NAV_GROUPS = [
+  {
+    title: "Workspace",
+    items: [
+      { title: "Dashboard", url: "/dashboard", icon: Home04Icon },
+      { title: "Departments", url: "/departments", icon: NewOfficeIcon },
+      { title: "Projects", url: "/projects", icon: KanbanIcon },
+      { title: "Products", url: "/products", icon: Blockchain03Icon },
+      { title: "Workflows", url: "/workflows", icon: WorkflowIcon },
+    ],
+  },
+  {
+    title: "Library",
+    items: [
+      { title: "Source files", url: "/source-files", icon: Copy01Icon },
+      { title: "Bookmarks", url: "/bookmarked-products", icon: Bookmark01Icon },
+      { title: "Archive", url: "/archive", icon: ArchiveIcon },
+    ],
+  },
+  {
+    title: "Insights",
+    items: [
+      { title: "Reports", url: "/reports", icon: Archive01Icon },
+      { title: "Analytics", url: "/analytics", icon: Chart02Icon },
+    ],
+  },
+] as const;
+
+const PRODUCT_TAB_ICONS: Record<ProductTabSlug, IconSvgElement> = {
+  "product-information": Layout01Icon,
+  "compliance-information": ContractsIcon,
+  "label-components": LayerIcon,
+  "symbols-graphics": Album02Icon,
+  "product-specifications": AiSheetsIcon,
+  "operational-parameters": FileDatabaseIcon,
+  "label-tags": LabelImportantIcon,
 };
 
-const productSubItems: {
-  title: string;
-  url: string;
-  completionKey: keyof AllTabsData;
-  icon: React.ReactNode;
-}[] = [
-  {
-    title: "Product Information",
-    url: "/product-information",
-    completionKey: "product_information",
-    icon: (
-      <Icon
-        icon={Layout01Icon}
-        size={16}
-        strokeWidth={2}
-      />
-    ),
-  },
-  {
-    title: "Compliance Information",
-    url: "/compliance-information",
-    completionKey: "compliance_information",
-    icon: (
-      <Icon
-        icon={ContractsIcon}
-        size={16}
-        strokeWidth={2}
-      />
-    ),
-  },
-  {
-    title: "Label Components",
-    url: "/label-components",
-    completionKey: "label_components",
-    icon: (
-      <Icon
-        icon={LayerIcon}
-        size={16}
-        strokeWidth={2}
-      />
-    ),
-  },
-  {
-    title: "Symbols & Graphics",
-    url: "/symbols-graphics",
-    completionKey: "symbols_graphics",
-    icon: (
-      <Icon
-        icon={Album02Icon}
-        size={16}
-        strokeWidth={2}
-      />
-    ),
-  },
-  {
-    title: "Product Specifications",
-    url: "/product-specifications",
-    completionKey: "product_data",
-    icon: (
-      <Icon
-        icon={AiSheetsIcon}
-        size={16}
-        strokeWidth={2}
-      />
-    ),
-  },
-  {
-    title: "Operational Parameters",
-    url: "/operational-parameters",
-    completionKey: "operational_parameters",
-    icon: (
-      <Icon
-        icon={FileDatabaseIcon}
-        size={16}
-        strokeWidth={2}
-      />
-    ),
-  },
-  {
-    title: "Label Tags",
-    url: "/label-tags",
-    completionKey: "label_tags",
-    icon: (
-      <Icon
-        icon={LabelImportantIcon}
-        size={16}
-        strokeWidth={2}
-      />
-    ),
-  },
-];
+const productSubItems = PRODUCT_TABS.map((tab) => ({
+  title: tab.label,
+  url: `/${tab.slug}`,
+  completionKey: tab.field,
+  icon: PRODUCT_TAB_ICONS[tab.slug],
+}));
 
 function ProductTabCompletionDot({ isCompleted }: { isCompleted: boolean }) {
   return (
@@ -308,7 +117,7 @@ function ProductTabCompletionDot({ isCompleted }: { isCompleted: boolean }) {
           className={cn(
             "ml-auto size-1.5 shrink-0 rounded-full",
             isCompleted
-              ? "bg-emerald-500"
+              ? "bg-stage-released"
               : "bg-transparent ring-1 ring-sidebar-foreground/30",
           )}
         />
@@ -328,12 +137,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname();
   const { data: workspaceData, isLoading: isWorkspaceLoading } =
     useGetWorkspace();
+  const { data: statsData, isPending: isStatsPending } = useGetDashboardStats();
   const workspace = workspaceData?.workspace;
+  const stats = statsData?.data;
+  const totalProducts = stats?.total_products;
+  const pendingReviews = stats?.my_todos?.pending_reviews;
+
   const searchParams = useSearchParams();
   const compareVersionId = searchParams.get("compareVersion");
   const pathSegments = pathname.split("/").filter(Boolean);
   const productId =
-    pathSegments[0] === "products" && !["exports", "import"].includes(pathSegments[1])
+    pathSegments[0] === "products" &&
+    !["exports", "import"].includes(pathSegments[1])
       ? pathSegments[1]
       : undefined;
   const showProductSubNavigation = Boolean(productId);
@@ -356,177 +171,222 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar {...props}>
-      <SidebarHeader className="border-b border-sidebar-border h-12 py-1">
-        <GuardedLink
-          href="/"
-          className="flex items-center gap-1 p-0.5 rounded mt-1 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-        >
-          <UprevitLogo className="mb-1 rounded-xl" />
-          <div className="grid flex-1 text-left text-sm leading-tight">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-md text-foreground font-bold ">
-                UPREVIT
-              </span>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Badge variant="secondary">Beta</Badge>
-                </TooltipTrigger>
-                <TooltipContent>
-                  Uprevit {version} Beta. Active updates and improvements are in
-                  progress.
-                </TooltipContent>
-              </Tooltip>
-            </div>
-          </div>
-        </GuardedLink>
-      </SidebarHeader>
-      <SidebarContent className="gap-2 p-1">
-        {/* We create a SidebarGroup for each parent. */}
-        {data.navMain.map((item) => (
-          <SidebarGroup key={item.title} className="px-1 py-1">
-            <SidebarGroupLabel className="h-6 px-2">
-              {item.title}
-            </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu className="gap-0.5">
-                {item.items.map((item) => (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      asChild
-                      className={cn(
-                        pathname.startsWith(item.url)
-                          ? "bg-sidebar-accent text-accent-foreground"
-                          : "text-sidebar-accent-foreground/40",
-                      )}
-                    >
-                      <GuardedLink
-                        href={item.url}
-                        aria-current={
-                          pathname === item.url
-                            ? "page"
-                            : pathname.startsWith(item.url)
-                              ? "true"
-                              : undefined
-                        }
-                        className="flex items-center gap-2"
-                      >
-                        <span>{item.icon}</span>
-
-                        <span
-                          className={cn(
-                            pathname.startsWith(item.url)
-                              ? " text-accent-foreground"
-                              : "text-sidebar-accent-foreground",
-                          )}
-                        >
-                          {item.title}
-                        </span>
-                        {item.url === "/workflows" && (
-                          <Badge
-                            variant="secondary"
-                            className="ml-auto group-data-[collapsible=icon]:hidden"
-                          >
-                            New
-                          </Badge>
-                        )}
-                      </GuardedLink>
-                    </SidebarMenuButton>
-                    {item.title === "Products" && showProductSubNavigation && (
-                      <Collapsible
-                        key={item.title}
-                        asChild
-                        defaultOpen={showProductSubNavigation}
-                        className="group/collapsible"
-                      >
-                        <CollapsibleContent>
-                          <SidebarMenuSub className="gap-1 py-1">
-                            {productSubItems?.map((subItem) => (
-                              <SidebarMenuSubItem key={subItem.title}>
-                                <SidebarMenuSubButton
-                                  className={cn(
-                                    pathname.includes(subItem.url)
-                                      ? "bg-sidebar-accent text-sidebar-foreground"
-                                      : "text-sidebar-foreground/40",
-                                  )}
-                                  asChild
-                                >
-                                  <GuardedLink
-                                    href={`/products/${productId}${subItem.url}${
-                                      compareVersionId
-                                        ? `?compareVersion=${compareVersionId}`
-                                        : ""
-                                    }`}
-                                    aria-current={
-                                      pathname.includes(subItem.url)
-                                        ? "page"
-                                        : undefined
-                                    }
-                                    className="flex w-full min-w-0 items-center gap-2"
-                                  >
-                                    {subItem.icon && (
-                                      <span>{subItem.icon}</span>
-                                    )}
-                                    <span
-                                      className={cn(
-                                        "truncate",
-                                        pathname.includes(subItem.url)
-                                          ? "text-sidebar-foreground"
-                                          : "text-sidebar-foreground",
-                                      )}
-                                    >
-                                      {subItem.title}
-                                    </span>
-                                    {tabCompletionByUrl ? (
-                                      <ProductTabCompletionDot
-                                        isCompleted={
-                                          tabCompletionByUrl[subItem.url]
-                                        }
-                                      />
-                                    ) : null}
-                                  </GuardedLink>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                            ))}
-                          </SidebarMenuSub>
-                        </CollapsibleContent>
-                      </Collapsible>
-                    )}
-                  </SidebarMenuItem>
-                ))}
-                {item.title === "Help" && (
-                  <>
-                    <SidebarMenuItem>
-                      <SidebarSupportButton />
-                    </SidebarMenuItem>
-                    <SidebarSystemStatusButton />
-                  </>
-                )}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
-      </SidebarContent>
-      <SidebarGroup className="px-2 py-1">
+      <SidebarHeader className="gap-2 px-2.5 pt-2.5 pb-1">
         {isWorkspaceLoading ? (
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
                 size="lg"
-                className="border border-transparent cursor-default"
+                className="h-11 cursor-default px-2 hover:bg-transparent"
               >
-                <Skeleton className="h-10 w-10 rounded-lg bg-border" />
-                <div className="grid flex-1 text-left text-sm leading-tight gap-1">
-                  <Skeleton className="h-6 w-28 bg-border" />
-                  <Skeleton className="h-4 w-38 bg-border" />
+                <Skeleton className="size-[30px] shrink-0 rounded-lg" />
+                <div className="grid flex-1 gap-1.5 text-left">
+                  <Skeleton className="h-3.5 w-24" />
+                  <Skeleton className="h-2.5 w-32" />
                 </div>
-                <Icon icon={ArrowDown01Icon} size={16} strokeWidth={2} />
+                <Icon
+                  icon={UnfoldMoreIcon}
+                  size={14}
+                  strokeWidth={2}
+                  className="text-faint-foreground"
+                />
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         ) : (
           <SidebarNavWorkspace workspace={workspace} />
         )}
-      </SidebarGroup>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarSearchButton />
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+
+      <SidebarContent className="gap-1 px-2.5 pt-2 pb-2.5">
+        {NAV_GROUPS.map((group) => (
+          <SidebarGroup key={group.title} className="p-0 pb-2">
+            <SidebarGroupLabel className="h-[26px] px-2 text-caption font-medium text-muted-foreground">
+              {group.title}
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-0.5">
+                {group.items.map((item) => {
+                  const isActive = pathname.startsWith(item.url);
+
+                  return (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton
+                        asChild
+                        className={cn(
+                          "group/nav h-[30px] rounded-md px-2 transition-colors duration-150 ease-out",
+                          isActive
+                            ? "bg-surface-selected text-foreground hover:bg-surface-selected hover:text-foreground"
+                            : "text-icon hover:bg-surface-hover hover:text-foreground",
+                        )}
+                      >
+                        <GuardedLink
+                          href={item.url}
+                          aria-current={
+                            pathname === item.url
+                              ? "page"
+                              : isActive
+                                ? "true"
+                                : undefined
+                          }
+                          className="flex items-center gap-2"
+                        >
+                          <Icon icon={item.icon} size={16} strokeWidth={2} />
+                          <span
+                            className={cn(
+                              "truncate text-body-s leading-4 transition-colors duration-150 ease-out",
+                              isActive
+                                ? "font-medium text-foreground"
+                                : "font-normal text-fg-secondary group-hover/nav:text-foreground",
+                            )}
+                          >
+                            {item.title}
+                          </span>
+                          {item.url === "/products" &&
+                            (isStatsPending ? (
+                              <Skeleton className="ml-auto h-3 w-6 rounded-sm group-data-[collapsible=icon]:hidden" />
+                            ) : totalProducts ? (
+                              <span className="ml-auto text-label leading-4 font-normal tabular-nums text-muted-foreground transition-colors duration-150 ease-out group-hover/nav:text-fg-secondary group-data-[collapsible=icon]:hidden">
+                                {totalProducts}
+                              </span>
+                            ) : null)}
+                          {item.url === "/workflows" &&
+                            (isStatsPending ? (
+                              <Skeleton className="ml-auto h-3 w-4 rounded-sm group-data-[collapsible=icon]:hidden" />
+                            ) : pendingReviews ? (
+                              <span
+                                title={`${pendingReviews} waiting for your review`}
+                                className="ml-auto text-label leading-4 font-normal tabular-nums text-muted-foreground transition-colors duration-150 ease-out group-hover/nav:text-fg-secondary group-data-[collapsible=icon]:hidden"
+                              >
+                                {pendingReviews}
+                              </span>
+                            ) : null)}
+                        </GuardedLink>
+                      </SidebarMenuButton>
+                      {item.title === "Products" &&
+                        showProductSubNavigation && (
+                          <Collapsible
+                            asChild
+                            defaultOpen={showProductSubNavigation}
+                            className="group/collapsible"
+                          >
+                            <CollapsibleContent>
+                              <SidebarMenuSub className="gap-1 py-1">
+                                {productSubItems.map((subItem) => {
+                                  const isSubActive = pathname.includes(
+                                    subItem.url,
+                                  );
+                                  return (
+                                    <SidebarMenuSubItem key={subItem.title}>
+                                      <SidebarMenuSubButton
+                                        className={cn(
+                                          "group/sub h-7 rounded-md transition-colors duration-150 ease-out",
+                                          isSubActive
+                                            ? "bg-surface-selected text-foreground hover:bg-surface-selected hover:text-foreground"
+                                            : "text-icon hover:bg-surface-hover hover:text-foreground",
+                                        )}
+                                        asChild
+                                      >
+                                        <GuardedLink
+                                          href={`/products/${productId}${subItem.url}${
+                                            compareVersionId
+                                              ? `?compareVersion=${compareVersionId}`
+                                              : ""
+                                          }`}
+                                          aria-current={
+                                            isSubActive ? "page" : undefined
+                                          }
+                                          className="flex w-full min-w-0 items-center gap-2"
+                                        >
+                                          <Icon
+                                            icon={subItem.icon}
+                                            size={15}
+                                            strokeWidth={2}
+                                          />
+                                          <span
+                                            className={cn(
+                                              "truncate text-body-s transition-colors duration-150 ease-out",
+                                              isSubActive
+                                                ? "font-medium text-foreground"
+                                                : "text-fg-secondary group-hover/sub:text-foreground",
+                                            )}
+                                          >
+                                            {subItem.title}
+                                          </span>
+                                          {tabCompletionByUrl ? (
+                                            <ProductTabCompletionDot
+                                              isCompleted={
+                                                tabCompletionByUrl[subItem.url]
+                                              }
+                                            />
+                                          ) : null}
+                                        </GuardedLink>
+                                      </SidebarMenuSubButton>
+                                    </SidebarMenuSubItem>
+                                  );
+                                })}
+                              </SidebarMenuSub>
+                            </CollapsibleContent>
+                          </Collapsible>
+                        )}
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
+
+        <SidebarGroup className="mt-auto p-0 pt-2">
+          <SidebarGroupLabel className="h-[26px] px-2 text-caption font-medium text-muted-foreground">
+            Help
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu className="gap-0.5">
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  className={cn(
+                    "group/nav h-[30px] rounded-md px-2 transition-colors duration-150 ease-out",
+                    pathname.startsWith("/docs")
+                      ? "bg-surface-selected text-foreground hover:bg-surface-selected hover:text-foreground"
+                      : "text-icon hover:bg-surface-hover hover:text-foreground",
+                  )}
+                >
+                  <GuardedLink
+                    href="/docs"
+                    aria-current={
+                      pathname.startsWith("/docs") ? "page" : undefined
+                    }
+                    className="flex items-center gap-2"
+                  >
+                    <Icon icon={BookOpen02Icon} size={16} strokeWidth={2} />
+                    <span
+                      className={cn(
+                        "truncate text-body-s leading-4 transition-colors duration-150 ease-out",
+                        pathname.startsWith("/docs")
+                          ? "font-medium text-foreground"
+                          : "font-normal text-fg-secondary group-hover/nav:text-foreground",
+                      )}
+                    >
+                      Documentation
+                    </span>
+                  </GuardedLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarSupportButton />
+              </SidebarMenuItem>
+              <SidebarSystemStatusButton />
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
       <SidebarRail />
     </Sidebar>
   );

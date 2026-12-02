@@ -9,7 +9,6 @@ import { IMPORT_BATCH_SIZE, useImportProducts } from "@/hooks/product/useImportP
 import { getErrorMessage } from "@/lib/api-error";
 import type { ImportCheckResult, ImportCreateResult, ImportProjectChoice, ImportWorkbook } from "@/types/product-import";
 import { isAdminProfile } from "@/utils/isAdmin";
-import { parseImportWorkbook } from "@/utils/product/product-import-workbook";
 import { buildImportRows, importCheckInput, planKey, toImportPayload } from "@/utils/product/product-import-review";
 import { ProductImportProgress, ProductImportResult } from "./ProductImportResult";
 import { ProductImportReview } from "./ProductImportReview";
@@ -78,6 +77,7 @@ export function ProductImportFlow() {
     reset();
     try {
       setBusyLabel("Reading the file…");
+      const { parseImportWorkbook } = await import("@/utils/product/product-import-workbook");
       const workbook = parseImportWorkbook(await file.arrayBuffer());
       setBusyLabel("Checking plan numbers and projects in your workspace…");
       const check = await checkImport(importCheckInput(workbook.products));
@@ -117,18 +117,6 @@ export function ProductImportFlow() {
     setResults([...previous, ...collected]);
   };
 
-  const createdSummary = useMemo(() => {
-    const created = new Set((results ?? []).filter((result) => result.status === "created").map((result) => planKey(result.plan_number)));
-    const projects = new Set<string>();
-    const departments = new Set<string>();
-    for (const row of rows) {
-      if (!created.has(planKey(row.product.product_plan_number)) || row.destination.kind !== "new") continue;
-      projects.add(`${planKey(row.product.department_name)}\n${planKey(row.product.project_name)}`);
-      if (row.destination.createsDepartment) departments.add(planKey(row.product.department_name));
-    }
-    return { projects: projects.size, departments: departments.size };
-  }, [results, rows]);
-
   if (!isAdmin) {
     return (
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -154,8 +142,6 @@ export function ProductImportFlow() {
       <div className="min-h-0 flex-1 overflow-y-auto">
       <ProductImportResult
         results={results}
-        createdProjects={createdSummary.projects}
-        createdDepartments={createdSummary.departments}
         onRetry={() => runImport(new Set(results.filter((result) => result.status === "failed").map((result) => planKey(result.plan_number))))}
         onImportAnother={reset}
       />

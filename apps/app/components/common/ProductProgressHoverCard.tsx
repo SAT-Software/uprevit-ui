@@ -45,7 +45,13 @@ export function ProductProgressHoverCard({
     >
       <HoverCard openDelay={200} closeDelay={100}>
         <HoverCardTrigger asChild>
-          <Button variant={variant} className="flex items-center gap-2">
+          <Button
+            variant={variant}
+            className={cn(
+              "flex items-center gap-2",
+              variant === "ghost" && "-ml-2 h-8 px-2",
+            )}
+          >
             <CircularProgress
               percentage={percentage}
               colorClass={colorClass}

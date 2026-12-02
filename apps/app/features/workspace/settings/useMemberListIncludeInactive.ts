@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useGetWorkspace } from "@/hooks/workspace/useGetWorkspace";
 import { isAdminProfile } from "@/utils/isAdmin";
 import { useAuth } from "react-oidc-context";
-import { getResponseErrorMessage } from "@/lib/api-error";
+import { getResponseError } from "@/lib/api-error";
 import { toast } from "sonner";
 
 export function useMemberListIncludeInactive() {
@@ -32,7 +32,7 @@ export function useMemberListIncludeInactive() {
     async (next: boolean) => {
       setIncludeInactive(next);
 
-      if (!isAdmin || !workspace || !workspaceId) return;
+      if (!isAdmin || !workspaceId) return;
 
       try {
         if (!accessToken) return;
@@ -44,19 +44,13 @@ export function useMemberListIncludeInactive() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            ...workspace,
             _id: workspaceId,
             memberListIncludeInactive: next,
           }),
         });
 
         if (!response.ok) {
-          throw new Error(
-            await getResponseErrorMessage(
-              response,
-              "Failed to save member list preference",
-            ),
-          );
+          throw await getResponseError(response, "Failed to save member list preference");
         }
 
         queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId] });
@@ -69,7 +63,7 @@ export function useMemberListIncludeInactive() {
         toast.error(message);
       }
     },
-    [accessToken, isAdmin, queryClient, workspace, workspaceId],
+    [accessToken, isAdmin, queryClient, workspaceId],
   );
 
   return {

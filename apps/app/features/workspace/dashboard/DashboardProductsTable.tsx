@@ -1,6 +1,7 @@
 "use client";
 
 import { EmptyState } from "@/components/common/EmptyState";
+import { ProductProgressCell } from "@/components/common/ProductProgressCell";
 import {
   Column,
   ColumnDef,
@@ -11,8 +12,6 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 
-import { InfoTooltip } from "@/components/common/InfoTooltip";
-import { ProductProgressHoverCard } from "@/components/common/ProductProgressHoverCard";
 import { TableBodySkeleton } from "@/components/table/TableBodySkeleton";
 import { useGetAllProducts } from "@/hooks/product/useGetAllProducts";
 import type {
@@ -24,10 +23,11 @@ import type {
 } from "@/types/product";
 import { ProductOwnerCell } from "@/features/workspace/products/ProductMemberAvatar";
 import {
+  Alert02Icon,
   ArrowDown01Icon,
   ArrowUp01Icon,
-  ArrowUpRight01Icon,
   Blockchain03Icon,
+  SearchSquareIcon,
   UnfoldMoreIcon,
   UserIcon,
 } from "@hugeicons/core-free-icons";
@@ -65,12 +65,26 @@ import {
   ProductStatusCell,
   ProductVersionCell,
 } from "@/features/workspace/products/ProductLifecycleCells";
-import { PRODUCT_STATUS_LABELS } from "@/utils/product/product-lifecycle";
+import { IMPORT_TEMPLATE_URL } from "@/features/workspace/products/import/ProductImportUpload";
+import {
+  DashboardPanel,
+  DashboardPanelHeader,
+  DashboardViewAllLink,
+} from "./DashboardPanel";
 
-const OWNER_FILTER_OPTIONS = [
+const PRODUCT_FILTER_OPTIONS = [
   { value: "all", label: "Show all products", icon: Blockchain03Icon },
   { value: "mine", label: "Show products owned by me", icon: UserIcon },
+  { value: "in_review", label: "Show products in review", icon: SearchSquareIcon },
 ] as const;
+
+type ProductFilter = (typeof PRODUCT_FILTER_OPTIONS)[number]["value"];
+
+const EMPTY_DESCRIPTIONS: Record<ProductFilter, string> = {
+  all: "Create one with New product, or bring many in from the Uprevit import template.",
+  mine: "You don't own any products yet.",
+  in_review: "No products are in review right now.",
+};
 
 export type Item = ProductTeam & {
   _id: string;
@@ -84,16 +98,11 @@ export type Item = ProductTeam & {
   product_name: string;
   product_plan_number: string;
   project_id: string;
+  project_name?: string;
+  department_name?: string;
   status: ProductStatus;
   active_workflow?: ProductActiveWorkflow | null;
   released_version?: ProductReleasedVersion | null;
-  product_information?: { tab_completed?: boolean };
-  compliance_information?: { tab_completed?: boolean };
-  label_components?: { tab_completed?: boolean };
-  symbols_graphics?: { tab_completed?: boolean };
-  product_data?: { tab_completed?: boolean };
-  operational_parameters?: { tab_completed?: boolean };
-  label_tags?: { tab_completed?: boolean };
   department: Array<{
     _id: string;
     department_name: string;
@@ -105,24 +114,13 @@ export type Item = ProductTeam & {
   complete_count: number;
 };
 
-const dashboardTableColumns = [
-  { title: "PPN", width: 100 },
-  { title: "Product Name", width: 270 },
-  { title: "Project", width: 160 },
-  { title: "Department", width: 160 },
-  { title: "Owner", width: 150 },
-  { title: "Status", width: 80 },
-  { title: "Version", width: 80 },
-  { title: "Progress", width: 90 },
-] as const;
-
 const columnHeaderMap = [
   {
     title: "PPN",
     info: "Product Plan Number - Unique identifier for the product plan",
   },
   {
-    title: "Product Name",
+    title: "Product name",
     info: "Name of the product",
   },
   {
@@ -155,27 +153,29 @@ const SortableHeader = ({
   column: Column<Item, unknown>;
   title: string;
 }) => {
+  const sorted = column.getIsSorted();
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="h-10 group data-[state=open]:bg-accent hover:bg-muted/50 w-full flex justify-between items-center cursor-pointer"
+          type="button"
+          onClick={() => column.toggleSorting(sorted === "asc")}
+          className="group flex h-[34px] w-full cursor-pointer items-center gap-1 text-label leading-4 font-medium text-muted-foreground outline-none transition-colors duration-150 ease-out hover:text-foreground focus-visible:text-foreground"
         >
-          <div className="flex items-center justify-between w-full gap-2">
-            <div className="flex items-center text-muted-foreground group-hover:text-foreground transition-colors duration-150 ease-out">
-              <span>{title}</span>
-            </div>
-            <div className="opacity-50 group-hover:opacity-100 transition-opacity duration-150 ease-out">
-              {column.getIsSorted() === "desc" ? (
-                <Icon icon={ArrowDown01Icon} className="ml-1 h-3 w-3" />
-              ) : column.getIsSorted() === "asc" ? (
-                <Icon icon={ArrowUp01Icon} className="ml-1 h-3 w-3" />
-              ) : (
-                <Icon icon={UnfoldMoreIcon} className="ml-1 h-3 w-3" />
-              )}
-            </div>
-          </div>
+          <span className="truncate">{title}</span>
+          <Icon
+            icon={
+              sorted === "desc"
+                ? ArrowDown01Icon
+                : sorted === "asc"
+                  ? ArrowUp01Icon
+                  : UnfoldMoreIcon
+            }
+            size={10}
+            strokeWidth={2.5}
+            className="shrink-0 text-faint-foreground transition-colors duration-150 ease-out group-hover:text-foreground"
+          />
         </button>
       </TooltipTrigger>
       <TooltipContent>
@@ -189,28 +189,32 @@ const columns: ColumnDef<Item>[] = [
   {
     accessorKey: "product_plan_number",
     enableHiding: false,
-    size: 100,
+    meta: { label: "PPN" },
+    size: 96,
     header: ({ column }) => <SortableHeader column={column} title="PPN" />,
     cell: ({ row }) => {
       const ppn = row.getValue("product_plan_number");
       return (
-        <div className="text-sm font-medium truncate">{ppn as string}</div>
+        <div className="truncate font-mono text-label leading-4 text-muted-foreground">
+          {ppn as string}
+        </div>
       );
     },
   },
   {
     accessorKey: "product_name",
     enableHiding: false,
-    size: 270,
+    meta: { label: "Product name" },
+    size: 250,
     minSize: 150,
     header: ({ column }) => (
-      <SortableHeader column={column} title="Product Name" />
+      <SortableHeader column={column} title="Product name" />
     ),
     cell: ({ row }) => {
       return (
         <Link
         href={`/products/${row.original._id}/product-information`}
-        className="block truncate text-sm font-medium rounded-sm hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="block truncate rounded-sm text-body-s leading-4 font-medium text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         title={row.getValue("product_name")}
         onClick={(event) => event.stopPropagation()}
       >
@@ -221,38 +225,48 @@ const columns: ColumnDef<Item>[] = [
   },
   {
     accessorKey: "project_name",
-    size: 160,
+    meta: { label: "Project" },
+    size: 150,
     header: ({ column }) => <SortableHeader column={column} title="Project" />,
     cell: ({ row }) => {
-      const project_name = row.original?.project[0]?.project_name;
+      const project_name = row.original?.project?.[0]?.project_name;
 
-      return <div className="text-sm font-medium truncate">{project_name}</div>;
+      return (
+        <div className="truncate text-body-s leading-4 text-fg-secondary">
+          {project_name}
+        </div>
+      );
     },
   },
   {
     accessorKey: "department_name",
-    size: 160,
+    meta: { label: "Department" },
+    size: 150,
     header: ({ column }) => (
       <SortableHeader column={column} title="Department" />
     ),
     cell: ({ row }) => {
-      const departmentName = row.original?.department[0]?.department_name;
+      const departmentName = row.original?.department?.[0]?.department_name;
 
       return (
-        <div className="text-sm font-medium truncate">{departmentName}</div>
+        <div className="truncate text-body-s leading-4 text-fg-secondary">
+          {departmentName}
+        </div>
       );
     },
   },
   {
     id: "owner_name",
     accessorFn: (row) => row.owner?.name ?? "",
-    size: 150,
+    meta: { label: "Owner" },
+    size: 140,
     header: ({ column }) => <SortableHeader column={column} title="Owner" />,
     cell: ({ row }) => <ProductOwnerCell owner={row.original.owner} />,
   },
   {
     accessorKey: "status",
-    size: 140,
+    meta: { label: "Status" },
+    size: 132,
     minSize: 120,
     maxSize: 170,
     header: ({ column }) => <SortableHeader column={column} title="Status" />,
@@ -265,7 +279,8 @@ const columns: ColumnDef<Item>[] = [
   },
   {
     accessorKey: "version",
-    size: 90,
+    meta: { label: "Version" },
+    size: 80,
     minSize: 80,
     maxSize: 110,
     header: ({ column }) => <SortableHeader column={column} title="Version" />,
@@ -279,126 +294,33 @@ const columns: ColumnDef<Item>[] = [
   },
   {
     accessorKey: "complete_count",
+    meta: { label: "Progress" },
     size: 90,
     minSize: 90,
     maxSize: 90,
     header: ({ column }) => <SortableHeader column={column} title="Progress" />,
-    cell: ({ row }) => {
-      const progress = (row.getValue("complete_count") as number) || 0;
-
-      const tabsCompleted: string[] = [];
-
-      if (row.original) {
-        if (row.original.product_information?.tab_completed)
-          tabsCompleted.push("product-information");
-        if (row.original.compliance_information?.tab_completed)
-          tabsCompleted.push("compliance-information");
-        if (row.original.label_components?.tab_completed)
-          tabsCompleted.push("label-components");
-        if (row.original.symbols_graphics?.tab_completed)
-          tabsCompleted.push("symbols-graphics");
-        if (row.original.product_data?.tab_completed)
-          tabsCompleted.push("product-specifications");
-        if (row.original.operational_parameters?.tab_completed)
-          tabsCompleted.push("operational-parameters");
-        if (row.original.label_tags?.tab_completed)
-          tabsCompleted.push("label-tags");
-      }
-
-      const PROGRESS_STATES = [
-        {
-          min: 100,
-          label: "Ready to submit",
-          dot: "bg-emerald-500",
-          text: "text-emerald-600 dark:text-emerald-300",
-          bar: "from-emerald-400 via-emerald-500 to-emerald-600",
-        },
-        {
-          min: 70,
-          label: "On track",
-          dot: "bg-sky-500",
-          text: "text-sky-600 dark:text-sky-300",
-          bar: "from-sky-400 via-sky-500 to-sky-600",
-        },
-        {
-          min: 40,
-          label: "In progress",
-          dot: "bg-amber-500",
-          text: "text-amber-600 dark:text-amber-300",
-          bar: "from-amber-400 via-amber-500 to-amber-600",
-        },
-        {
-          min: 0,
-          label: "Getting started",
-          dot: "bg-slate-400",
-          text: "text-slate-600 dark:text-slate-300",
-          bar: "from-slate-400 via-slate-500 to-slate-600",
-        },
-      ] as const;
-
-      const SUBMITTED_STATE = {
-        min: 100,
-        label: "Submitted",
-        dot: "bg-violet-500",
-        text: "text-violet-600 dark:text-violet-300",
-        bar: "from-violet-400 via-violet-500 to-violet-600",
-      } as const;
-
-      const getProgressState = (value: number) => {
-        for (const state of PROGRESS_STATES) {
-          if (value >= state.min) return state;
-        }
-        return PROGRESS_STATES[PROGRESS_STATES.length - 1];
-      };
-
-      const TOTAL_TABS = 7;
-
-      const clampedPercentage = Math.max(
-        0,
-        Math.min(100, Math.round(progress || 0)),
-      );
-
-      const status = row.original.status;
-      const progressState =
-        status && status !== "draft"
-          ? { ...SUBMITTED_STATE, label: PRODUCT_STATUS_LABELS[status] }
-          : getProgressState(clampedPercentage);
-
-      return (
-        <ProductProgressHoverCard
-          percentage={clampedPercentage}
-          colorClass={progressState.bar}
-          size={18}
-          strokeWidth={2}
-          progress={progress}
-          product_name={row.original?.product_name}
-          tabsCompleted={tabsCompleted.length}
-          totalTabs={TOTAL_TABS}
-        />
-      );
-    },
+    cell: ({ row }) => <ProductProgressCell product={row.original} />,
   },
 ];
 
 export default function DashboardProductsTable() {
   const auth = useAuth();
-  const [ownerFilter, setOwnerFilter] = useState<"all" | "mine">("all");
-  const {
-    data,
-    isPending: isLoading,
-    error,
-    refetch,
-  } = useGetAllProducts({
-    limit: 5,
-    sort: "actionAt",
-    order: "desc",
-    ownerId:
-      ownerFilter === "mine"
-        ? (auth.user?.profile?.userId as string | undefined)
-        : undefined,
-  });
-  const [sorting, setSorting] = useState<SortingState>([]);
   const router = useRouter();
+  const [filter, setFilter] = useState<ProductFilter>("all");
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const userId = auth.user?.profile?.userId as string | undefined;
+  const { data, isPending, error, refetch } = useGetAllProducts(
+    {
+      limit: 5,
+      sort: "actionAt",
+      order: "desc",
+      ownerId: filter === "mine" ? userId : undefined,
+      status: filter === "in_review" ? ["in_review"] : undefined,
+    },
+    filter !== "mine" || Boolean(userId),
+  );
+  const isError = !!error && !data;
+  const isInitialLoading = isPending && filter === "all" && !data;
 
   const recentProductsData = useMemo<Item[]>(
     () =>
@@ -414,144 +336,140 @@ export default function DashboardProductsTable() {
     getCoreRowModel: getCoreRowModel(),
     onSortingChange: setSorting,
     getSortedRowModel: getSortedRowModel(),
-    state: {
-      sorting,
-    },
+    state: { sorting },
   });
+  const rows = table.getRowModel().rows;
+  const columnCount = table.getVisibleLeafColumns().length;
 
-  if (isLoading) {
-    return (
-      <div className="w-full border border-border rounded-2xl overflow-hidden">
-        <div className="w-full flex items-center justify-between border-b h-10 pl-3 pr-2 bg-muted/60">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-medium">Products</h2>
-            <InfoTooltip content="A product in Uprevit is a labeling documentation record: metadata, seven structured tabs, versions, and redlines" />
-          </div>
-          <div className="flex items-center gap-2">
-            <Skeleton className="size-7 rounded-md" />
-            <Skeleton className="h-8 w-24 rounded-md" />
-          </div>
-        </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {dashboardTableColumns.map(({ title, width }, index) => {
-                const isLastColumn = index === dashboardTableColumns.length - 1;
-                return (
-                  <TableHead
-                    key={title}
-                    style={{ width: `${width}px` }}
-                    className={cn(!isLastColumn && "border-r border-border")}
-                  >
-                    <div className="h-10 flex items-center">
-                      <span className="text-sm text-muted-foreground">
-                        {title}
-                      </span>
-                    </div>
-                  </TableHead>
-                );
-              })}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableBodySkeleton columnCount={8} rowCount={5} />
-          </TableBody>
-        </Table>
-      </div>
-    );
-  }
+  function renderBody() {
+    if (isPending) {
+      return <TableBodySkeleton columnCount={columnCount} rowCount={5} />;
+    }
 
-  if (error && !data) {
-    return (
-      <div className="w-full border border-border rounded-2xl overflow-hidden">
-        <div className="w-full flex items-center justify-between border-b h-10 pl-3 pr-2 bg-muted/60">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-medium">Products</h2>
-            <InfoTooltip content="A product in Uprevit is a labeling documentation record: metadata, seven structured tabs, versions, and redlines" />
-          </div>
-          <Button asChild size="sm" variant="secondary" className="shrink-0 group">
-            <Link href="/products" aria-label="Show all products">
-              Show all
-              <Icon
-                icon={ArrowUpRight01Icon}
-                size={16}
-                strokeWidth={2}
-                className="text-foreground/40 group-hover:text-foreground transition-colors duration-150 ease-out"
-              />
-            </Link>
-          </Button>
-        </div>
-        <ErrorState
-          variant="panel"
-          embedded
-          icon={Blockchain03Icon}
-          title="Failed to load products"
-          onRetry={() => refetch()}
-          className={TABLE_BODY_STATE_MIN_HEIGHT}
-        />
-      </div>
-    );
+    if (rows.length === 0) {
+      return (
+        <TableRow className="hover:bg-transparent">
+          <TableCell colSpan={columnCount} className="p-0">
+            <EmptyState
+              embedded
+              icon={Blockchain03Icon}
+              title={filter === "all" ? "No products yet" : "No products found"}
+              description={EMPTY_DESCRIPTIONS[filter]}
+              action={
+                filter === "all" ? (
+                  <Button asChild variant="outline" size="sm">
+                    <a href={IMPORT_TEMPLATE_URL} download>
+                      Download template
+                    </a>
+                  </Button>
+                ) : undefined
+              }
+              className={TABLE_BODY_STATE_MIN_HEIGHT}
+            />
+          </TableCell>
+        </TableRow>
+      );
+    }
+
+    return rows.map((row) => (
+      <TableRow
+        key={row.id}
+        className="h-12 border-separator hover:bg-surface-hover"
+        onClick={() =>
+          row.original._id &&
+          router.push(`/products/${row.original._id}/product-information`)
+        }
+      >
+        {row.getVisibleCells().map((cell, index) => (
+          <TableCell
+            key={cell.id}
+            style={{ width: `${cell.column.getSize()}px` }}
+            className={cn("py-0 pr-0 pl-3", index === 0 && "pl-4")}
+          >
+            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          </TableCell>
+        ))}
+      </TableRow>
+    ));
   }
 
   return (
-    <div className="w-full border border-border rounded-2xl overflow-hidden">
-      <div className="w-full flex items-center justify-between border-b h-10 pl-3 pr-2 bg-muted/60">
-        <div className="flex items-center gap-2">
-          <h2 className="text-sm font-medium">Products</h2>
-          <InfoTooltip content="A product in Uprevit is a labeling documentation record: metadata, seven structured tabs, versions, and redlines" />
-        </div>
-        <div className="flex items-center gap-2">
-          <ToggleGroup
-            type="single"
-            value={ownerFilter}
-            onValueChange={(value) =>
-              value && setOwnerFilter(value as "all" | "mine")
-            }
-            aria-label="Filter products by owner"
-            className="h-7 gap-0.5 rounded-lg border border-input bg-muted p-0.5"
-          >
-            {OWNER_FILTER_OPTIONS.map((option) => (
-              <Tooltip key={option.value}>
-                <TooltipTrigger asChild>
-                  <ToggleGroupItem
-                    value={option.value}
-                    aria-label={option.label}
-                    className="size-[22px] min-w-0 rounded-md p-0 text-muted-foreground/50 hover:bg-transparent hover:text-foreground aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-sm aria-checked:ring-1 aria-checked:ring-border dark:aria-checked:bg-input/50"
-                  >
-                    <Icon icon={option.icon} size={14} strokeWidth={2} />
-                  </ToggleGroupItem>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{option.label}</p>
-                </TooltipContent>
-              </Tooltip>
-            ))}
-          </ToggleGroup>
-          <ShowOrHideTableColumnsDropdown table={table} />
-          <Button asChild size="sm" variant="secondary" className="shrink-0 group">
-            <Link href="/products" aria-label="Show all products">
-              Show all
-              <Icon
-                icon={ArrowUpRight01Icon}
-                size={16}
-                strokeWidth={2}
-                className="text-foreground/40 group-hover:text-foreground transition-colors duration-150 ease-out"
-              />
-            </Link>
-          </Button>
-        </div>
-      </div>
-      <Table>
-        <TableHeader>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id}>
-              {headerGroup.headers.map((header, index) => {
-                const isLastColumn = index === headerGroup.headers.length - 1;
-                return (
+    <DashboardPanel>
+      <DashboardPanelHeader
+        title="Recent products"
+        className={cn("h-12 pr-2.5", !isError && "border-b-0")}
+      >
+        {isInitialLoading ? (
+          <>
+            <Skeleton className="h-7 w-[82px] rounded-sm" />
+            <Skeleton className="size-7 rounded-sm" />
+          </>
+        ) : (
+          (!isError || filter !== "all") && (
+            <>
+              <ToggleGroup
+                type="single"
+                value={filter}
+                onValueChange={(value) =>
+                  value && setFilter(value as ProductFilter)
+                }
+                aria-label="Filter recent products"
+                className="h-7 gap-0.5 rounded-sm border border-stroke-primary bg-muted p-0.5"
+              >
+                {PRODUCT_FILTER_OPTIONS.map((option) => {
+                  const isActive = filter === option.value;
+                  return (
+                    <Tooltip key={option.value}>
+                      <TooltipTrigger asChild>
+                        <ToggleGroupItem
+                          value={option.value}
+                          aria-label={option.label}
+                          className={cn(
+                            "h-[22px] w-6 min-w-0 rounded-tile border border-transparent p-0 text-faint-foreground hover:bg-transparent hover:text-foreground",
+                            isActive &&
+                              "border-stroke-primary bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.05)] hover:bg-card dark:bg-surface-3 dark:hover:bg-surface-3",
+                          )}
+                        >
+                          <Icon icon={option.icon} size={14} strokeWidth={2} />
+                        </ToggleGroupItem>
+                      </TooltipTrigger>
+                      <TooltipContent>{option.label}</TooltipContent>
+                    </Tooltip>
+                  );
+                })}
+              </ToggleGroup>
+              {!isError && <ShowOrHideTableColumnsDropdown table={table} />}
+            </>
+          )
+        )}
+        <DashboardViewAllLink href="/products" label="View all products" />
+      </DashboardPanelHeader>
+      {isError ? (
+        <ErrorState
+          variant="panel"
+          embedded
+          icon={Alert02Icon}
+          title="Couldn't load products"
+          description="Something went wrong while fetching recent products. Please try again."
+          onRetry={() => refetch()}
+          className={cn(TABLE_BODY_STATE_MIN_HEIGHT, "bg-transparent")}
+        />
+      ) : (
+        <Table>
+          <TableHeader className="h-[34px] border-y border-file-line bg-muted">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow
+                key={headerGroup.id}
+                className="border-0 hover:bg-transparent"
+              >
+                {headerGroup.headers.map((header, index) => (
                   <TableHead
                     key={header.id}
                     style={{ width: `${header.getSize()}px` }}
-                    className={cn(!isLastColumn && "border-r border-border")}
+                    className={cn(
+                      "h-[34px] py-0 pr-0 pl-3",
+                      index === 0 && "pl-4",
+                    )}
                   >
                     {header.isPlaceholder
                       ? null
@@ -560,53 +478,13 @@ export default function DashboardProductsTable() {
                           header.getContext(),
                         )}
                   </TableHead>
-                );
-              })}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows?.length ? (
-            table.getRowModel().rows.map((row) => (
-              <TableRow
-                key={row.id}
-                data-state={row.getIsSelected() && "selected"}
-                onClick={() =>
-                  row.original._id &&
-                  router.push(
-                    `/products/${row.original._id}/product-information`,
-                  )
-                }
-              >
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell
-                    key={cell.id}
-                    style={{ width: `${cell.column.getSize()}px` }}
-                  >
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
                 ))}
               </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="p-0">
-                <EmptyState
-                  embedded
-                  icon={Blockchain03Icon}
-                  title="No products found"
-                  description={
-                    ownerFilter === "mine"
-                      ? "You don't own any products yet"
-                      : "Get started by creating a new product"
-                  }
-                  className={TABLE_BODY_STATE_MIN_HEIGHT}
-                />
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </div>
+            ))}
+          </TableHeader>
+          <TableBody>{renderBody()}</TableBody>
+        </Table>
+      )}
+    </DashboardPanel>
   );
 }

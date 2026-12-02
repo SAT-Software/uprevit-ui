@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AuthContextProps, useAuth } from "react-oidc-context";
-import { EnqueueProductExportResponse } from "@/types/export-job";
-import { getResponseErrorMessage } from "@/lib/api-error";
+import { ExportEnqueueResponse } from "@/types/export-job";
+import { exportJobsQueryKey } from "@/hooks/exports/useExportJobs";
+import { getResponseError } from "@/lib/api-error";
 
 async function exportProductPDF({
   auth,
@@ -9,7 +10,7 @@ async function exportProductPDF({
 }: {
   auth: AuthContextProps;
   productId: string;
-}): Promise<EnqueueProductExportResponse> {
+}): Promise<ExportEnqueueResponse> {
   const response = await fetch(`/api/products/${productId}/exports`, {
     method: "POST",
     headers: {
@@ -20,9 +21,7 @@ async function exportProductPDF({
   });
 
   if (!response.ok) {
-    throw new Error(
-      await getResponseErrorMessage(response, "Failed to queue product PDF export")
-    );
+    throw await getResponseError(response, "Failed to queue product PDF export");
   }
 
   return response.json();
@@ -36,7 +35,7 @@ export function useExportProductPDF() {
     mutationFn: ({ productId }: { productId: string }) =>
       exportProductPDF({ auth, productId }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["product-export-jobs"] });
+      queryClient.invalidateQueries({ queryKey: exportJobsQueryKey("products") });
     },
   });
 }

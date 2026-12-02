@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
-import { getErrorMessage, getResponseErrorMessage } from "@/lib/api-error";
+import { getErrorMessage, getResponseError } from "@/lib/api-error";
 
 export function useArchiveDepartment() {
   const queryClient = useQueryClient();
@@ -25,15 +25,15 @@ export function useArchiveDepartment() {
         },
       });
       if (!res.ok) {
-        throw new Error(
-          await getResponseErrorMessage(res, "Failed to archive department"),
-        );
+        throw await getResponseError(res, "Failed to archive department");
       }
       return res.json().catch(() => null);
     },
     onSuccess: () => {
       toast.success("Department archived successfully");
       queryClient.invalidateQueries({ queryKey: ["all-departments"] });
+      queryClient.invalidateQueries({ queryKey: ["departments-infinite"] });
+      queryClient.invalidateQueries({ queryKey: ["projects-infinite"] });
       queryClient.invalidateQueries({ queryKey: ["archived-departments"] });
       router.push("/archive");
     },

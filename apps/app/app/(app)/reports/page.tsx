@@ -12,6 +12,7 @@ import {
   TableIcon,
 } from "@hugeicons/core-free-icons";
 import { InfoTooltip } from "@/components/common/InfoTooltip";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { ExportButtons } from "@/features/workspace/reports/components/ExportButtons";
 import {
   ExportFormat,
@@ -20,7 +21,7 @@ import {
 import { LoadQueryDialog } from "@/features/workspace/reports/components/LoadQueryDialog";
 import { ConditionRow } from "@/features/workspace/reports/components/QueryBuilder/ConditionRow";
 import { QueryBuilder } from "@/features/workspace/reports/components/QueryBuilder/QueryBuilder";
-import ReportExportsSheet from "@/features/workspace/reports/components/ReportExportsSheet";
+import ExportJobsSheet from "@/features/workspace/exports/ExportJobsSheet";
 import { ResultsTable } from "@/features/workspace/reports/components/ResultsTable";
 import { SaveQueryDialog } from "@/features/workspace/reports/components/SaveQueryDialog";
 import {
@@ -29,8 +30,16 @@ import {
 } from "@/features/workspace/reports/hooks/useQueryBuilderState";
 import { useExportExcel, useExportPDF } from "@/hooks/reports/useExportReports";
 import { useReportsQuery } from "@/hooks/reports/useReportsQuery";
-import { useSavedQueries } from "@/hooks/reports/useSavedQueries";
-import { ReportsProduct, SavedQuery } from "@/types/reports";
+import {
+  type SavedQueryCodec,
+  useSavedQueries,
+} from "@/hooks/reports/useSavedQueries";
+import { QueryCondition, ReportsProduct, SavedQuery } from "@/types/reports";
+import { NO_VALUE_OPERATORS, getQueryableField } from "@/data/reports-config";
+import {
+  fromLocalDayInterval,
+  toLocalDayInterval,
+} from "@/utils/localDayInterval";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Spinner } from "@uprevit/ui/components/ui/spinner";
@@ -39,6 +48,26 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@uprevit/ui/components/ui/tooltip";
+
+const isDateValue = (condition: QueryCondition) =>
+  getQueryableField(condition.tab, condition.field)?.type === "date" &&
+  !NO_VALUE_OPERATORS.includes(condition.operator) &&
+  typeof condition.value === "string";
+
+const toApiCondition = (condition: QueryCondition): QueryCondition =>
+  isDateValue(condition)
+    ? { ...condition, value: toLocalDayInterval(condition.value as string) }
+    : condition;
+
+const REPORT_QUERY_CODEC: SavedQueryCodec<QueryCondition> = {
+  toStored: toApiCondition,
+  fromStored: (stored) => {
+    const condition = stored as QueryCondition;
+    return isDateValue(condition)
+      ? { ...condition, value: fromLocalDayInterval(condition.value as string) }
+      : condition;
+  },
+};
 
 export default function Page() {
   const {
@@ -56,8 +85,10 @@ export default function Page() {
 
   const reportsQuery = useReportsQuery();
   const exportPDF = useExportPDF();
+  const { canEdit: canExport } = useWorkspaceAccess();
   const exportExcel = useExportExcel();
-  const { queries: savedQueries, saveQuery, deleteQuery } = useSavedQueries();
+  const { queries: savedQueries, loadError, saveQuery, deleteQuery, updateShared } =
+    useSavedQueries("report", REPORT_QUERY_CODEC);
 
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [loadDialogOpen, setLoadDialogOpen] = useState(false);
@@ -82,7 +113,7 @@ export default function Page() {
 
     try {
       const response = await reportsQuery.mutateAsync({
-        conditions: getApiConditions(),
+        conditions: getApiConditions().map(toApiCondition),
         conditionLogic,
         pagination: { page, limit: 10 },
       });
@@ -98,13 +129,18 @@ export default function Page() {
     }
   };
 
-  const handleSaveQuery = (name: string) => {
-    const result = saveQuery(name, conditions, conditionLogic);
+  const handleSaveQuery = async (name: string, shared: boolean) => {
+    if (!validateConditions()) {
+      toast.error("Please fill in all required fields for each condition.");
+      return false;
+    }
+    const result = await saveQuery(name, conditions, conditionLogic, shared);
     if (result.success) {
-      toast.success(`"${name}" has been saved locally.`);
+      toast.success(`"${name}" has been saved.`);
     } else {
       toast.error(result.error || "Failed to save query.");
     }
+    return result.success;
   };
 
   const handleLoadQuery = (query: SavedQuery) => {
@@ -114,9 +150,15 @@ export default function Page() {
     toast.success(`Loaded "${query.name}"`);
   };
 
-  const handleDeleteQuery = (id: string) => {
-    deleteQuery(id);
-    toast.success("The saved query has been deleted.");
+  const handleDeleteQuery = async (id: string) => {
+    const result = await deleteQuery(id);
+    if (result.success) toast.success("The saved query has been deleted.");
+    else toast.error(result.error || "Failed to delete query.");
+  };
+
+  const handleToggleShared = async (id: string, shared: boolean) => {
+    const result = await updateShared(id, shared);
+    if (!result.success) toast.error(result.error || "Failed to update query.");
   };
 
   const handleOpenExportDialog = (format: ExportFormat) => {
@@ -133,13 +175,13 @@ export default function Page() {
     try {
       if (format === "pdf") {
         await exportPDF.mutateAsync({
-          conditions: getApiConditions(),
+          conditions: getApiConditions().map(toApiCondition),
           conditionLogic,
         });
         toast.success("PDF export started.");
       } else {
         await exportExcel.mutateAsync({
-          conditions: getApiConditions(),
+          conditions: getApiConditions().map(toApiCondition),
           conditionLogic,
         });
         toast.success("Excel export started.");
@@ -221,7 +263,8 @@ export default function Page() {
               <TooltipContent>Clear all conditions</TooltipContent>
             </Tooltip>
           )}
-          <ReportExportsSheet
+          <ExportJobsSheet
+            resource="reports"
             open={exportsSheetOpen}
             onOpenChange={setExportsSheetOpen}
           />
@@ -274,7 +317,7 @@ export default function Page() {
                 pagination={results?.pagination}
                 onPageChange={(page) => handleExecuteQuery(page)}
                 headerActions={
-                  hasResultProducts ? (
+                  hasResultProducts && canExport ? (
                     <ExportButtons
                       onExportPDF={() => handleOpenExportDialog("pdf")}
                       onExportExcel={() => handleOpenExportDialog("excel")}
@@ -305,8 +348,10 @@ export default function Page() {
         open={loadDialogOpen}
         onOpenChange={setLoadDialogOpen}
         queries={savedQueries}
+        loadError={loadError}
         onLoad={handleLoadQuery}
         onDelete={handleDeleteQuery}
+        onToggleShared={handleToggleShared}
       />
       <ExportReportDialog
         open={exportDialogOpen}

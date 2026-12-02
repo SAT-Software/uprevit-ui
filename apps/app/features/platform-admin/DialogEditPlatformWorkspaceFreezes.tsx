@@ -5,6 +5,7 @@ import { Button } from "@uprevit/ui/components/ui/button";
 import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { FieldGroup } from "@uprevit/ui/components/ui/field";
+import { Input } from "@uprevit/ui/components/ui/input";
 import { Label } from "@uprevit/ui/components/ui/label";
 import { Switch } from "@uprevit/ui/components/ui/switch";
 import {
@@ -14,13 +15,22 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import type { WorkspaceFreezes } from "@/types/billing";
+import type { WorkspaceFreezes, WorkspaceFreezesInput } from "@/types/billing";
 import { PlatformBillingConfirmDialog } from "@/features/platform-admin/PlatformBillingConfirmDialog";
 
 type FreezeForm = {
   usageFreezeEnabled: boolean;
   accessFreezeEnabled: boolean;
+  endedAt: string;
 };
+
+const toDateInput = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
+
+const toForm = (freezes: WorkspaceFreezes): FreezeForm => ({
+  usageFreezeEnabled: freezes.usageFreeze.enabled,
+  accessFreezeEnabled: freezes.accessFreeze.enabled,
+  endedAt: toDateInput(freezes.endedAt),
+});
 
 function describeFreezeChanges(
   form: FreezeForm,
@@ -37,6 +47,11 @@ function describeFreezeChanges(
       `Access freeze: ${freezes.accessFreeze.enabled ? "on" : "off"} → ${form.accessFreezeEnabled ? "on" : "off"}`,
     );
   }
+  if (form.endedAt !== toDateInput(freezes.endedAt)) {
+    changes.push(
+      `Contract ended on: ${toDateInput(freezes.endedAt) || "not set"} → ${form.endedAt || "not set"}`,
+    );
+  }
   return changes;
 }
 
@@ -47,33 +62,22 @@ export function DialogEditPlatformWorkspaceFreezes({
 }: {
   freezes: WorkspaceFreezes;
   isPending: boolean;
-  onSave: (input: {
-    usageFreezeEnabled?: boolean;
-    accessFreezeEnabled?: boolean;
-  }) => Promise<void>;
+  onSave: (input: WorkspaceFreezesInput) => Promise<void>;
 }) {
   const formId = useId();
   const [open, setOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [form, setForm] = useState<FreezeForm>({
-    usageFreezeEnabled: freezes.usageFreeze.enabled,
-    accessFreezeEnabled: freezes.accessFreeze.enabled,
-  });
+  const [form, setForm] = useState<FreezeForm>(() => toForm(freezes));
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) {
-      setForm({
-        usageFreezeEnabled: freezes.usageFreeze.enabled,
-        accessFreezeEnabled: freezes.accessFreeze.enabled,
-      });
+      setForm(toForm(freezes));
     }
     setOpen(nextOpen);
   };
 
   const hasChanges = useMemo(
-    () =>
-      form.usageFreezeEnabled !== freezes.usageFreeze.enabled ||
-      form.accessFreezeEnabled !== freezes.accessFreeze.enabled,
+    () => describeFreezeChanges(form, freezes).length > 0,
     [form, freezes],
   );
 
@@ -88,15 +92,15 @@ export function DialogEditPlatformWorkspaceFreezes({
   };
 
   const handleConfirmSave = async () => {
-    const payload: {
-      usageFreezeEnabled?: boolean;
-      accessFreezeEnabled?: boolean;
-    } = {};
+    const payload: WorkspaceFreezesInput = {};
     if (form.usageFreezeEnabled !== freezes.usageFreeze.enabled) {
       payload.usageFreezeEnabled = form.usageFreezeEnabled;
     }
     if (form.accessFreezeEnabled !== freezes.accessFreeze.enabled) {
       payload.accessFreezeEnabled = form.accessFreezeEnabled;
+    }
+    if (form.endedAt !== toDateInput(freezes.endedAt)) {
+      payload.endedAt = form.endedAt || null;
     }
     try {
       await onSave(payload);
@@ -119,7 +123,7 @@ export function DialogEditPlatformWorkspaceFreezes({
 
         <AppDialogContent
           title="Edit workspace freezes"
-          description="Edit usage and access freeze settings for this workspace."
+          description="Edit freeze settings and the contract end date for this workspace."
           subtitle="These controls take effect immediately. They work independently of the billing account."
           variant="form"
           size="lg"
@@ -177,6 +181,36 @@ export function DialogEditPlatformWorkspaceFreezes({
                     setForm((current) => ({ ...current, accessFreezeEnabled }))
                   }
                 />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+                <div className="space-y-1">
+                  <Label htmlFor="ended-at">Contract ended on</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Starts the 90-day deadline to delete this workspace&apos;s data. Leave empty while the customer is active.
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Input
+                    id="ended-at"
+                    type="date"
+                    className="w-40"
+                    value={form.endedAt}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, endedAt: event.target.value }))
+                    }
+                  />
+                  {form.endedAt && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setForm((current) => ({ ...current, endedAt: "" }))}
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
               </div>
             </FieldGroup>
           </form>

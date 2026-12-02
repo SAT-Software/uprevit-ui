@@ -8,8 +8,8 @@ import {
   SidebarProvider,
 } from "@uprevit/ui/components/ui/sidebar";
 import { AppSidebar } from "@/components/common/AppSidebar";
-import { ProductExportJobNotifier } from "@/components/common/ProductExportJobNotifier";
-import { ReportExportJobNotifier } from "@/components/common/ReportExportJobNotifier";
+import { ExportJobNotifier } from "@/components/common/ExportJobNotifier";
+import { GlobalSearchProvider } from "@/components/common/GlobalSearchProvider";
 import { PostHogSupportSync } from "@/components/common/PostHogSupportSync";
 import { ProductWorkbookUnsavedGuardProvider } from "@/lib/product-workbook-unsaved-guard";
 
@@ -18,14 +18,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <AccessEligibilityGuard>
       <PostHogSupportSync />
       <ProductWorkbookUnsavedGuardProvider>
-      <SidebarProvider>
+      <SidebarProvider
+        style={{ "--sidebar-width": "15.5rem" } as React.CSSProperties}
+      >
+      <GlobalSearchProvider>
         <AppSidebar />
         <SidebarInset>
           <AppHeader />
-          <ProductExportJobNotifier />
-          <ReportExportJobNotifier />
+          <ExportJobNotifier resource="products" />
+          <ExportJobNotifier resource="reports" />
           <MainContentWrapper>{children}</MainContentWrapper>
         </SidebarInset>
+      </GlobalSearchProvider>
       </SidebarProvider>
       </ProductWorkbookUnsavedGuardProvider>
     </AccessEligibilityGuard>

@@ -1,13 +1,12 @@
 "use client";
 
 import { ErrorState } from "@/components/common/ErrorState";
-import { EmptyState } from "@/components/common/EmptyState";
 import { useState } from "react";
 import { formatDistanceToNowStrict } from "date-fns";
 import {
-  ArrowRight01Icon,
+  ArrowRight02Icon,
   BellIcon,
-  TickDouble02Icon,
+  CheckmarkCircle02Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
@@ -44,59 +43,56 @@ export function NotificationsBell() {
       <PopoverTrigger asChild>
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="icon-sm"
-          className="relative"
+          className="relative size-8 rounded-lg border-stroke-primary bg-card text-fg-secondary shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[color,background-color,transform] duration-150 ease-out hover:bg-surface-hover hover:text-foreground active:scale-[0.96] dark:border-edge-2 dark:bg-surface-2 dark:hover:bg-surface-3"
           aria-label={
             unreadCount > 0
               ? `Notifications, ${unreadCount} unread`
               : "Notifications"
           }
         >
-          <Icon icon={BellIcon} size={18} />
+          <Icon icon={BellIcon} size={16} strokeWidth={1.9} />
           {unreadCount > 0 ? (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 dark:bg-destructive/60 text-[10px] font-semibold leading-none text-white tabular-nums">
-              {unreadCount > 99 ? "99+" : unreadCount}
-            </span>
+            <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-card dark:ring-surface-2" />
           ) : null}
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="flex max-h-(--radix-popover-content-available-height) w-[min(20rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl p-0"
+        className="flex max-h-(--radix-popover-content-available-height) w-[min(22.5rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl p-0"
         align="end"
         sideOffset={8}
         collisionPadding={8}
       >
-        <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b ps-3 pe-1.5">
+        <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-separator px-4">
           <div className="flex items-center gap-2">
-            <p className="text-sm font-medium">Notifications</p>
+            <p className="text-body-m leading-4 font-semibold text-foreground">
+              Notifications
+            </p>
             {unreadCount > 0 ? (
-              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium leading-none text-muted-foreground tabular-nums">
+              <span className="flex h-[18px] items-center rounded-tile border border-stroke-primary bg-muted px-1.5 text-caption leading-3 font-medium tabular-nums text-muted-foreground dark:border-edge-2 dark:bg-surface-3">
                 {unreadCount} new
               </span>
             ) : null}
           </div>
-          <Button
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
-            className="text-xs text-muted-foreground"
             disabled={unreadCount === 0 || isMarking}
             onClick={() => markRead({ all: true })}
+            className="cursor-pointer rounded-sm text-label font-medium text-muted-foreground outline-none transition-colors duration-150 ease-out hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
           >
-            <Icon icon={TickDouble02Icon} size={14} />
             Mark all read
-          </Button>
+          </button>
         </div>
 
-        <div className="min-h-0 max-h-[400px] overflow-y-auto p-1">
+        <div className="min-h-0 max-h-[380px] overflow-y-auto divide-y divide-separator">
           {isPending ? (
             Array.from({ length: NOTIFICATIONS_PREVIEW_LIMIT }, (_, index) => (
-              <div key={index} className="flex h-14 items-center gap-3 px-2">
+              <div key={index} className="flex items-start gap-3 px-4 py-3">
                 <Skeleton className="size-7 shrink-0 rounded-md" />
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <Skeleton className="h-3 w-4/5" />
-                  <Skeleton className="h-2.5 w-1/4" />
+                <div className="flex flex-1 flex-col gap-1.5 pt-0.5">
+                  <Skeleton className="h-3.5 w-4/5" />
+                  <Skeleton className="h-2.5 w-2/5" />
                 </div>
               </div>
             ))
@@ -105,20 +101,29 @@ export function NotificationsBell() {
               variant="panel"
               embedded
               icon={BellIcon}
-              title="Failed to load notifications"
+              title="Couldn't load notifications"
               onRetry={() => refetch()}
-              className="min-h-48 rounded-lg"
+              className="min-h-[188px] bg-transparent"
             />
           ) : notifications.length === 0 ? (
-            <EmptyState
-              embedded
-              icon={BellIcon}
-              title="You're all caught up"
-              className="min-h-48"
-            />
+            <div className="flex min-h-[188px] flex-col items-center justify-center px-6 py-8 text-center">
+              <span className="flex size-9 items-center justify-center rounded-lg border border-stroke-primary bg-muted text-icon dark:border-edge-2 dark:bg-surface-2">
+                <Icon icon={CheckmarkCircle02Icon} size={18} strokeWidth={1.8} />
+              </span>
+              <p className="mt-3 text-body-s leading-4 font-medium text-foreground">
+                You&apos;re all caught up
+              </p>
+              <p className="mt-1 text-label leading-4 text-muted-foreground">
+                New reviews and mentions show up here.
+              </p>
+            </div>
           ) : (
             notifications.map((notification) => {
               const isUnread = !notification.readAt;
+              const timeAgo = formatDistanceToNowStrict(
+                new Date(notification.createdAt),
+                { addSuffix: true },
+              );
               return (
                 <GuardedLink
                   key={notification._id}
@@ -128,51 +133,49 @@ export function NotificationsBell() {
                     .join("\n")}
                   onClick={() => setOpen(false)}
                   onNavigateAccepted={() => markOpened(notification)}
-                  className="flex items-start gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-accent/60"
+                  className="flex items-start gap-3 px-4 py-3 transition-colors duration-150 ease-out hover:bg-surface-hover"
                 >
                   <NotificationTypeIcon type={notification.type} />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span
                       className={cn(
-                        "line-clamp-2 text-[13px] leading-snug",
+                        "line-clamp-2 text-body-s leading-[18px]",
                         isUnread
                           ? "font-medium text-foreground"
-                          : "text-muted-foreground",
+                          : "font-normal text-muted-foreground",
                       )}
                     >
                       {notification.title}
                     </span>
-                    <span className="text-xs text-muted-foreground/80">
-                      {formatDistanceToNowStrict(
-                        new Date(notification.createdAt),
-                        { addSuffix: true },
-                      )}
+                    <span className="truncate text-label leading-4 text-muted-foreground">
+                      {notification.body
+                        ? `${timeAgo} · ${notification.body}`
+                        : timeAgo}
                     </span>
                   </span>
-                  <span
-                    className={cn(
-                      "mt-1.5 size-1.5 shrink-0 rounded-full",
-                      isUnread ? "bg-primary" : "bg-transparent",
-                    )}
-                  />
+                  {isUnread ? (
+                    <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
+                  ) : null}
                 </GuardedLink>
               );
             })
           )}
         </div>
 
-        <div className="shrink-0 border-t p-1">
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="w-full justify-center text-xs"
+        <div className="shrink-0 border-t border-separator">
+          <GuardedLink
+            href="/notifications"
+            onClick={() => setOpen(false)}
+            className="group flex h-10 w-full items-center justify-center gap-1 text-body-s font-medium text-foreground outline-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
-            <GuardedLink href="/notifications" onClick={() => setOpen(false)}>
-              View all notifications
-              <Icon icon={ArrowRight01Icon} size={14} />
-            </GuardedLink>
-          </Button>
+            View all notifications
+            <Icon
+              icon={ArrowRight02Icon}
+              size={13}
+              strokeWidth={2}
+              className="transition-transform duration-150 ease-out group-hover:translate-x-0.5"
+            />
+          </GuardedLink>
         </div>
       </PopoverContent>
     </Popover>

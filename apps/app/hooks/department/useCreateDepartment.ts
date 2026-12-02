@@ -2,7 +2,7 @@ import { Department } from "@/types/department";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
-import { getErrorMessage, getResponseErrorMessage } from "@/lib/api-error";
+import { getErrorMessage, getResponseError } from "@/lib/api-error";
 import { invalidateBillingSummary } from "@/lib/invalidateBillingSummary";
 
 export function useCreateDepartment() {
@@ -25,15 +25,14 @@ export function useCreateDepartment() {
         },
       });
       if (!res.ok) {
-        throw new Error(
-          await getResponseErrorMessage(res, "Failed to create department"),
-        );
+        throw await getResponseError(res, "Failed to create department");
       }
       return res.json().catch(() => null);
     },
     onSuccess: () => {
       toast.success("Department created successfully");
       queryClient.invalidateQueries({ queryKey: ["all-departments"] });
+      queryClient.invalidateQueries({ queryKey: ["departments-infinite"] });
       invalidateBillingSummary(queryClient);
     },
     onError: (error) => {

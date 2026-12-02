@@ -3,6 +3,12 @@
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState, type UIEvent } from "react";
+import {
+  getCompletedProductTabs,
+  getProductProgressBar,
+  getProductTab,
+  PRODUCT_TABS,
+} from "@/lib/product-tabs";
 
 import { Button } from "@uprevit/ui/components/ui/button";
 import {
@@ -30,10 +36,8 @@ import type { Product, ProductStatus } from "@/types/product";
 import { ProductStatusBadge } from "@/components/common/ProductStatusBadge";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 import {
-  PRODUCT_EDIT_FORBIDDEN_MESSAGE,
   PRODUCT_STATUS_LABELS,
   getProductInReviewMessage,
-  getProductLockedMessage,
   isProductContentLocked,
 } from "@/utils/product/product-lifecycle";
 import { useProductAccess } from "@/hooks/product/useProductAccess";
@@ -43,6 +47,7 @@ import { NotificationsBell } from "@/components/common/NotificationsBell";
 import { useParams, usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import ConfirmSubmitProductDialog from "./ConfirmSubmitProductDialog";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import DialogExportProductPDF from "../DialogExportProductPDF";
 import ToggleTabCompletionDialog from "./ToggleTabCompletionDialog";
 import { ProductProgressHoverCard } from "@/components/common/ProductProgressHoverCard";
@@ -86,54 +91,6 @@ export type Item = {
   delayReason: string | null;
   tabsCompleted: string[];
   completionPercentage: number;
-};
-
-const TOTAL_TABS = 7;
-
-const PROGRESS_STATES = [
-  {
-    min: 100,
-    label: "Ready to submit",
-    dot: "bg-emerald-500",
-    text: "text-emerald-600 dark:text-emerald-300",
-    bar: "from-emerald-400 via-emerald-500 to-emerald-600",
-  },
-  {
-    min: 70,
-    label: "On track",
-    dot: "bg-sky-500",
-    text: "text-sky-600 dark:text-sky-300",
-    bar: "from-sky-400 via-sky-500 to-sky-600",
-  },
-  {
-    min: 40,
-    label: "In progress",
-    dot: "bg-amber-500",
-    text: "text-amber-600 dark:text-amber-300",
-    bar: "from-amber-400 via-amber-500 to-amber-600",
-  },
-  {
-    min: 0,
-    label: "Getting started",
-    dot: "bg-slate-400",
-    text: "text-slate-600 dark:text-slate-300",
-    bar: "from-slate-400 via-slate-500 to-slate-600",
-  },
-] as const;
-
-const SUBMITTED_STATE = {
-  min: 100,
-  label: "Submitted",
-  dot: "bg-violet-500",
-  text: "text-violet-600 dark:text-violet-300",
-  bar: "from-violet-400 via-violet-500 to-violet-600",
-} as const;
-
-const getProgressState = (value: number) => {
-  for (const state of PROGRESS_STATES) {
-    if (value >= state.min) return state;
-  }
-  return PROGRESS_STATES[PROGRESS_STATES.length - 1];
 };
 
 type ProductVersion = Product & { _id: string };
@@ -264,6 +221,7 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
   const [versionPopoverOpen, setVersionPopoverOpen] = useState(false);
   const [comparePopoverOpen, setComparePopoverOpen] = useState(false);
   const [showExportPDFDialog, setShowExportPDFDialog] = useState(false);
+  const { canEdit: canExport } = useWorkspaceAccess();
 
   const { data: productData } = useGetProductTabData(productId, "all-tabs");
   const {
@@ -283,7 +241,8 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
   const compareVersionId = searchParams.get("compareVersion");
   const isRedlineView = !!compareVersionId;
   const workbookGuard = useProductWorkbookUnsavedGuardOptional();
-  const { canEdit, canManageTeam } = useProductAccess();
+  const { canEdit, canManageTeam, capabilities, lockedMessage } =
+    useProductAccess();
 
   const getCurrentTab = () => {
     const pathSegments = pathname.split("/");
@@ -292,53 +251,22 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
 
   const currentTab = getCurrentTab();
 
-  const tabCompletionConfig: Record<string, { tab: string; action: string }> = {
-    "product-information": {
-      tab: "product-information",
-      action: "update_product_information_completion",
-    },
-    "compliance-information": {
-      tab: "compliance-information",
-      action: "update_compliance_tab_completion",
-    },
-    "label-components": {
-      tab: "label-components",
-      action: "update_label_component_tab_completion",
-    },
-    "symbols-graphics": {
-      tab: "symbols-graphics",
-      action: "update_symbols_graphics_tab_completion",
-    },
-    "product-specifications": {
-      tab: "product-specifications",
-      action: "update_product_data_tab_completion",
-    },
-    "operational-parameters": {
-      tab: "operational-parameters",
-      action: "update_operational_parameters_tab_completion",
-    },
-    "label-tags": {
-      tab: "label-tags",
-      action: "update_label_tags_tab_completion",
-    },
-  };
-
-  const currentTabConfig = tabCompletionConfig[currentTab ?? ""];
+  const currentTabConfig = getProductTab(currentTab);
   const isTabCompletionEnabled = Boolean(currentTabConfig);
 
   const allTabsData = productData?.result?.data;
   const productCoreData = allTabsData?.product_information?.product_data?.data;
 
+  const isStatusLoading = !productCoreData?.status;
   const status: ProductStatus = productCoreData?.status ?? "draft";
   const statusLabel = PRODUCT_STATUS_LABELS[status];
   const isProductComplete = productCoreData?.complete_count === 100;
   const isReadOnly = isProductContentLocked(status);
   const activeWorkflow =
     status === "in_review" ? productCoreData?.active_workflow : null;
-  const isEditLocked = isReadOnly || isExportLocked || !canEdit;
-  const isSubmittable = status === "draft";
-  const canSubmit =
-    isSubmittable && isProductComplete && !isExportLocked && canEdit;
+  const isEditLocked = isStatusLoading || isExportLocked || !canEdit;
+  const isSubmittable = !isStatusLoading && status === "draft";
+  const canSubmit = !!capabilities?.canSubmit && !isExportLocked;
   const submitLabel = "Submit for approval";
   const releasedVersion =
     productCoreData?.released_version &&
@@ -347,7 +275,7 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
       : null;
 
   const canReturnToDraft =
-    status === "submitted" && canEdit && !isExportLocked && !isUpdatingProduct;
+    !!capabilities?.canReturnToDraft && !isExportLocked && !isUpdatingProduct;
 
   const handleReturnToDraft = async () => {
     if (!productId || !canReturnToDraft) return;
@@ -363,24 +291,10 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
     await updateProduct({ _id: productId, action: "submit" });
   };
 
-  const tabsCompleted = useMemo(() => {
-    if (!allTabsData) return [];
-    const completed: string[] = [];
-    if (allTabsData.product_information?.tab_completed)
-      completed.push("product-information");
-    if (allTabsData.compliance_information?.tab_completed)
-      completed.push("compliance-information");
-    if (allTabsData.label_components?.tab_completed)
-      completed.push("label-components");
-    if (allTabsData.symbols_graphics?.tab_completed)
-      completed.push("symbols-graphics");
-    if (allTabsData.product_data?.tab_completed)
-      completed.push("product-specifications");
-    if (allTabsData.operational_parameters?.tab_completed)
-      completed.push("operational-parameters");
-    if (allTabsData.label_tags?.tab_completed) completed.push("label-tags");
-    return completed;
-  }, [allTabsData]);
+  const tabsCompleted: string[] = useMemo(
+    () => getCompletedProductTabs(allTabsData),
+    [allTabsData],
+  );
 
   const product: Item | null = productCoreData
     ? {
@@ -410,16 +324,13 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
     0,
     Math.min(100, Math.round(completionPercentage || 0)),
   );
-  const progressState =
-    status === "draft"
-      ? getProgressState(clampedPercentage)
-      : { ...SUBMITTED_STATE, label: statusLabel };
+  const progressBar = getProductProgressBar(status, clampedPercentage);
 
   const isCurrentTabCompleted = currentTab
     ? tabsCompleted.includes(currentTab)
     : false;
   const isCompletionLocked =
-    (status === "submitted" || status === "in_review") && isCurrentTabCompleted;
+    canEdit && isCurrentTabCompleted && !capabilities?.canMarkTabIncomplete;
 
   const completedTabsCount = tabsCompleted.length;
   const isSyncingStatus = isUpdatingTab || isUpdatingProduct;
@@ -476,8 +387,8 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
     try {
       await updateProductTabData({
         id: productId,
-        action: currentTabConfig.action,
-        tab: currentTabConfig.tab,
+        action: currentTabConfig.completionAction,
+        tab: currentTabConfig.slug,
         data: {
           tab_completed: !isCurrentTabCompleted,
         },
@@ -590,26 +501,28 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
         )}
 
         <div className="flex items-center gap-2 ml-2">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex">
-                <Button
-                  aria-label="Export product as PDF"
-                  size="icon-xs"
-                  variant="outline"
-                  onClick={() => setShowExportPDFDialog(true)}
-                  disabled={isExportLocked}
-                >
-                  <Icon icon={Pdf01Icon} size={14} />
-                </Button>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              {isExportLocked
-                ? "An export is already in progress"
-                : "Export product as PDF"}
-            </TooltipContent>
-          </Tooltip>
+          {canExport ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex">
+                  <Button
+                    aria-label="Export product as PDF"
+                    size="icon-xs"
+                    variant="outline"
+                    onClick={() => setShowExportPDFDialog(true)}
+                    disabled={isExportLocked}
+                  >
+                    <Icon icon={Pdf01Icon} size={14} />
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {isExportLocked
+                  ? "An export is already in progress"
+                  : "Export product as PDF"}
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
 
           <Popover
             open={versionPopoverOpen}
@@ -804,17 +717,17 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
           <ProductTeamMenu
             productId={productId}
             team={productCoreData}
-            canManageTeam={canManageTeam && productCoreData.is_latest !== false}
+            canManageTeam={canManageTeam}
           />
         ) : null}
         <ProductProgressHoverCard
           // variant="secondary"
           percentage={clampedPercentage}
-          colorClass={progressState.bar}
+          colorClass={progressBar}
           progress={clampedPercentage}
           product_name={product?.productName ?? ""}
           tabsCompleted={completedTabsCount}
-          totalTabs={TOTAL_TABS}
+          totalTabs={PRODUCT_TABS.length}
           showActions={isTabCompletionEnabled}
           actions={
             isTabCompletionEnabled ? (
@@ -845,11 +758,9 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
                   title={
                     isExportLocked
                       ? "Editing is disabled while export is in progress"
-                      : isReadOnly
-                        ? getProductLockedMessage(productCoreData)
-                        : !canEdit
-                          ? PRODUCT_EDIT_FORBIDDEN_MESSAGE
-                          : isCompletionLocked
+                      : !canEdit
+                        ? lockedMessage
+                        : isCompletionLocked
                             ? status === "in_review"
                               ? "Tabs can't be marked incomplete while in review"
                               : "Return to draft to mark a tab incomplete"
@@ -889,7 +800,7 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
                 </TooltipTrigger>
                 <TooltipContent side="bottom" align="end">
                   {!canEdit
-                    ? PRODUCT_EDIT_FORBIDDEN_MESSAGE
+                    ? lockedMessage
                     : isExportLocked
                       ? "Cannot change status while an export is in progress"
                       : "Move this version back to Draft"}
@@ -937,7 +848,7 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
                   {!isSubmittable
                     ? `This version is ${statusLabel.toLowerCase()}`
                     : !canEdit
-                      ? PRODUCT_EDIT_FORBIDDEN_MESSAGE
+                      ? lockedMessage
                       : isExportLocked
                         ? "Cannot submit while an export is in progress"
                         : !isProductComplete

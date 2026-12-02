@@ -2,7 +2,7 @@ import { Project } from "@/types/project";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
-import { getErrorMessage, getResponseErrorMessage } from "@/lib/api-error";
+import { getErrorMessage, getResponseError } from "@/lib/api-error";
 import { invalidateBillingSummary } from "@/lib/invalidateBillingSummary";
 
 export function useCreateProject() {
@@ -25,15 +25,14 @@ export function useCreateProject() {
         },
       });
       if (!res.ok) {
-        throw new Error(
-          await getResponseErrorMessage(res, "Failed to create project"),
-        );
+        throw await getResponseError(res, "Failed to create project");
       }
       return res.json().catch(() => null);
     },
     onSuccess: () => {
       toast.success("Project created successfully");
       queryClient.invalidateQueries({ queryKey: ["all-projects"] });
+      queryClient.invalidateQueries({ queryKey: ["projects-infinite"] });
       invalidateBillingSummary(queryClient);
     },
     onError: (error) => {

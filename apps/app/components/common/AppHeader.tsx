@@ -13,8 +13,8 @@ const pathData = [
   { title: "Projects", url: "/projects" },
   { title: "Products", url: "/products" },
   { title: "Workflows", url: "/workflows" },
-  { title: "Source Files", url: "/source-files" },
-  { title: "Bookmarked Products", url: "/bookmarked-products" },
+  { title: "Source files", url: "/source-files" },
+  { title: "Bookmarks", url: "/bookmarked-products" },
   { title: "Reports", url: "/reports" },
   { title: "Analytics", url: "/analytics" },
   { title: "Archive", url: "/archive" },
@@ -25,7 +25,7 @@ const pathData = [
 ];
 
 const NESTED_ROUTE_PATTERN =
-  /^\/(departments|projects|source-files|bookmarked-products|workflows)\/.+|^\/products\/import$|^\/platform-admin\/workspaces\/.+/;
+  /^\/(departments|projects|source-files|bookmarked-products|workflows)\/.+|^\/products\/import$|^\/platform-admin\/workspaces\/.+|^\/settings\/billing\/invoices\/.+/;
 
 export function AppHeader() {
   const pathname = usePathname();
@@ -47,21 +47,26 @@ export function AppHeader() {
   return (
     <header
       className={cn(
-        "fixed top-0 z-50 bg-background flex shrink-0 items-center justify-between px-4 gap-2 border-b border-sidebar-border transition-[width,height,left] ease-linear duration-200",
+        "fixed top-0 z-50 flex shrink-0 items-center justify-between gap-2 border-b border-separator bg-background px-5 transition-[width,height,left] duration-200 ease-linear",
         "left-0 right-0",
         "md:left-[var(--sidebar-width)] md:w-[calc(100%-var(--sidebar-width))]",
         "md:group-has-[[data-collapsible=icon]]/sidebar-wrapper:left-[var(--sidebar-width-icon)] md:group-has-[[data-collapsible=icon]]/sidebar-wrapper:w-[calc(100%-var(--sidebar-width-icon))]",
         "md:group-has-[[data-collapsible=offcanvas]]/sidebar-wrapper:left-0 md:group-has-[[data-collapsible=offcanvas]]/sidebar-wrapper:w-full",
-        "h-12 group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12",
+        "h-[52px] group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-[52px]",
       )}
     >
-      <div className="flex w-full">
-        <div className="flex w-full min-w-0 items-center gap-2">
+      <div className="flex w-full items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <SidebarTrigger />
+          {(isNestedRoute || pageTitle) && (
+            <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
+          )}
           {isNestedRoute ? (
             <HeaderBackNav />
           ) : pageTitle ? (
-            <h1 className="text-sm font-medium">{pageTitle}</h1>
+            <h1 className="truncate text-body-s leading-4 font-medium text-fg-secondary">
+              {pageTitle}
+            </h1>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">

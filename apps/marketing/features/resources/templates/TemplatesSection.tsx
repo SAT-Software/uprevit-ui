@@ -1,231 +1,127 @@
-"use client";
-
-import { MarketingSectionBadge } from "@/components/MarketingSectionBadge";
-// import { Badge } from "@uprevit/ui/components/ui/badge";
-// import { Button } from "@uprevit/ui/components/ui/button";
-import { DecorativeCornerCircleCustom } from "@uprevit/ui/components/ui/DecorativeCornerCircle";
-// import { useState } from "react";
 import {
-  // Download01Icon,
-  File02Icon,
-  // InboxIcon,
+  Download01Icon,
+  SlidersHorizontalIcon,
+  Tick02Icon,
 } from "@hugeicons/core-free-icons";
-// import { Icon } from "@uprevit/ui/components/common/Icon";
+import { Icon } from "@uprevit/ui/components/common/Icon";
+import { TileRow, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
+import {
+  SectionPoints,
+  type SectionPoint,
+} from "@/features/marketing/landing-page/SectionPoints";
+import {
+  QMSR_WORKBOOK_FILENAME,
+  QMSR_WORKBOOK_HREF,
+} from "./qmsr-checklist-data";
+import { QmsrChecklistIllustration } from "./QmsrChecklistIllustration";
 
-// const templateItems = [
-//   {
-//     title: "Gap Assessment Checklist - Basic",
-//     description:
-//       "Identify compliance gaps in your labeling process with a structured, audit-ready checklist.",
-//     type: "Checklist",
-//     tags: ["Checklist"],
-//     format: "PDF",
-//   },
-//   {
-//     title: "Validation Template (CSV)",
-//     description:
-//       "Structured template for validating label data and ensuring accuracy across systems.",
-//     type: "Validation",
-//     tags: ["Template", "Validation"],
-//     format: "CSV",
-//   },
-//   {
-//     title: "Project Timeline & Gantt Template",
-//     description:
-//       "Plan and track labeling initiatives with a ready-to-use timeline tracker.",
-//     type: "Template",
-//     tags: ["Template"],
-//     format: "XLSX",
-//   },
-//   {
-//     title: "Standard File Naming Nomenclatures",
-//     description:
-//       "Align teams on consistent naming conventions for medical device documentation.",
-//     type: "Guide",
-//     tags: ["Guide"],
-//     format: "PDF",
-//   },
-// ];
+const BUTTON_BASE =
+  "inline-flex h-[42px] cursor-pointer items-center justify-center gap-2 rounded-md px-5 font-ui text-body-m font-medium leading-[18px] outline-none transition-[background-color,box-shadow,transform] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]";
 
-// const tags = ["All", "Checklist", "Template", "Guide", "Validation"];
-
-// const toolkitSteps = [
-//   {
-//     title: "Pick a template",
-//     description: "Filter by asset type and download in your preferred format.",
-//   },
-//   {
-//     title: "Customize for your workflow",
-//     description:
-//       "Adapt checklists and validation sheets to match internal SOPs.",
-//   },
-//   {
-//     title: "Share with teams",
-//     description: "Use structured assets to speed up collaboration and reviews.",
-//   },
-// ];
+const TEMPLATE_POINTS: SectionPoint[] = [
+  {
+    icon: Download01Icon,
+    title: "Download without email gates",
+    body: "Grab the formatted .xlsx workbook directly—pre-built with live readiness formulas, release log, and print areas.",
+  },
+  {
+    icon: SlidersHorizontalIcon,
+    title: "Customize to your QMS SOPs",
+    body: "Add your internal document numbers, product families, and functional owners without breaking summary calculations.",
+  },
+  {
+    icon: Tick02Icon,
+    title: "Bring into internal & FDA audits",
+    body: "Map every labeling requirement to objective audit evidence so QA, RA, and Packaging stay aligned before inspection.",
+  },
+];
 
 export default function TemplatesSection() {
-  // const [activeTag, setActiveTag] = useState("All");
-  // const filteredTemplates =
-  //   activeTag === "All"
-  //     ? templateItems
-  //     : templateItems.filter((item) => item.tags.includes(activeTag));
-
   return (
-    <div className="w-full mt-16 mb-24 pointer-events-auto relative">
-      <div className="absolute top-0 left-0 w-full h-0 border-b border-dashed border-border/80" />
-      <div className="max-w-6xl mx-auto mb-10 px-2 md:px-2 lg:px-0">
-        <MarketingSectionBadge icon={File02Icon} label="Templates" />
-        <div className="w-full flex flex-col lg:flex-row items-start gap-8">
-          <h1 className="text-2xl md:text-4xl lg:text-6xl font-medium leading-tightest">
-            Practical templates built for speed
+    <>
+      <TileRow
+        as="section"
+        aria-labelledby="templates-hero-heading"
+        centerClassName="relative overflow-hidden px-5 pt-12 pb-9 sm:px-8 sm:pt-16 sm:pb-12 lg:px-10 lg:pt-[88px] lg:pb-16"
+      >
+        <div
+          aria-hidden="true"
+          className="tile-dots pointer-events-none absolute bottom-0 right-0 h-[280px] w-full overflow-hidden sm:h-[360px] lg:h-[420px]"
+        >
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage:
+                "radial-gradient(ellipse 90% 85% at 100% 100%, transparent 0%, color-mix(in srgb, var(--tile-surface-solid) 70%, transparent) 55%, var(--tile-surface-solid) 100%)",
+            }}
+          />
+        </div>
+
+        <div className="relative flex flex-col gap-4 sm:gap-5">
+          <h1
+            id="templates-hero-heading"
+            className="text-balance font-sans text-[30px] font-medium leading-[1.1] tracking-[-0.04em] text-foreground sm:text-[46px] lg:text-[60px] lg:leading-[1.07]"
+          >
+            Templates
+            <br />
+            <span className="text-foreground/55">
+              built for audit readiness
+            </span>
           </h1>
-          <div className="hidden lg:block h-24 w-px bg-border" />
-          <p className="text-base md:text-lg font-normal text-muted-foreground max-w-md leading-relaxed">
-            Download ready-to-use assets created by regulatory experts. Stop
-            rebuilding the basics and focus on quality review.
+          <p className="max-w-[560px] text-pretty font-ui text-[15px] leading-[23px] text-muted-foreground sm:text-[17px] sm:leading-[27px] lg:text-lead lg:leading-[30px]">
+            Structured checklists and Excel workbooks built for FDA QMSR and ISO
+            13485 medical device labeling reviews—free and ungated.
           </p>
         </div>
-        {/* <div className="mt-8 flex flex-wrap items-center gap-4">
-          <Button size="lg" variant="outline">
-            <Icon icon={InboxIcon} size={16} strokeWidth={2} />
-            Request a custom pack
-          </Button>
-          <Button size="lg">
-            <Icon icon={Download01Icon} size={16} strokeWidth={2} /> Download starter kit
-          </Button>
-        </div> */}
-      </div>
+      </TileRow>
 
-      <div className="relative w-full">
-        <div className="max-w-6xl mx-auto relative px-2 md:px-2 lg:px-0">
-          <DecorativeCornerCircleCustom
-            positionClassName="-bottom-15 -left-15"
-            rotation={270}
-          />
-          <DecorativeCornerCircleCustom
-            positionClassName="-bottom-15 -right-15"
-            rotation={180}
-          />
-          <DecorativeCornerCircleCustom
-            positionClassName="-top-15 -right-15"
-            rotation={90}
-          />
-
-          <div className="p-1 bg-muted rounded-2xl border border-border shadow-bottom-lg">
-            <div className="flex min-h-[28rem] items-center justify-center rounded-xl border border-border bg-background/80 shadow-none">
-              <p className="text-2xl md:text-4xl lg:text-6xl font-normal text-muted-foreground text-center">
-                Coming soon…
-              </p>
-            </div>
+      <TileRow
+        as="section"
+        aria-labelledby="featured-qmsr-template"
+        splitCenter
+        centerClassName="grid grid-cols-1 gap-px lg:grid-cols-[540px_1fr]"
+      >
+        <div className="flex flex-col justify-center gap-8 rounded-tile bg-tile px-5 py-8 sm:px-8 sm:py-10 lg:p-12">
+          <div className="flex flex-col gap-4">
+            <h2
+              id="featured-qmsr-template"
+              className="text-balance font-sans text-[28px] font-medium leading-[1.15] tracking-[-0.03em] text-foreground lg:text-[36px] lg:leading-[42px]"
+            >
+              FDA QMSR Checklist
+            </h2>
+            <p className="text-pretty font-ui text-body-m leading-[22px] text-muted-foreground sm:text-body-l sm:leading-[26px]">
+              A 20-point labeling and packaging pre-audit workbook covering
+              Medical Device File controls, US label content, UDI/GUDID
+              verification, and mix-up prevention under FDA&apos;s QMSR rule
+              (21 CFR § 820.45).
+            </p>
           </div>
 
-          {/* <div className="p-1 bg-muted rounded-2xl border border-border shadow-bottom-lg">
-            <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_2fr] gap-1">
-              <div className="rounded-xl flex flex-col gap-4 justify-between border border-border bg-background/80 p-4 md:p-6 shadow-none">
-                <div>
-                  <div>
-                    <div className="flex items-center gap-2 text-sm md:text-base font-semibold">
-                      Built for fast adoption
-                    </div>
-                    <p className="text-sm font-normal text-muted-foreground leading-relaxed">
-                      Each template includes clear guidance so teams can align
-                      quickly, reduce review cycles, and keep documentation
-                      consistent.
-                    </p>
-                  </div>
-                  <div className="mt-6 space-y-4">
-                    {toolkitSteps.map((step, index) => (
-                      <div key={step.title} className="flex gap-3">
-                        <div className="flex size-7 md:size-8 items-center justify-center rounded-full border border-border text-[11px] md:text-xs font-semibold shrink-0">
-                          {index + 1}
-                        </div>
-                        <div>
-                          <h4 className="text-sm font-semibold">
-                            {step.title}
-                          </h4>
-                          <p className="text-xs font-normal text-muted-foreground">
-                            {step.description}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className=" grid grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-border bg-background/80 p-3">
-                    <p className="text-xs font-normal text-muted-foreground">Formats</p>
-                    <p className="text-sm font-semibold">PDF, CSV, XLSX</p>
-                  </div>
-                  <div className="rounded-xl border border-border bg-background/80 p-3">
-                    <p className="text-xs font-normal text-muted-foreground">
-                      Designed for
-                    </p>
-                    <p className="text-sm font-semibold">Regulatory Affairs</p>
-                  </div>
-                </div>
-              </div>
-
-               <div className="rounded-xl border border-border bg-background/80 p-4 md:p-6 shadow-none">
-                <div className="flex flex-wrap items-center gap-2">
-                  {tags.map((tag) => (
-                    <Button
-                      key={tag}
-                      variant={activeTag === tag ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setActiveTag(tag)}
-                      className="rounded-full"
-                    >
-                      {tag}
-                    </Button>
-                  ))}
-                </div>
-                <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {filteredTemplates.map((item) => (
-                    <div
-                      key={item.title}
-                      className="rounded-xl flex flex-col justify-between gap-2 border border-border p-2 transition-colors hover:bg-accent/40"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="text-sm font-semibold">
-                              {item.title}
-                            </h4>
-                          </div>
-                           <p className="mt-2 text-sm font-normal text-muted-foreground leading-relaxed">
-                             {item.description}
-                           </p>
-                        </div>
-                        <Badge variant="outline" className="text-xs">
-                          {item.type}
-                        </Badge>
-                      </div>
-                      <div className="mt-4 flex items-center justify-between">
-                        <span className="text-xs font-normal text-muted-foreground">
-                          {item.format}
-                        </span>
-                        <Button variant="outline" size="sm">
-                          <Icon
-                            icon={Download01Icon}
-                            size={16}
-                            strokeWidth={2}
-                            className="mr-2"
-                          />
-                          Download
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div> */}
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href={QMSR_WORKBOOK_HREF}
+              download={QMSR_WORKBOOK_FILENAME}
+              data-attr="qmsr-checklist-download"
+              className={`${BUTTON_BASE} border border-primary-700 bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-primary-hover`}
+            >
+              <Icon icon={Download01Icon} size={15} strokeWidth={1.9} />
+              Download .xlsx
+            </a>
+          </div>
         </div>
-        <div className="absolute top-0 left-0 w-full h-0 border-b border-dashed border-border/80" />
-        <div className="absolute bottom-0 left-0 w-full h-0 border-b border-dashed border-border/80" />
-      </div>
-    </div>
+
+        <div className="relative flex min-h-[360px] items-center justify-center overflow-hidden rounded-tile bg-tile p-6 sm:p-8 lg:min-h-[436px] lg:p-10">
+          <div
+            aria-hidden="true"
+            className="tile-dots pointer-events-none absolute inset-0 opacity-60"
+          />
+          <QmsrChecklistIllustration />
+        </div>
+      </TileRow>
+
+      <SectionPoints points={TEMPLATE_POINTS} />
+
+      <TileSpacerRow />
+    </>
   );
 }

@@ -165,14 +165,16 @@ export function MembersInlineTrigger({
   users,
   titlePrefix,
   location,
+  max = 4,
 }: {
   users: User[];
   titlePrefix?: string;
   location: string;
+  max?: number;
 }) {
   const [open, setOpen] = useState(false);
-  const topFour = users?.slice(0, 4);
-  const extra = Math.max((users?.length ?? 0) - 4, 0);
+  const topFour = users?.slice(0, max);
+  const extra = Math.max((users?.length ?? 0) - max, 0);
 
   return (
     <>

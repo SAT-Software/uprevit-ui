@@ -1,13 +1,17 @@
 "use client";
 
+import { GuardedLink } from "@/components/common/GuardedLink";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import type { Workspace } from "@/types/workspace";
 import {
-  ArrowDown01Icon,
-  ComputerIcon,
-  MenuSquareIcon,
-  Moon02Icon,
+  Activity01Icon,
+  Chart02Icon,
+  CreditCardIcon,
   Settings01Icon,
-  Sun01Icon,
+  UnfoldMoreIcon,
+  User03Icon,
+  UserGroupIcon,
+  UserShield01Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
@@ -21,30 +25,68 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@uprevit/ui/components/ui/dropdown-menu";
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@uprevit/ui/components/ui/sidebar";
-import { useTheme } from "next-themes";
-import Link from "next/link";
+import Image from "next/image";
+
+function WorkspaceBadge({
+  logo,
+  name,
+}: {
+  logo?: string;
+  name?: string;
+}) {
+  if (logo) {
+    return (
+      <Avatar className="size-[30px] shrink-0 rounded-lg bg-transparent ring-1 ring-black/10 dark:ring-white/10">
+        <AvatarImage src={logo} alt={name} className="object-cover" />
+        <AvatarFallback className="rounded-lg bg-muted text-caption font-semibold text-foreground">
+          {name?.charAt(0)?.toUpperCase() ?? "U"}
+        </AvatarFallback>
+      </Avatar>
+    );
+  }
+
+  return (
+    <span className="flex size-[30px] shrink-0 items-center justify-center rounded-lg border border-stroke-primary bg-muted dark:border-edge-2 dark:bg-surface-2">
+      <Image
+        src="/uprevit-logo-black.svg"
+        alt="Uprevit"
+        width={16}
+        height={14}
+        className="object-contain dark:hidden"
+      />
+      <Image
+        src="/uprevit-logo-white.svg"
+        alt="Uprevit"
+        width={16}
+        height={14}
+        className="hidden object-contain dark:block"
+      />
+    </span>
+  );
+}
 
 export function SidebarNavWorkspace({
   workspace,
 }: {
   workspace: Workspace | null | undefined;
 }) {
-  const { isMobile } = useSidebar();
-  const { setTheme, theme } = useTheme();
+  const { isAdmin, isManager, canEdit, canManageBilling } =
+    useWorkspaceAccess();
+  const roleLabel = isAdmin
+    ? "Admin"
+    : isManager && !canEdit
+      ? "Manager"
+      : canEdit
+        ? "User"
+        : "Approver";
 
   return (
     <SidebarMenu>
@@ -53,105 +95,122 @@ export function SidebarNavWorkspace({
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              className="group/workspace h-11 rounded-lg px-2 transition-colors duration-150 ease-out hover:bg-surface-hover data-[state=open]:bg-surface-selected data-[state=open]:text-foreground"
             >
-              <Avatar className="h-8 w-8  grayscale">
-                <AvatarImage
-                  src={workspace?.logo}
-                  alt={workspace?.workspaceName}
-                />
-                <AvatarFallback>
-                  <Icon icon={MenuSquareIcon} size={16} strokeWidth={2} />
-                </AvatarFallback>
-              </Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">
+              <WorkspaceBadge
+                logo={workspace?.logo}
+                name={workspace?.workspaceName}
+              />
+              <div className="grid min-w-0 flex-1 text-left leading-tight">
+                <span className="truncate text-body-s leading-4 font-semibold text-foreground">
                   {workspace?.workspaceName}
                 </span>
-                <span className="text-muted-foreground truncate text-xs">
-                  {workspace?.companyName}
+                <span className="truncate text-caption leading-3.5 text-muted-foreground">
+                  {workspace?.companyName || "Uprevit workspace"}
                 </span>
               </div>
               <Icon
-                className="text-muted-foreground group-hover:text-foreground"
-                icon={ArrowDown01Icon}
-                size={16}
+                className="ml-auto shrink-0 text-faint-foreground transition-colors duration-150 ease-out group-hover/workspace:text-foreground"
+                icon={UnfoldMoreIcon}
+                size={14}
                 strokeWidth={2}
               />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
-            side={isMobile ? "bottom" : "right"}
-            align="end"
-            sideOffset={4}
+            className="w-[248px]"
+            side="bottom"
+            align="start"
+            sideOffset={8}
           >
             <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                <Avatar className="h-8 w-8 ">
-                  <AvatarImage
-                    src={workspace?.logo}
-                    alt={workspace?.workspaceName}
-                  />
-                  <AvatarFallback className="">
-                    <Icon icon={MenuSquareIcon} size={16} strokeWidth={2} />
-                  </AvatarFallback>
-                </Avatar>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">
+              <div className="flex items-center gap-2.5 px-2 py-2 text-left">
+                <WorkspaceBadge
+                  logo={workspace?.logo}
+                  name={workspace?.workspaceName}
+                />
+                <div className="grid min-w-0 flex-1 text-left leading-tight">
+                  <span className="truncate text-body-s leading-4 font-semibold text-foreground">
                     {workspace?.workspaceName}
                   </span>
-                  <span className="text-muted-foreground truncate text-xs">
-                    {workspace?.companyName}
+                  <span className="truncate text-caption leading-3.5 text-muted-foreground">
+                    {workspace?.companyName || "Uprevit workspace"}
                   </span>
                 </div>
+                <span className="shrink-0 rounded-tile border border-stroke-primary bg-muted px-1.5 py-0.5 text-caption leading-3 font-medium text-muted-foreground dark:border-edge-2 dark:bg-surface-3">
+                  {roleLabel}
+                </span>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger className="gap-2">
-                  <Icon
-                    icon={Sun01Icon}
-                    size={16}
-                    strokeWidth={2}
-                    className="dark:hidden"
-                  />
-                  <Icon
-                    icon={Moon02Icon}
-                    size={16}
-                    strokeWidth={2}
-                    className="hidden dark:block"
-                  />
-                  Theme
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  <DropdownMenuRadioGroup
-                    value={theme}
-                    onValueChange={setTheme}
-                  >
-                    <DropdownMenuRadioItem value="light">
-                      <Icon icon={Sun01Icon} size={16} strokeWidth={2} />
-                      Light
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="dark">
-                      <Icon icon={Moon02Icon} size={16} strokeWidth={2} />
-                      Dark
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="system">
-                      <Icon icon={ComputerIcon} size={16} strokeWidth={2} />
-                      System
-                    </DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              <DropdownMenuItem asChild>
-                <Link href={`/settings?tab=workspace`}>
-                  <Icon icon={Settings01Icon} size={16} strokeWidth={2} />
-                  Settings
-                </Link>
-              </DropdownMenuItem>
+              {isAdmin ? (
+                <>
+                  <DropdownMenuItem asChild>
+                    <GuardedLink href="/settings?tab=workspace">
+                      <Icon icon={Settings01Icon} size={15} strokeWidth={2} />
+                      Workspace settings
+                    </GuardedLink>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <GuardedLink href="/settings?tab=users">
+                      <Icon icon={UserGroupIcon} size={15} strokeWidth={2} />
+                      Members
+                    </GuardedLink>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <GuardedLink href="/settings?tab=admins">
+                      <Icon icon={UserShield01Icon} size={15} strokeWidth={2} />
+                      Admins
+                    </GuardedLink>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <GuardedLink href="/settings?tab=activity">
+                      <Icon icon={Activity01Icon} size={15} strokeWidth={2} />
+                      Activity log
+                    </GuardedLink>
+                  </DropdownMenuItem>
+                </>
+              ) : (
+                <>
+                  <DropdownMenuItem asChild>
+                    <GuardedLink href="/settings?tab=users">
+                      <Icon icon={UserGroupIcon} size={15} strokeWidth={2} />
+                      Members
+                    </GuardedLink>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <GuardedLink href="/settings?tab=profile">
+                      <Icon icon={User03Icon} size={15} strokeWidth={2} />
+                      Your settings
+                    </GuardedLink>
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuGroup>
+            {(canManageBilling || isManager) && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  {canManageBilling && (
+                    <DropdownMenuItem asChild>
+                      <GuardedLink href="/settings?tab=usage">
+                        <Icon icon={Chart02Icon} size={15} strokeWidth={2} />
+                        Usage
+                      </GuardedLink>
+                    </DropdownMenuItem>
+                  )}
+                  {isManager && (
+                    <DropdownMenuItem asChild>
+                      <GuardedLink href="/settings?tab=billing">
+                        <Icon icon={CreditCardIcon} size={15} strokeWidth={2} />
+                        Billing and invoices
+                      </GuardedLink>
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuGroup>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

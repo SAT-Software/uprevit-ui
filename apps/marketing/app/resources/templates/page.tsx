@@ -1,23 +1,57 @@
-"use client";
-
+import { pageMetadata, siteUrl } from "@/lib/metadata";
+import { JsonLd } from "@/components/JsonLd";
+import { TileGrid, TileSpacerRow } from "@uprevit/ui/components/common/TileGrid";
 import MarketingHeader from "@/features/marketing/marketing-header";
+import CTASection from "@/features/marketing/landing-page/CTASection";
 import FooterSection from "@/features/marketing/landing-page/FooterSection";
-import { DottedVerticalLines } from "@/features/marketing/landing-page/DottedVerticalLines";
 import TemplatesSection from "@/features/resources/templates/TemplatesSection";
+
+export const metadata = pageMetadata(
+  "Medical Device Labeling Templates",
+  "Ungated, audit-ready checklists and Excel workbooks built for FDA QMSR and ISO 13485 medical device labeling reviews.",
+  "/resources/templates",
+  true,
+);
+
+const templatesSchema = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "Medical Device Labeling Templates",
+  description:
+    "Ungated, audit-ready checklists and Excel workbooks built for FDA QMSR and ISO 13485 medical device labeling reviews.",
+  url: `${siteUrl}/resources/templates`,
+  publisher: {
+    "@type": "Organization",
+    name: "Uprevit",
+    url: siteUrl,
+  },
+};
 
 export default function TemplatesPage() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen relative bg-accent/50">
-      <MarketingHeader />
-      <div className="relative w-full">
-        <DottedVerticalLines />
-        <main className="relative z-10 w-full pt-8 md:pt-24">
-          <TemplatesSection />
-        </main>
-        <div className="relative z-35 w-full">
-          <FooterSection />
-        </div>
-      </div>
-    </div>
+    <TileGrid>
+      <JsonLd data={templatesSchema} />
+      <MarketingHeader inTileGrid />
+      <TileSpacerRow />
+      <main id="main-content" className="contents">
+        <TemplatesSection />
+        <CTASection
+          title="See your own labels"
+          mutedTitle="in Uprevit."
+          description="Bring one product. We'll set it up live, run it through review and export the release on the call."
+          primaryCta={{
+            label: "Book a demo",
+            href: "/contact?topic=demo",
+            dataAttr: "templates-cta-book-demo",
+          }}
+          secondaryCta={{
+            label: "Explore the platform",
+            href: "/platform/overview",
+            dataAttr: "templates-cta-platform",
+          }}
+        />
+      </main>
+      <FooterSection inTileGrid />
+    </TileGrid>
   );
 }

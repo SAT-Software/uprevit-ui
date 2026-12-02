@@ -92,8 +92,8 @@ const changeValueStyles: Record<
 > = {
   old: {
     circle:
-      "border-[var(--badge-warning-foreground)] bg-[var(--badge-warning-foreground)]/25",
-    text: "text-[var(--badge-warning-foreground)]",
+      "border-warning-strong bg-warning-strong/25",
+    text: "text-warning-strong",
   },
   new: {
     circle: "border-success bg-success/25",
@@ -101,8 +101,8 @@ const changeValueStyles: Record<
   },
   added: {
     circle:
-      "border-[var(--badge-info-foreground)] bg-[var(--badge-info-foreground)]/25",
-    text: "text-[var(--badge-info-foreground)]",
+      "border-info-strong bg-info-strong/25",
+    text: "text-info-strong",
   },
   deleted: {
     circle: "border-destructive bg-destructive/25",

@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
-import { getErrorMessage, getResponseErrorMessage } from "@/lib/api-error";
+import { getErrorMessage, getResponseError } from "@/lib/api-error";
+import type { MemberAccess } from "@/types/user";
 
 export function useInviteWorkspaceMembers() {
   const queryClient = useQueryClient();
@@ -9,7 +10,9 @@ export function useInviteWorkspaceMembers() {
   const workspaceId = auth.user?.profile.workspaceId;
 
   return useMutation({
-    mutationFn: async (users: { name: string; email: string }[]) => {
+    mutationFn: async (
+      users: ({ name: string; email: string } & MemberAccess)[],
+    ) => {
       const accessToken = auth.user?.access_token;
       if (!accessToken) throw new Error("User is not authenticated");
 
@@ -25,22 +28,28 @@ export function useInviteWorkspaceMembers() {
       });
 
       if (!response.ok) {
-        throw new Error(
-          await getResponseErrorMessage(response, "Failed to send invitations")
-        );
+        throw await getResponseError(response, "Failed to send invitations");
       }
 
       const data = await response.json();
       return data;
     },
     onSuccess: (data) => {
-      const results = data?.data as Array<{ status?: string }> | undefined;
+      const results = data?.data as
+        | Array<{ email?: string; status?: string; reason?: string }>
+        | undefined;
       const reactivatedCount = results?.filter(
         (result) => result.status === "Reactivated",
       ).length ?? 0;
       const invitedCount = results?.filter(
         (result) => result.status === "Success",
       ).length ?? 0;
+
+      const failed =
+        results?.filter((result) => result.status === "Failed") ?? [];
+      for (const result of failed) {
+        toast.error(`${result.email}: ${result.reason ?? "Invitation failed"}`);
+      }
 
       if (reactivatedCount > 0 && invitedCount === 0) {
         toast.success(
@@ -50,7 +59,7 @@ export function useInviteWorkspaceMembers() {
         );
       } else if (reactivatedCount > 0) {
         toast.success("Invitations sent and members reactivated");
-      } else {
+      } else if (invitedCount > 0) {
         toast.success("Invitations sent successfully");
       }
 

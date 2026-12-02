@@ -10,10 +10,14 @@ import {
 import ProfileTab from "@/features/workspace/settings/ProfileTab";
 import WorkspaceTab from "@/features/workspace/settings/WorkspaceTab";
 import UsageTab from "@/features/workspace/settings/UsageTab";
+import BillingTab from "@/features/workspace/settings/BillingTab";
 import AdminsTab from "@/features/workspace/settings/AdminsTab";
 import { InviteMembersDialog } from "@/features/workspace/settings/InviteMembersDialog";
 import UsersTab from "@/features/workspace/settings/UsersTab";
+import ActivityTab from "@/features/workspace/settings/ActivityTab";
 import {
+  Clock01Icon,
+  CreditCardIcon,
   Timer01Icon,
   DashboardSquare01Icon,
   UserIcon,
@@ -25,13 +29,17 @@ import { InfoTooltip } from "@/components/common/InfoTooltip";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ThemeToggle } from "@uprevit/ui/components/common/ThemeToggle";
 import { useAuth } from "react-oidc-context";
-import { isAdminProfile } from "@/utils/isAdmin";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 
 const LIST_QUERY_PARAMS = ["page", "limit", "sort", "order", "filters"];
-const ADMIN_TABS = ["admins", "workspace", "usage", "security"] as const;
+const ADMIN_TABS = ["admins", "workspace", "activity"] as const;
+const USAGE_TABS = ["usage"] as const;
+const MANAGER_TABS = ["billing"] as const;
+const OPEN_TABS = ["profile", "users"] as const;
+const ALL_TABS = [...OPEN_TABS, ...ADMIN_TABS, ...USAGE_TABS, ...MANAGER_TABS];
 
-function isAdminTab(tab: string | null) {
-  return tab !== null && (ADMIN_TABS as readonly string[]).includes(tab);
+function isTabIn(tabs: readonly string[], tab: string | null) {
+  return tab !== null && tabs.includes(tab);
 }
 
 function SettingsPage() {
@@ -41,12 +49,15 @@ function SettingsPage() {
   const pathname = usePathname();
   const router = useRouter();
   const auth = useAuth();
-  const isAdmin = isAdminProfile(auth.user?.profile);
-  const resolvedTab = tab === "billing" ? "usage" : tab;
+  const { isAdmin, isManager, canManageBilling } = useWorkspaceAccess();
+  const canOpenTab = (value: string | null) =>
+    isTabIn(ALL_TABS, value) &&
+    (!isTabIn(ADMIN_TABS, value) || isAdmin) &&
+    (!isTabIn(USAGE_TABS, value) || canManageBilling) &&
+    (!isTabIn(MANAGER_TABS, value) || isManager);
+  const tabAllowed = canOpenTab(tab);
   const activeTab =
-    resolvedTab && (!isAdminTab(resolvedTab) || isAdmin)
-      ? resolvedTab
-      : "profile";
+    tab && tabAllowed ? tab : "profile";
   const [pendingTab, setPendingTab] = useState<string | null>(null);
   const [syncedActiveTab, setSyncedActiveTab] = useState(activeTab);
 
@@ -61,9 +72,8 @@ function SettingsPage() {
     if (
       auth.isLoading ||
       !auth.isAuthenticated ||
-      isAdmin ||
-      !resolvedTab ||
-      !isAdminTab(resolvedTab)
+      !tab ||
+      tabAllowed
     ) {
       return;
     }
@@ -77,15 +87,15 @@ function SettingsPage() {
   }, [
     auth.isAuthenticated,
     auth.isLoading,
-    isAdmin,
     pathname,
-    resolvedTab,
+    tab,
+    tabAllowed,
     router,
     searchParams,
   ]);
 
   const handleTabChange = (value: string) => {
-    if (isAdminTab(value) && !isAdmin) {
+    if (!canOpenTab(value)) {
       return;
     }
 
@@ -134,20 +144,28 @@ function SettingsPage() {
               Users
             </TabsTrigger>
             {isAdmin ? (
-              <>
-                <TabsTrigger value="admins">
-                  <Icon icon={UserShield01Icon} size={14} strokeWidth={2} />
-                  Admins
-                </TabsTrigger>
-                <TabsTrigger value="usage">
-                  <Icon icon={Timer01Icon} size={14} strokeWidth={2} />
-                  Usage
-                </TabsTrigger>
-                {/* <TabsTrigger value="billing">
-                  <Icon icon={CreditCardIcon} size={16} strokeWidth={2} className="mr-2" />
-                  Billing
-                </TabsTrigger> */}
-              </>
+              <TabsTrigger value="admins">
+                <Icon icon={UserShield01Icon} size={14} strokeWidth={2} />
+                Admins
+              </TabsTrigger>
+            ) : null}
+            {isAdmin ? (
+              <TabsTrigger value="activity">
+                <Icon icon={Clock01Icon} size={14} strokeWidth={2} />
+                Activity
+              </TabsTrigger>
+            ) : null}
+            {canManageBilling ? (
+              <TabsTrigger value="usage">
+                <Icon icon={Timer01Icon} size={14} strokeWidth={2} />
+                Usage
+              </TabsTrigger>
+            ) : null}
+            {isManager ? (
+              <TabsTrigger value="billing">
+                <Icon icon={CreditCardIcon} size={14} strokeWidth={2} />
+                Billing
+              </TabsTrigger>
             ) : null}
           </TabsList>
         </div>
@@ -169,14 +187,17 @@ function SettingsPage() {
             {activeTab === "admins" && <AdminsTab />}
           </TabsContent>
 
+          <TabsContent value="activity" className="mt-0">
+            {activeTab === "activity" && <ActivityTab />}
+          </TabsContent>
+
           <TabsContent value="usage" className="mt-0">
             {activeTab === "usage" && <UsageTab />}
           </TabsContent>
 
-          {/* Billing Tab is kept hidden, it is disabled for now. Later on we will add new user group as manager which is not billed who can only handle this billing tab and can't do any other activities*/}
-          {/* <TabsContent value="billing" className="mt-6">
+          <TabsContent value="billing" className="mt-0">
             {activeTab === "billing" && <BillingTab />}
-          </TabsContent> */}
+          </TabsContent>
         </div>
       </Tabs>
     </div>

@@ -42,7 +42,7 @@ import {
   CreditCardIcon,
 } from "@hugeicons/core-free-icons";
 import type { IconProps } from "@uprevit/ui/components/common/Icon";
-import type { PlatformBillingDetail } from "@/types/billing";
+import type { PlatformBillingDetail, WorkspaceFreezesInput } from "@/types/billing";
 import type { UpdatePlatformBillingAccountInput } from "@/types/platform-admin";
 
 function fieldCellClassName() {
@@ -334,12 +334,12 @@ function WorkspaceFreezesCard({
 }: {
   data: PlatformBillingDetail;
   isPending: boolean;
-  onSave: (input: {
-    usageFreezeEnabled?: boolean;
-    accessFreezeEnabled?: boolean;
-  }) => Promise<void>;
+  onSave: (input: WorkspaceFreezesInput) => Promise<void>;
 }) {
   const { freezes } = data;
+  const deletionDeadline = freezes.endedAt
+    ? new Date(new Date(freezes.endedAt).getTime() + 90 * 24 * 60 * 60 * 1000).toISOString()
+    : null;
   const freezeFields = [
     {
       id: "usageFreeze",
@@ -357,6 +357,16 @@ function WorkspaceFreezesCard({
       value: <FreezeBadge enabled={freezes.accessFreeze.enabled} />,
       hint: "Blocks all login and usage for the workspace. Use only for full suspension scenarios.",
     },
+    {
+      id: "endedAt",
+      icon: Calendar03Icon,
+      label: "Contract ended on",
+      tooltip: BILLING_SUMMARY_FIELD_TOOLTIPS.endedAt,
+      value: freezes.endedAt ? formatToLocalDate(freezes.endedAt) : "Active",
+      hint: deletionDeadline
+        ? `Delete workspace data by ${formatToLocalDate(deletionDeadline)}.`
+        : "Set this when the customer leaves to start the 90-day deletion deadline.",
+    },
   ] as const;
 
   return (
@@ -372,7 +382,7 @@ function WorkspaceFreezesCard({
           onSave={onSave}
         />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2">
+      <div className="grid grid-cols-1 md:grid-cols-3">
         {freezeFields.map((field) => (
           <BillingFieldCell
             key={field.id}
@@ -396,10 +406,10 @@ function UsageMetricsGrid({ data }: { data: PlatformBillingDetail }) {
   );
 
   return (
-    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
       <UsageMetricCard
-        label="Active members"
-        info="Number of active members in this workspace for the current billing period."
+        label="Full seats"
+        info="Active Admins and Users. Manager-only members are free and don't use a seat."
         used={summary.usage.activeSeats}
         included={summary.usageLimits.seats}
         unit="seats"
@@ -412,6 +422,22 @@ function UsageMetricsGrid({ data }: { data: PlatformBillingDetail }) {
           summary.limitStatus.seats.used >= summary.limitStatus.seats.limit
         }
         colorClass="from-sky-400 via-sky-500 to-sky-600"
+      />
+      <UsageMetricCard
+        label="Approver seats"
+        info="Active Approvers. They can view the workspace and act on workflows assigned to them."
+        used={summary.usage.seatClasses.approver}
+        included={summary.usageLimits.approverSeats}
+        unit="seats"
+        usedValue={summary.limitStatus.approverSeats.used}
+        limitValue={summary.limitStatus.approverSeats.limit}
+        isOverLimit={summary.limitStatus.approverSeats.overLimit}
+        isAtLimit={
+          !summary.limitStatus.approverSeats.overLimit &&
+          summary.usageLimits.approverSeats > 0 &&
+          summary.limitStatus.approverSeats.used >= summary.limitStatus.approverSeats.limit
+        }
+        colorClass="from-violet-400 via-violet-500 to-violet-600"
       />
       <UsageMetricCard
         label="Exports"

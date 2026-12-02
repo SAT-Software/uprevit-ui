@@ -1,19 +1,16 @@
-import XLSX from "xlsx-js-style";
+import * as XLSX from "xlsx";
 import { COMPLIANCE_LANGUAGES } from "@/data/compliance-languages";
 import { COMPLIANCE_STANDARDS } from "@/data/compliance-standards";
 import { COUNTRIES } from "@/data/countries";
 import { DEVICE_CLASS_OPTIONS } from "@/data/device-classes";
 import { GEO_MARKETS } from "@/data/geo-markets";
+import { MAX_IMPORT_FILE_BYTES, MAX_IMPORT_FILE_MB, MAX_IMPORT_PRODUCTS } from "@/utils/product/product-import-limits";
 import { planKey } from "@/utils/product/product-import-review";
 import type {
   ImportComponent,
   ImportedProduct,
   ImportWorkbook,
 } from "@/types/product-import";
-
-export const MAX_IMPORT_FILE_MB = 200;
-export const MAX_IMPORT_FILE_BYTES = MAX_IMPORT_FILE_MB * 1024 * 1024;
-export const MAX_IMPORT_PRODUCTS = 5000;
 
 const SHEETS = {
   products: "products",
@@ -22,14 +19,13 @@ const SHEETS = {
   components: "label components",
 };
 const IGNORED_SHEETS = ["instructions", "lists"];
+const REMOVED_COLUMNS = ["department", "project number"];
 const REF_HEADERS = ["product ref (plan number)", "product ref", "plan number"];
 
 const PRODUCT_FIELDS = {
   "product name": "product_name",
   "product description": "product_description",
-  department: "department_name",
-  project: "project_name",
-  "project number": "project_number",
+  project: "project",
   "target date": "target_date",
   "market / geography": "market_geography",
   "country of origin": "country_of_origin",
@@ -146,9 +142,7 @@ function emptyProduct(row: Row): ImportedProduct {
     product_plan_number: row.ref,
     product_name: "",
     product_description: "",
-    department_name: "",
-    project_name: "",
-    project_number: "",
+    project: "",
     target_date: null,
     product_information: {
       market_geography: "",
@@ -169,7 +163,7 @@ function emptyProduct(row: Row): ImportedProduct {
 
 function readProducts(table: Table, notices: string[], date1904: boolean) {
   const customFieldColumns = table.headers.slice(1).filter(
-    (header) => !(key(header) in PRODUCT_FIELDS),
+    (header) => !(key(header) in PRODUCT_FIELDS) && !REMOVED_COLUMNS.includes(key(header)),
   );
   const products: ImportedProduct[] = [];
   let rowsWithoutRef = 0;
