@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { AuthContextProps, useAuth } from "react-oidc-context";
+import { toast } from "sonner";
 import {
   ApiError,
   getErrorMessage,
@@ -316,35 +317,50 @@ export function useSavedQueries<T = QueryCondition>(
     if (legacy.length === 0 || !claimLegacyImport(kind)) return;
 
     void (async () => {
+      const rejected: LegacySavedQuery[] = [];
+      const rejectedNames: string[] = [];
       for (const [index, item] of legacy.entries()) {
+        const trimmedName = typeof item?.name === "string" ? item.name.trim() : "";
         if (
-          typeof item?.name !== "string" ||
-          !item.name.trim() ||
+          !trimmedName ||
           !Array.isArray(item.conditions) ||
           item.conditions.length === 0 ||
-          ownNames.has(item.name.trim())
+          ownNames.has(trimmedName)
         ) {
           continue;
         }
         try {
           await createSavedQuery(auth, {
             kind,
-            name: item.name.trim(),
+            name: trimmedName,
             definition: toDefinition(item.conditions, item.conditionLogic),
             shared: false,
           });
         } catch (error) {
           if (error instanceof ApiError && error.status === 400) {
-            restoreLegacy(kind, legacy.slice(index + 1));
+            rejected.push(item);
+            rejectedNames.push(trimmedName);
+            restoreLegacy(kind, [...rejected, ...legacy.slice(index + 1)]);
             continue;
           }
+          restoreLegacy(kind, [...rejected, ...legacy.slice(index)]);
           releaseLegacyImport(kind);
           void invalidate();
           return;
         }
-        restoreLegacy(kind, legacy.slice(index + 1));
+        restoreLegacy(kind, [...rejected, ...legacy.slice(index + 1)]);
       }
-      removeLegacy(kind);
+      if (rejected.length > 0) {
+        restoreLegacy(kind, rejected);
+        const preview = rejectedNames.slice(0, 3).join(", ");
+        const extra =
+          rejectedNames.length > 3 ? ` and ${rejectedNames.length - 3} more` : "";
+        toast.warning(
+          `Could not import ${rejected.length} browser-saved ${rejected.length === 1 ? "query" : "queries"} (${preview}${extra}). They were kept locally.`,
+        );
+      } else {
+        removeLegacy(kind);
+      }
       releaseLegacyImport(kind);
       void invalidate();
     })();

@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.12.0] - 2026-12-01
 
 ### Added
 
@@ -13,14 +13,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added Approver and Manager access. Workspace admins pick a member's access when they invite them and can change it later from the Users and Admins tabs, including giving an Admin Manager access.
 - Added a Billing tab for Managers with the plan, current term, included seats, references, and invoices, plus an invoice page with line items and a PDF download.
 - Added Mark as paid on invoices for platform admins, which records a bank transfer in Chargebee.
+- Added the Workspace Audit Trail, Saved Report Queries, Export Jobs module, workbook tab exports, product capabilities, product tab registry, symbol tables shell, and report filters organized by entity and product tab.
+- Added Ask AI Zero Data Retention (ZDR) provider routing, docs chat limits, and contract end date UI.
+- Added the marketing site blog with per-post Open Graph images, blog newsletter signup (double opt-in confirm and unsubscribe), and public contact form with Cloudflare Turnstile.
+- Added the marketing Resources hub with the Free Tools hub and Label Diff comparator (including PDF verification report export), Templates hub with FDA QMSR labeling checklist, and country-by-country Standards Glossary.
+- Added marketing legal pages, a legal footer column, branded 404/error pages, SEO setup (`sitemap`, `robots`, `llms.txt`), PostHog analytics and conversion tracking with cookie consent, HTTP security headers, and Amplify deploy status checks.
 
 ### Updated
 
-- The Usage tab shows Full seats (Admins and Users) and Approver seats separately; Manager-only members are free.
-- The pricing page mentions the one-time platform fee, Approver seats, and free Manager-only members.
-- Updated the docs for the new access types, seat limits, and the Billing tab.
+- Migrated the product app and marketing site to the new design system tokens and redesigned the dashboard, navigation, overlays, entry/error/loading screens, pricing, contact, platform overview, and blog pages.
+- Upgraded Next.js, React, Node.js 24, and the SheetJS parser, and cut main-thread work and initial JS on marketing and app routes.
+- Styled headers and added autofilter in sheet exports, and redesigned invite and change-access dialogs.
+- The Usage tab shows Full seats (Admins and Users) and Approver seats separately; Manager-only members are free. The pricing page reflects the one-time platform fee, Approver seats, and free Manager-only members.
+- The import template has one optional Project column that matches an existing project's name or project number; missing projects show as errors in review until an existing project is assigned.
+- Updated the docs for the new access types, seat limits, and Billing tab, and showed the latest 10 releases on the changelog page.
+- Applied launch security hardening and fixed open bugs, Amplify Turbopack caching, and SSO pricing copy.
+- Updated monorepo package versions to `0.12.0`.
 
-- The import template has one optional Project column, which takes an existing project's name or project number. The import no longer creates departments or projects; a project that isn't found is shown as an error in review until an existing project is assigned.
+### Removed
+
+- Removed Univer and unused runtime dependencies, kept devtools out of production, and stopped retrying 4xx queries.
+- Removed unused marketing landing components and CloudFront marketing CDN configuration.
+- Removed automatic department and project creation from product template import.
 
 ## [0.11.0] - 2026-11-03
 
