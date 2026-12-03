@@ -400,31 +400,13 @@ export default function CreateProductDialog({
                     />
                     Letters &amp; numbers only
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                    <Icon
-                      icon={
-                        isPpnValid
-                          ? CheckmarkCircle02Icon
-                          : DashedLineCircleIcon
-                      }
-                      size={13}
-                      strokeWidth={2}
-                      className={cn(
-                        "shrink-0",
-                        isPpnValid
-                          ? "text-success-strong"
-                          : "text-faint-foreground/60",
-                      )}
-                    />
-                    Unique in workspace
-                  </span>
                 </div>
                 <p className="text-[11.5px] leading-[14px] text-faint-foreground">
                   Example:{" "}
                   <span className="font-mono text-muted-foreground">
                     PPN1234567
                   </span>{" "}
-                  · Cannot be changed after creation.
+                  · Must be unique in workspace and cannot be changed after creation.
                 </p>
               </div>
               <FieldError errors={[errors.ppn]} />

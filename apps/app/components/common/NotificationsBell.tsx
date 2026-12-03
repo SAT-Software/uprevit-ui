@@ -30,8 +30,7 @@ export function NotificationsBell() {
   const { data, isPending, isError, refetch } = useNotifications();
   const { mutate: markRead, isPending: isMarking } = useMarkNotificationsRead();
 
-  const notifications = data?.result.notifications ?? [];
-  const unreadNotifications = notifications.filter((n) => !n.readAt);
+  const unreadNotifications = data?.result.notifications ?? [];
   const unreadCount = data?.result.unreadCount ?? unreadNotifications.length;
 
   const markOpened = (notification: AppNotification) => {

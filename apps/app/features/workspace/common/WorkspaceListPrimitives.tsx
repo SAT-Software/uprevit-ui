@@ -450,14 +450,22 @@ export function WorkspaceSortableHeader<TData>({
   align?: "left" | "right";
 }) {
   const sorted = column.getIsSorted();
+  const headerClass = cn(
+    "flex h-9 w-full items-center gap-1 text-label leading-4 font-medium text-muted-foreground",
+    align === "right" && "justify-end",
+  );
 
-  const button = (
+  const button = !column.getCanSort() ? (
+    <div className={cn(headerClass, "cursor-default")}>
+      <span className="truncate">{title}</span>
+    </div>
+  ) : (
     <button
       type="button"
       onClick={() => column.toggleSorting(sorted === "asc")}
       className={cn(
-        "group flex h-9 w-full cursor-pointer items-center gap-1 text-label leading-4 font-medium text-muted-foreground outline-none transition-colors duration-150 ease-out hover:text-foreground focus-visible:text-foreground",
-        align === "right" && "justify-end",
+        headerClass,
+        "group cursor-pointer outline-none transition-colors duration-150 ease-out hover:text-foreground focus-visible:text-foreground",
       )}
     >
       <span className="truncate">{title}</span>

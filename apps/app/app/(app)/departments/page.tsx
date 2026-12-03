@@ -122,10 +122,7 @@ const DEPARTMENT_SORT_FIELDS = [
   "department_name",
   "department_description",
   "manager",
-  "projectCount",
-  "productCount",
   "users",
-  "createdOn",
   "actionAt",
 ];
 
@@ -270,6 +267,7 @@ function DepartmentsPage() {
         accessorKey: "projectCount",
         meta: { label: "Projects" },
         size: 108,
+        enableSorting: false,
         header: ({ column }) => (
           <WorkspaceSortableHeader
             column={column}
@@ -296,6 +294,7 @@ function DepartmentsPage() {
         accessorKey: "productCount",
         meta: { label: "Products" },
         size: 108,
+        enableSorting: false,
         header: ({ column }) => (
           <WorkspaceSortableHeader
             column={column}
@@ -345,6 +344,7 @@ function DepartmentsPage() {
         accessorKey: "createdOn",
         meta: { label: "Created" },
         size: 150,
+        enableSorting: false,
         header: ({ column }) => (
           <WorkspaceSortableHeader
             column={column}

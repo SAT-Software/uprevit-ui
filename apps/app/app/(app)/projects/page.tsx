@@ -109,8 +109,6 @@ const PROJECT_SORT_FIELDS = [
   "project_name",
   "project_description",
   "project_manager",
-  "department_name",
-  "productCount",
   "users",
   "createdOn",
   "actionAt",
@@ -274,6 +272,7 @@ function ProjectsPage() {
         accessorKey: "department_name",
         meta: { label: "Department" },
         size: 148,
+        enableSorting: false,
         header: ({ column }) => (
           <WorkspaceSortableHeader
             column={column}
@@ -308,6 +307,7 @@ function ProjectsPage() {
         accessorKey: "productCount",
         meta: { label: "Products" },
         size: 108,
+        enableSorting: false,
         header: ({ column }) => (
           <WorkspaceSortableHeader
             column={column}

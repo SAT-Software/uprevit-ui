@@ -45,7 +45,7 @@ export function useNotifications() {
     queryKey: [...NOTIFICATIONS_QUERY_KEY, "latest"],
     queryFn: ({ signal }) =>
       getNotifications(
-        { limit: NOTIFICATIONS_PREVIEW_LIMIT },
+        { limit: NOTIFICATIONS_PREVIEW_LIMIT, unread: true },
         { signal, auth },
       ),
     enabled: auth.isAuthenticated,

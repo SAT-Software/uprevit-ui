@@ -104,7 +104,6 @@ const DEPARTMENT_PROJECT_SORT_FIELDS = [
   "project_name",
   "project_description",
   "project_manager",
-  "productCount",
   "users",
   "createdOn",
   "modifiedOn",
@@ -259,6 +258,7 @@ export default function DepartmentPageProjectsTable({
         accessorKey: "productCount",
         meta: { label: "Products" },
         size: 108,
+        enableSorting: false,
         header: ({ column }) => (
           <WorkspaceSortableHeader
             column={column}
