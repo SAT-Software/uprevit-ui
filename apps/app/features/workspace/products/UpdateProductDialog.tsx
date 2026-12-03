@@ -13,10 +13,7 @@ import {
 import { ProductListItem } from "./productListItem";
 import { useUpdateProduct } from "@/hooks/product/useUpdateProduct";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
-import {
-  Cancel01Icon,
-  CheckmarkCircle01Icon,
-} from "@hugeicons/core-free-icons";
+import { PRODUCT_STATUS_LABELS } from "@/utils/product/product-lifecycle";
 
 export default function UpdateProductDialog({
   product,
@@ -78,6 +75,10 @@ export default function UpdateProductDialog({
     );
   };
 
+  const statusLabel = product.status
+    ? (PRODUCT_STATUS_LABELS[product.status] ?? product.status)
+    : "";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <AppDialogContent
@@ -85,6 +86,7 @@ export default function UpdateProductDialog({
         description="Update product details."
         variant="form"
         size="lg"
+        className="sm:max-w-[580px]"
         primaryAction={{
           label: "Update Product",
           loadingLabel: "Updating…",
@@ -92,11 +94,9 @@ export default function UpdateProductDialog({
           type: "submit",
           loading: isPending,
           disabled: isPending,
-          icon: CheckmarkCircle01Icon,
         }}
         secondaryAction={{
           label: "Cancel",
-          icon: Cancel01Icon,
         }}
       >
         <form
@@ -104,18 +104,19 @@ export default function UpdateProductDialog({
           onSubmit={handleSubmit(onSubmit)}
           noValidate
         >
-          <FieldGroup className="gap-4 p-4">
+          <FieldGroup className="gap-3.5 p-5">
             <Field>
               <FormFieldLabel
                 htmlFor={`${id}-ppn`}
                 label="Product Plan Number (PPN)"
-                tooltip="The unique identifier for this product. This cannot be changed."
+                className="[&_label]:text-muted-foreground"
               />
               <InputGroup size="md" className="bg-muted">
                 <InputGroupInput
                   id={`${id}-ppn`}
                   defaultValue={product.product_plan_number || ""}
                   type="text"
+                  className="font-mono"
                   disabled
                 />
               </InputGroup>
@@ -125,7 +126,6 @@ export default function UpdateProductDialog({
               <FormFieldLabel
                 htmlFor={`${id}-product-name`}
                 label="Product Name"
-                tooltip="The display name shown across the workspace for this product."
               />
               <InputGroup size="md" className="bg-background">
                 <InputGroupInput
@@ -145,26 +145,25 @@ export default function UpdateProductDialog({
               <FormFieldLabel
                 htmlFor={`${id}-description`}
                 label="Description"
-                tooltip="A short summary of the product's purpose and details."
                 optional
               />
               <InputGroup size="md" className="bg-background">
                 <InputGroupTextarea
                   id={`${id}-description`}
                   placeholder="Enter product description"
-                  className="min-h-24 resize-none"
+                  className="min-h-[72px] resize-none"
                   aria-invalid={errors.product_description ? "true" : "false"}
                   {...register("product_description")}
                 />
               </InputGroup>
             </Field>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <Field>
                 <FormFieldLabel
                   htmlFor={`${id}-department`}
                   label="Department"
-                  tooltip="The department this product belongs to."
+                  className="[&_label]:text-muted-foreground"
                 />
                 <InputGroup size="md" className="bg-muted">
                   <InputGroupInput
@@ -183,7 +182,7 @@ export default function UpdateProductDialog({
                 <FormFieldLabel
                   htmlFor={`${id}-project`}
                   label="Project"
-                  tooltip="The project this product belongs to."
+                  className="[&_label]:text-muted-foreground"
                 />
                 <InputGroup size="md" className="bg-muted">
                   <InputGroupInput
@@ -198,18 +197,19 @@ export default function UpdateProductDialog({
               </Field>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <Field>
                 <FormFieldLabel
                   htmlFor={`${id}-version`}
                   label="Version"
-                  tooltip="The current version of this product."
+                  className="[&_label]:text-muted-foreground"
                 />
                 <InputGroup size="md" className="bg-muted">
                   <InputGroupInput
                     id={`${id}-version`}
                     defaultValue={String(product.version ?? "")}
                     type="text"
+                    className="font-mono"
                     disabled
                   />
                 </InputGroup>
@@ -219,12 +219,12 @@ export default function UpdateProductDialog({
                 <FormFieldLabel
                   htmlFor={`${id}-status`}
                   label="Status"
-                  tooltip="The current workflow status of this product."
+                  className="[&_label]:text-muted-foreground"
                 />
                 <InputGroup size="md" className="bg-muted">
                   <InputGroupInput
                     id={`${id}-status`}
-                    defaultValue={product.status?.toLowerCase() ?? ""}
+                    defaultValue={statusLabel}
                     type="text"
                     disabled
                   />

@@ -18,11 +18,7 @@ import { useGetAllUserBookmarkFolders } from "@/hooks/bookmark/useGetAllUserBook
 import { useBookmarkProduct } from "@/hooks/product/useBookmarkProduct";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import {
-  Cancel01Icon,
-  CheckmarkCircle01Icon,
-  Folder02Icon,
-} from "@hugeicons/core-free-icons";
+import { Folder02Icon } from "@hugeicons/core-free-icons";
 
 interface FormValues {
   folderId: string;
@@ -92,6 +88,7 @@ export default function DialogBookmarkProduct({
       description="Choose a folder to save this product to your bookmarks."
       variant="form"
       size="md"
+      className="sm:max-w-[500px]"
       primaryAction={{
         label: "Add to Bookmarks",
         loadingLabel: "Adding…",
@@ -99,11 +96,9 @@ export default function DialogBookmarkProduct({
         type: "submit",
         loading: bookmarkProduct.isPending,
         disabled: !selectedFolderId || bookmarkProduct.isPending,
-        icon: CheckmarkCircle01Icon,
       }}
       secondaryAction={{
         label: "Cancel",
-        icon: Cancel01Icon,
       }}
     >
       <form
@@ -111,11 +106,13 @@ export default function DialogBookmarkProduct({
         onSubmit={handleSubmit(onSubmit)}
         noValidate
       >
-        <FieldGroup className="gap-4 p-4">
+        <FieldGroup className="gap-3.5 p-5">
           {product?.product_name ? (
-            <div className="rounded-lg border bg-muted/50 p-3">
-              <h4 className="text-sm font-medium">{product.product_name}</h4>
-              <p className="mt-1 text-xs text-muted-foreground">
+            <div className="space-y-0.5 rounded-lg border border-stroke-primary bg-subtle px-3.5 py-2.5 dark:border-edge-2 dark:bg-surface-2">
+              <h4 className="text-body-s leading-4 font-medium text-foreground">
+                {product.product_name}
+              </h4>
+              <p className="font-mono text-[11.5px] leading-[14px] text-muted-foreground">
                 Product ID: {product._id}
               </p>
             </div>
@@ -125,7 +122,6 @@ export default function DialogBookmarkProduct({
             <FormFieldLabel
               htmlFor={`${id}-folder`}
               label="Select Bookmark Folder"
-              tooltip="Choose a folder to organize this bookmarked product."
             />
             <Select
               value={selectedFolderId}
@@ -162,11 +158,14 @@ export default function DialogBookmarkProduct({
                         <div className="flex w-full items-center gap-2">
                           <Icon
                             icon={Folder02Icon}
-                            size={16}
-                            className="text-muted-foreground"
+                            size={14}
+                            strokeWidth={2}
+                            className="text-icon"
                           />
-                          <span className="flex-1">{folder.folder_name}</span>
-                          <span className="ml-auto text-xs text-muted-foreground">
+                          <span className="flex-1 truncate text-body-s">
+                            {folder.folder_name}
+                          </span>
+                          <span className="ml-auto text-[11.5px] text-muted-foreground tabular-nums">
                             {folder.products.length || 0} items
                           </span>
                         </div>

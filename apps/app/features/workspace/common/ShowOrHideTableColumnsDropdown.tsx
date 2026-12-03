@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ColumnsThreeCogIcon, Refresh04Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Table, Column } from "@tanstack/react-table";
@@ -14,7 +15,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@uprevit/ui/components/ui/dropdown-menu";
-import { Field, FieldGroup, FieldLabel } from "@uprevit/ui/components/ui/field";
 import {
   Tooltip,
   TooltipContent,
@@ -37,99 +37,108 @@ function ShowOrHideTableColumnsDropdown<TData>({
   table: Table<TData>;
   onResetDefault?: () => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const [tooltipOpen, setTooltipOpen] = useState(false);
+  const fixedColumns = table
+    .getAllColumns()
+    .filter((column) => !column.getCanHide() && column.id !== "actions");
+  const toggleableColumns = table
+    .getAllColumns()
+    .filter((column) => column.getCanHide() && column.id !== "actions");
+
   return (
-    <DropdownMenu>
-      <Tooltip>
+    <DropdownMenu
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (nextOpen) setTooltipOpen(false);
+      }}
+    >
+      <Tooltip
+        open={open ? false : tooltipOpen}
+        onOpenChange={(nextOpen) => {
+          if (!open) setTooltipOpen(nextOpen);
+        }}
+      >
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
               size="icon-xs"
-              aria-label="Show or hide table columns"
-              className="text-muted-foreground/60 hover:text-muted-foreground"
+              aria-label="Show or hide columns"
+              className="size-7 rounded-sm border-border bg-card text-icon shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-foreground dark:border-edge-2 dark:bg-surface-2 dark:hover:bg-surface-3"
             >
-              <Icon
-                icon={ColumnsThreeCogIcon}
-                size={16}
-                className="transition-colors duration-150 ease-out"
-              />
+              <Icon icon={ColumnsThreeCogIcon} size={13} strokeWidth={2} />
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
-        <TooltipContent>
-          <p>Show or hide table columns</p>
-        </TooltipContent>
+        <TooltipContent>Show or hide columns</TooltipContent>
       </Tooltip>
       <DropdownMenuContent
         align="end"
-        style={{ boxShadow: "0 12px 28px rgba(0, 0, 0, 0.18)" }}
+        className="w-52 rounded-xl border border-border bg-popover p-1.5 shadow-lg"
       >
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Fixed columns</DropdownMenuLabel>
-
-          {table
-            .getAllColumns()
-            .filter((column) => !column.getCanHide())
-            .map((column) => {
-              return (
-                <FieldGroup
+        {fixedColumns.length > 0 && (
+          <>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="px-2 py-1 text-caption font-medium text-faint-foreground">
+                Always shown
+              </DropdownMenuLabel>
+              {fixedColumns.map((column) => (
+                <div
                   key={column.id}
-                  className="mx-auto w-56 flex-flex-col focus:bg-accent focus:text-accent-foreground text-foreground relative flex cursor-default items-center gap-1 rounded-md py-1.5 pr-2 pl-2 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+                  aria-disabled="true"
+                  className="relative flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-label text-muted-foreground select-none"
                 >
-                  <Field orientation="horizontal">
-                    <Checkbox
-                      id={`column-visibility-${column.id}`}
-                      checked={column.getIsVisible()}
-                      disabled
-                    />
-                    <FieldLabel
-                      htmlFor={`column-visibility-${column.id}`}
-                      className="font-normal"
-                    >
-                      {getColumnLabel(column)}
-                    </FieldLabel>
-                  </Field>
-                </FieldGroup>
-              );
-            })}
-        </DropdownMenuGroup>
-
-        <DropdownMenuSeparator />
+                  <Checkbox
+                    checked={column.getIsVisible()}
+                    disabled
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className="pointer-events-none"
+                  />
+                  <span className="truncate font-normal text-muted-foreground">
+                    {getColumnLabel(column)}
+                  </span>
+                </div>
+              ))}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator className="my-1 bg-separator" />
+          </>
+        )}
 
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Active columns</DropdownMenuLabel>
-          {table
-            .getAllColumns()
-            .filter((column) => column.getCanHide())
-            .map((column) => {
-              return (
-                <FieldGroup
-                  key={column.id}
-                  className="mx-auto w-56 flex-flex-col focus:bg-accent focus:text-accent-foreground text-foreground relative flex cursor-default items-center gap-1 rounded-md py-1.5 pr-2 pl-2 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
-                >
-                  <Field orientation="horizontal">
-                    <Checkbox
-                      id={`column-visibility-${column.id}`}
-                      checked={column.getIsVisible()}
-                      onCheckedChange={(value) =>
-                        column.toggleVisibility(!!value)
-                      }
-                      onSelect={(event) => event.preventDefault()}
-                    />
-                    <FieldLabel
-                      htmlFor={`column-visibility-${column.id}`}
-                      className="font-normal"
-                    >
-                      {getColumnLabel(column)}
-                    </FieldLabel>
-                  </Field>
-                </FieldGroup>
-              );
-            })}
+          <DropdownMenuLabel className="px-2 py-1 text-caption font-medium text-faint-foreground">
+            Columns
+          </DropdownMenuLabel>
+          {toggleableColumns.map((column) => {
+            const isVisible = column.getIsVisible();
+            return (
+              <DropdownMenuItem
+                key={column.id}
+                role="menuitemcheckbox"
+                aria-checked={isVisible}
+                onSelect={(event) => {
+                  event.preventDefault();
+                  column.toggleVisibility(!isVisible);
+                }}
+                className="gap-2 rounded-md px-2 py-1.5 text-label font-normal text-foreground"
+              >
+                <Checkbox
+                  checked={isVisible}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className="pointer-events-none"
+                />
+                <span className="truncate">{getColumnLabel(column)}</span>
+              </DropdownMenuItem>
+            );
+          })}
         </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup className="group">
+        <DropdownMenuSeparator className="my-1 bg-separator" />
+        <DropdownMenuGroup>
           <DropdownMenuItem
+            className="gap-2 rounded-md px-2 py-1.5 text-label font-medium text-muted-foreground hover:text-foreground"
             onClick={() => {
               if (onResetDefault) {
                 onResetDefault();
@@ -138,13 +147,8 @@ function ShowOrHideTableColumnsDropdown<TData>({
               table.resetColumnVisibility();
             }}
           >
-            <Icon
-              icon={Refresh04Icon}
-              size={14}
-              strokeWidth={2}
-              className="text-muted-foreground/60 group-hover:text-foreground transition-colors duration-150 ease-out"
-            />
-            Reset Default
+            <Icon icon={Refresh04Icon} size={13} strokeWidth={2} />
+            Reset to default
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

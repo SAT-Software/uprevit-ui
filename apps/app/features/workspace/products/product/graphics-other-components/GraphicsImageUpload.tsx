@@ -9,6 +9,7 @@ import {
   type FileMetadata,
 } from "@/hooks/general/use-file-upload";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
+import { getNextImageSrc } from "@/utils/isNextImageSrc";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Delete02Icon,
@@ -34,15 +35,16 @@ export function GraphicsImageUpload({
   setRemoveImage?: (removed: boolean) => void;
 }) {
   const uploadId = useId();
+  const validInitialImageUrl = getNextImageSrc(imageUrl);
 
-  const initialFiles = imageUrl
+  const initialFiles = validInitialImageUrl
     ? [
         {
-          name: imageUrl.split("/").pop() || "image",
+          name: validInitialImageUrl.split("/").pop() || "image",
           size: 0,
           type: "image/*",
-          url: imageUrl,
-          id: `graphics-${imageUrl}`,
+          url: validInitialImageUrl,
+          id: `graphics-${validInitialImageUrl}`,
         },
       ]
     : [];
@@ -64,7 +66,7 @@ export function GraphicsImageUpload({
       : null);
 
   useEffect(() => {
-    const hadInitialImage = !!imageUrl;
+    const hadInitialImage = !!validInitialImageUrl;
 
     if (files.length === 0) {
       setNewImage(null);
@@ -81,7 +83,7 @@ export function GraphicsImageUpload({
 
     setNewImage(null);
     setRemoveImage?.(false);
-  }, [files, imageUrl, setNewImage, setRemoveImage]);
+  }, [files, validInitialImageUrl, setNewImage, setRemoveImage]);
 
   useEffect(() => {
     if (errors.length === 0) return;

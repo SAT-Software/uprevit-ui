@@ -23,11 +23,7 @@ import { useArchiveDepartment } from "@/hooks/department/useArchiveDepartment";
 import { useArchiveProject } from "@/hooks/project/useArchiveProject";
 import { cn } from "@uprevit/ui/lib/utils";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import {
-  Alert01Icon,
-  ArchiveIcon,
-  Cancel01Icon,
-} from "@hugeicons/core-free-icons";
+import { ArchiveIcon } from "@hugeicons/core-free-icons";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 
 export type ArchiveEntityType = "project" | "department";
@@ -36,16 +32,29 @@ export interface DialogArchiveEntityProps {
   id: string;
   entityName: string;
   entityType: ArchiveEntityType;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  trigger?: React.ReactNode;
+  hideTrigger?: boolean;
+  linkedSummary?: string;
 }
 
 export default function DialogArchiveEntity({
   id,
   entityName,
   entityType,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  trigger,
+  hideTrigger = false,
+  linkedSummary,
 }: DialogArchiveEntityProps) {
   const inputId = useId();
   const [value, setValue] = useState("");
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : uncontrolledOpen;
 
   const auth = useAuth();
   const isAdmin = isAdminProfile(auth.user?.profile);
@@ -65,8 +74,13 @@ export default function DialogArchiveEntity({
   }, [entityType, departmentArchive, projectArchive]);
 
   const disabled = value.trim() !== entityName.trim() || isPending;
-  const entityLabel =
-    entityType.charAt(0).toUpperCase() + entityType.slice(1);
+
+  function setOpenState(nextOpen: boolean) {
+    if (!isControlled) {
+      setUncontrolledOpen(nextOpen);
+    }
+    controlledOnOpenChange?.(nextOpen);
+  }
 
   async function handleConfirm() {
     if (!isAdmin) {
@@ -75,110 +89,118 @@ export default function DialogArchiveEntity({
     }
     if (disabled) return;
     await mutateAsync(id);
-    setOpen(false);
+    setOpenState(false);
     setValue("");
   }
 
   function handleOpenChange(nextOpen: boolean) {
-    setOpen(nextOpen);
+    setOpenState(nextOpen);
     if (!nextOpen) {
       setValue("");
     }
   }
 
+  const archiveLabel =
+    entityType === "department" ? "Archive department" : "Archive project";
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DialogTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={(e) => {
-                if (!isAdmin) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  toast.warning("Insufficient privileges, contact Admin");
-                  return;
-                }
-              }}
-            >
-              <Icon
-                className="transition-colors duration-150 ease-out"
-                icon={ArchiveIcon}
-                size={16}
-                strokeWidth={2}
-              />
-              Archive
-            </Button>
-          </DialogTrigger>
-        </TooltipTrigger>
-        <TooltipContent>
-          <div>
-            Archive the {entityType}. This action is reversible and you can
-            restore the {entityType} from
-            <Link
-              href="/archive"
-              className={cn(
-                buttonVariants({ variant: "link" }),
-                "text-xs -mx-1",
+      {!hideTrigger && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DialogTrigger asChild>
+              {trigger ?? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    if (!isAdmin) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      toast.warning("Insufficient privileges, contact Admin");
+                      return;
+                    }
+                  }}
+                >
+                  <Icon
+                    className="transition-colors duration-150 ease-out"
+                    icon={ArchiveIcon}
+                    size={16}
+                    strokeWidth={2}
+                  />
+                  Archive
+                </Button>
               )}
-            >
-              Archive
-            </Link>
-            page.
-          </div>
-        </TooltipContent>
-      </Tooltip>
-      <AppDialogContent
-        title={`Archive ${entityLabel}`}
-        description={`Archive ${entityName}. This action is reversible from the archive page.`}
-        variant="confirm-destructive"
-        size="md"
-        confirmContent={{
-          heading: "Final confirmation",
-          message: (
-            <>
-              You are archiving {entityType}{" "}
-              <strong>{entityName}</strong>. You can restore your {entityType}{" "}
-              anytime from the{" "}
+            </DialogTrigger>
+          </TooltipTrigger>
+          <TooltipContent>
+            <div>
+              Archive the {entityType}. This action is reversible and you can
+              restore the {entityType} from{" "}
               <Link
                 href="/archive"
-                className="underline underline-offset-4 hover:text-foreground"
+                className={cn(
+                  buttonVariants({ variant: "link" }),
+                  "text-xs -mx-1",
+                )}
               >
-                Archive page
-              </Link>
-              .
-            </>
-          ),
-          icon: Alert01Icon,
-        }}
+                Archive
+              </Link>{" "}
+              page.
+            </div>
+          </TooltipContent>
+        </Tooltip>
+      )}
+      <AppDialogContent
+        title={archiveLabel}
+        variant="confirm-destructive"
+        size="sm"
         primaryAction={{
-          label: "Archive",
+          label: archiveLabel,
           loadingLabel: "Archiving…",
           onClick: handleConfirm,
           loading: isPending,
           disabled,
-          icon: ArchiveIcon,
+          variant: "destructive",
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: isPending,
-          icon: Cancel01Icon,
         }}
       >
-        <FieldGroup className="gap-4 px-4 pb-4">
+        <FieldGroup className="gap-4 p-5">
+          <div className="flex items-start gap-3">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-destructive-soft text-destructive">
+              <Icon icon={ArchiveIcon} size={18} strokeWidth={1.8} />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <p className="text-body-m font-medium text-foreground">
+                Archive {entityName}?
+              </p>
+              <p className="text-body-s leading-relaxed text-muted-foreground">
+                Archiving {entityName} moves the {entityType}
+                {linkedSummary ? ` and its ${linkedSummary}` : " and its linked records"} to{" "}
+                <Link
+                  href="/archive"
+                  className="font-medium text-foreground underline underline-offset-2 hover:text-foreground/80"
+                >
+                  Archive
+                </Link>
+                . Admins can restore it anytime.
+              </p>
+            </div>
+          </div>
+
           <Field>
             <FormFieldLabel
               htmlFor={inputId}
-              label={`${entityLabel} name`}
-              tooltip={`Type "${entityName}" to confirm archiving.`}
+              label={`Type ${entityName} to confirm`}
             />
             <InputGroup size="md" className="bg-background">
               <InputGroupInput
                 id={inputId}
                 type="text"
-                placeholder={`Type ${entityName} to confirm`}
+                placeholder={entityName}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 autoComplete="off"

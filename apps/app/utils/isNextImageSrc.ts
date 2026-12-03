@@ -1,5 +1,5 @@
 export const isNextImageSrc = (src: string) =>
-  src.startsWith("/") ||
+  (src.startsWith("/") && !src.startsWith("//")) ||
   src.startsWith("http://") ||
   src.startsWith("https://");
 

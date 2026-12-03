@@ -2,15 +2,19 @@
 
 import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
-import { Icon } from "@uprevit/ui/components/common/Icon";
+import { ExportFormatIcon } from "@/features/workspace/exports/ExportJobsSheet";
 import { useExportProductPDF } from "@/hooks/product/useExportProductPDF";
 import { toast } from "sonner";
-import {
-  Cancel01Icon,
-  Download04Icon,
-  InformationCircleIcon,
-  Pdf01Icon,
-} from "@hugeicons/core-free-icons";
+
+const EXPORT_SECTIONS = [
+  "Product Information",
+  "Compliance Information",
+  "Label Components",
+  "Symbols & Graphics",
+  "Product Data",
+  "Operational Parameters",
+  "Label Tags",
+];
 
 interface DialogExportProductPDFProps {
   open: boolean;
@@ -58,66 +62,64 @@ export default function DialogExportProductPDF({
       <AppDialogContent
         title="Export Product"
         description="Export product data to a PDF file."
-        variant="confirm"
+        variant="custom"
         size="md"
-        confirmContent={{
-          heading: "Export to PDF",
-          message: (
-            <>
-              Queue an export for{" "}
-              <span className="font-medium text-foreground">
-                {product.product_name || "this product"}
-              </span>{" "}
-              as a PDF file. You can download it once processing finishes.
-            </>
-          ),
-          icon: Pdf01Icon,
-        }}
+        className="sm:max-w-[520px]"
         primaryAction={{
           label: "Export PDF",
           loadingLabel: "Exporting…",
           onClick: handleExport,
           loading: isPending,
           disabled: isPending,
-          icon: Download04Icon,
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: isPending,
-          icon: Cancel01Icon,
         }}
       >
-        <div className="space-y-4 px-4 pb-4">
-          <div className="space-y-2 rounded-lg bg-muted/50 p-3">
-            <div className="flex items-center gap-2 text-sm">
-              <Icon
-                icon={InformationCircleIcon}
-                size={16}
-                className="text-muted-foreground"
-              />
-              <span className="text-muted-foreground">Export includes:</span>
+        <div className="space-y-3.5 px-5 py-[18px]">
+          <div className="flex items-start gap-3">
+            <ExportFormatIcon format="pdf" size="lg" />
+            <div className="space-y-1">
+              <h4 className="text-body-m leading-[18px] font-semibold text-foreground">
+                Export to PDF
+              </h4>
+              <p className="text-[12.5px] leading-[18px] text-muted-foreground">
+                Queue an export for{" "}
+                <span className="font-medium text-foreground">
+                  {product.product_name || "this product"}
+                </span>{" "}
+                as a PDF file. You can download it once processing finishes.
+              </p>
             </div>
-            <ul className="ml-6 list-disc space-y-1 text-sm text-muted-foreground">
-              <li>Product Information</li>
-              <li>Compliance Information</li>
-              <li>Label Components</li>
-              <li>Symbols & Graphics</li>
-              <li>Product Data</li>
-              <li>Operational Parameters</li>
-              <li>Label Tags</li>
-            </ul>
+          </div>
+
+          <div className="space-y-2 rounded-lg border border-stroke-primary bg-subtle px-3.5 py-3 dark:border-edge-2 dark:bg-surface-2">
+            <p className="text-[12.5px] leading-4 font-medium text-muted-foreground">
+              Export includes:
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {EXPORT_SECTIONS.map((section) => (
+                <span
+                  key={section}
+                  className="inline-flex items-center rounded-sm border border-stroke-primary bg-card px-2 py-[3px] text-[11.5px] leading-[14px] text-foreground dark:border-edge-2 dark:bg-surface-3"
+                >
+                  {section}
+                </span>
+              ))}
+            </div>
           </div>
 
           {product.version ? (
-            <div className="flex items-center gap-2 rounded-lg bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 rounded-md bg-subtle px-3 py-2 text-[12.5px] leading-4 text-muted-foreground dark:bg-surface-2">
               <span>Exporting:</span>
               <span className="font-medium text-foreground">
                 Version {product.version}
               </span>
               {product.product_plan_number ? (
                 <>
-                  <span className="text-muted-foreground/50">•</span>
-                  <span className="font-mono text-xs">
+                  <span className="text-faint-foreground">•</span>
+                  <span className="font-mono text-label text-muted-foreground">
                     {product.product_plan_number}
                   </span>
                 </>

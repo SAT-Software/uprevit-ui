@@ -5,6 +5,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@uprevit/ui/components/ui/avatar";
+import { Button } from "@uprevit/ui/components/ui/button";
 import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import {
@@ -18,14 +19,21 @@ import {
   TooltipTrigger,
 } from "@uprevit/ui/components/ui/tooltip";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import { cn } from "@uprevit/ui/lib/utils";
 import { useMemo, useState } from "react";
-import { Search02Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
+import {
+  Cancel01Icon,
+  Search02Icon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons";
 
 export type User = {
   _id: string;
   name: string;
   email?: string;
   profileAvatar?: string;
+  userType?: string;
+  role?: string;
 };
 
 export interface MembersDialogProps {
@@ -35,26 +43,73 @@ export interface MembersDialogProps {
   titlePrefix?: string;
 }
 
+function getRoleMeta(role?: string) {
+  if (!role) return null;
+  const normalized = role.toLowerCase();
+  if (normalized === "admin") {
+    return {
+      label: "Admin",
+      className:
+        "border-primary-200 bg-primary-soft text-primary-text dark:border-primary-800/60",
+    };
+  }
+  if (normalized === "approver") {
+    return {
+      label: "Approver",
+      className: "border-warning/25 bg-warning-soft text-warning-strong",
+    };
+  }
+  const label =
+    normalized === "user"
+      ? "User"
+      : role.charAt(0).toUpperCase() + role.slice(1);
+  return {
+    label,
+    className:
+      "border-stroke-primary bg-muted text-fg-secondary dark:border-edge-2 dark:bg-surface-3",
+  };
+}
+
 function MembersSearchBar({
   value,
   onChange,
+  matchCount,
 }: {
   value: string;
   onChange: (v: string) => void;
+  matchCount?: number;
 }) {
   return (
-    <InputGroup size="lg">
+    <InputGroup
+      size="md"
+      className="h-9 rounded-md border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-edge-3 dark:bg-surface-2"
+    >
+      <InputGroupAddon>
+        <Icon icon={Search02Icon} size={14} strokeWidth={2} className="text-icon" />
+      </InputGroupAddon>
       <InputGroupInput
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Search…"
+        placeholder="Search by name or email..."
+        className="text-body-s placeholder:text-faint-foreground"
       />
-      <InputGroupAddon>
-        <Icon
-          icon={Search02Icon}
-          className="text-muted-foreground group-hover:text-foreground"
-        />
-      </InputGroupAddon>
+      {value ? (
+        <InputGroupAddon align="inline-end" className="gap-1.5">
+          {typeof matchCount === "number" ? (
+            <span className="text-caption font-normal text-faint-foreground tabular-nums">
+              {matchCount} {matchCount === 1 ? "match" : "matches"}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => onChange("")}
+            className="flex size-5 cursor-pointer items-center justify-center rounded-sm text-icon transition-colors hover:bg-surface-hover hover:text-foreground"
+          >
+            <Icon icon={Cancel01Icon} size={12} strokeWidth={2} />
+          </button>
+        </InputGroupAddon>
+      ) : null}
     </InputGroup>
   );
 }
@@ -69,27 +124,40 @@ function MemberRow({ member }: { member: User }) {
       ?.slice(0, 2);
   }, [member.name]);
 
+  const roleMeta = getRoleMeta(member.role ?? member.userType);
+
   return (
-    <div className="group flex items-center gap-2 transition-colors hover:bg-muted/50 p-2">
-      <Avatar className="h-9 w-9 border border-border">
+    <div className="flex items-center gap-3 px-5 py-3 transition-colors duration-150 ease-out hover:bg-surface-hover">
+      <Avatar className="size-9 shrink-0 border border-stroke-primary dark:border-edge-2">
         {member.profileAvatar ? (
           <AvatarImage src={member.profileAvatar} alt={member.name} />
         ) : null}
-        <AvatarFallback className="bg-muted text-xs font-medium text-muted-foreground">
+        <AvatarFallback className="bg-muted text-label font-medium text-fg-secondary dark:bg-surface-3">
           {initials}
         </AvatarFallback>
       </Avatar>
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="truncate text-sm font-medium leading-none text-foreground">
+        <p className="truncate text-body-s leading-[18px] font-medium text-foreground">
           {member.name}
         </p>
         {member.email ? (
-          <p className="truncate text-xs leading-none text-muted-foreground">
+          <p className="truncate text-label leading-4 text-muted-foreground">
             {member.email}
           </p>
         ) : null}
       </div>
+
+      {roleMeta ? (
+        <span
+          className={cn(
+            "inline-flex h-5 shrink-0 items-center rounded-sm border px-2 text-caption leading-4 font-medium",
+            roleMeta.className,
+          )}
+        >
+          {roleMeta.label}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -101,61 +169,98 @@ export function MembersDialog({
   titlePrefix,
 }: MembersDialogProps) {
   const [query, setQuery] = useState("");
+  const totalCount = users?.length ?? 0;
+  const trimmedQuery = query.trim();
 
   const filtered = useMemo(() => {
-    const q = query.toLowerCase().trim();
+    const q = trimmedQuery.toLowerCase();
     if (!q) return users;
     return users.filter((m: User) =>
       [m.name, m.email ?? ""].some((v) => v.toLowerCase().includes(q)),
     );
-  }, [users, query]);
+  }, [users, trimmedQuery]);
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) setQuery("");
+    onOpenChange(nextOpen);
+  };
 
   const title = (
     <span className="flex items-center gap-2">
-      {titlePrefix ? `${titlePrefix} ` : ""}Members
-      <span className="flex h-5 min-w-5 items-center justify-center rounded-full border border-border bg-muted px-1.5 text-[10px] font-medium text-muted-foreground">
-        {users?.length}
+      <span>Members</span>
+      <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-tile border border-stroke-primary bg-muted px-1.5 text-caption leading-3 font-medium text-muted-foreground tabular-nums dark:border-edge-2 dark:bg-surface-3">
+        {totalCount}
       </span>
     </span>
   );
 
+  const subtitle = titlePrefix
+    ? `People assigned to ${titlePrefix}.`
+    : "People assigned to this workspace item.";
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <AppDialogContent
         title={title}
-        description={`${titlePrefix ? `${titlePrefix} ` : ""}Members list`}
+        subtitle={subtitle}
         variant="inform"
-        size="sm"
+        size="md"
         className="max-h-[85vh]"
+        bodyClassName="max-h-[380px]"
+        secondaryAction={{ label: "Close" }}
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}
         headerExtra={
-          <div className="border-b border-border bg-muted/20 p-2">
-            <MembersSearchBar value={query} onChange={setQuery} />
-          </div>
+          totalCount > 0 ? (
+            <MembersSearchBar
+              value={query}
+              onChange={setQuery}
+              matchCount={trimmedQuery ? filtered.length : undefined}
+            />
+          ) : undefined
         }
-        // bodyClassName="p-2"
       >
-        <div className="space-y-2">
-          {filtered?.length ? (
-            filtered?.map((m: User) => <MemberRow key={m._id} member={m} />)
-          ) : (
-            <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted/50">
-                <Icon icon={UserGroupIcon} size={20} strokeWidth={2} />
-              </div>
-              <div className="space-y-0.5">
-                <p className="text-sm font-medium text-foreground">
-                  No members found
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Try searching for a different name
-                </p>
-              </div>
+        {filtered?.length ? (
+          <div className="divide-y divide-separator">
+            {filtered.map((m: User) => (
+              <MemberRow key={m._id} member={m} />
+            ))}
+          </div>
+        ) : (
+          <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+            <div className="flex size-10 items-center justify-center rounded-lg border border-stroke-primary bg-muted text-icon shadow-2xs dark:border-edge-2 dark:bg-surface-2">
+              <Icon
+                icon={trimmedQuery ? Search02Icon : UserGroupIcon}
+                size={18}
+                strokeWidth={1.8}
+              />
             </div>
-          )}
-        </div>
+            <div className="space-y-1">
+              <p className="text-body-m leading-5 font-medium text-foreground">
+                {trimmedQuery ? "No matching members" : "No members yet"}
+              </p>
+              <p className="max-w-xs text-body-s leading-5 text-muted-foreground">
+                {trimmedQuery
+                  ? `No members match "${trimmedQuery}".`
+                  : titlePrefix
+                    ? `No one is assigned to ${titlePrefix} yet.`
+                    : "No members are assigned yet."}
+              </p>
+            </div>
+            {trimmedQuery ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="default"
+                onClick={() => setQuery("")}
+                className="mt-1 h-8 rounded-md border-border bg-card px-3 text-label font-medium text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover"
+              >
+                Clear search
+              </Button>
+            ) : null}
+          </div>
+        )}
       </AppDialogContent>
     </Dialog>
   );
@@ -165,7 +270,7 @@ export function MembersInlineTrigger({
   users,
   titlePrefix,
   location,
-  max = 4,
+  max = 2,
 }: {
   users: User[];
   titlePrefix?: string;
@@ -173,7 +278,7 @@ export function MembersInlineTrigger({
   max?: number;
 }) {
   const [open, setOpen] = useState(false);
-  const topFour = users?.slice(0, max);
+  const visible = users?.slice(0, max) ?? [];
   const extra = Math.max((users?.length ?? 0) - max, 0);
 
   return (
@@ -183,24 +288,24 @@ export function MembersInlineTrigger({
           <button
             type="button"
             aria-label={`View ${location.toLowerCase()} members (${users?.length ?? 0})`}
-            className="flex cursor-pointer items-center gap-3 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex cursor-pointer items-center gap-1.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
               setOpen(true);
             }}
           >
-            <div className="flex items-center -space-x-2">
-              {topFour?.map((m) => {
-                return (
+            {visible.length > 0 ? (
+              <div className="flex items-center -space-x-2">
+                {visible.map((m) => (
                   <Avatar
                     key={m._id}
-                    className="h-6 w-6 ring-2 ring-background"
+                    className="size-6 ring-2 ring-card"
                   >
                     {m?.profileAvatar ? (
                       <AvatarImage src={m.profileAvatar} alt={m.name} />
                     ) : null}
-                    <AvatarFallback className="border border-border bg-muted text-[10px] text-muted-foreground">
+                    <AvatarFallback className="bg-muted text-[10px] font-semibold text-muted-foreground">
                       {m?.name
                         ?.split(" ")
                         ?.map((p) => p[0]?.toUpperCase())
@@ -208,32 +313,24 @@ export function MembersInlineTrigger({
                         ?.slice(0, 2)}
                     </AvatarFallback>
                   </Avatar>
-                );
-              })}
-
-              {extra > 0 ? (
-                <Avatar className="h-6 w-6 ring-2 ring-background">
-                  <AvatarFallback className="border border-border bg-muted text-[10px] text-muted-foreground">
-                    +{extra}
-                  </AvatarFallback>
-                </Avatar>
-              ) : null}
-
-              {users?.length === 0 ? (
-                <Avatar className="h-6 w-6 ring-2 ring-background">
-                  <AvatarFallback className="border border-border bg-muted text-[10px] text-muted-foreground">
-                    0
-                  </AvatarFallback>
-                </Avatar>
-              ) : null}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <Avatar className="size-6 ring-2 ring-card">
+                <AvatarFallback className="border border-border bg-muted text-[10px] font-medium text-muted-foreground tabular-nums">
+                  0
+                </AvatarFallback>
+              </Avatar>
+            )}
+            {extra > 0 ? (
+              <span className="text-label leading-4 text-icon tabular-nums">
+                +{extra}
+              </span>
+            ) : null}
           </button>
         </TooltipTrigger>
         <TooltipContent>
-          <p>
-            Members of this {location.toLowerCase()}. Select to see the full
-            list.
-          </p>
+          Members of this {location.toLowerCase()} · Click to view all
         </TooltipContent>
       </Tooltip>
 

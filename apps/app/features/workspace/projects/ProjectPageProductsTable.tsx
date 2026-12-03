@@ -1,33 +1,40 @@
 "use client";
 
-import { Button } from "@uprevit/ui/components/ui/button";
-import { ProductProgressCell } from "@/components/common/ProductProgressCell";
 import { EmptyState } from "@/components/common/EmptyState";
-import Link from "next/link";
-import {
-  Column,
-  ColumnDef,
-  flexRender,
-  getCoreRowModel,
-  SortingState,
-  useReactTable,
-  VisibilityState,
-} from "@tanstack/react-table";
-
-import { InfoTooltip } from "@/components/common/InfoTooltip";
-import { TableBodySkeleton } from "@/components/table/TableBodySkeleton";
-import { WorkspaceListControls } from "@/components/table/WorkspaceListControls";
-import { WorkspaceListPagination } from "@/components/table/WorkspaceListPagination";
-import { WorkspaceListPaginationSkeleton } from "@/components/table/WorkspaceListPaginationSkeleton";
-import { WorkspaceListToolbarSkeleton } from "@/components/table/WorkspaceListToolbarSkeleton";
-import ShowOrHideTableColumnsDropdown from "@/features/workspace/common/ShowOrHideTableColumnsDropdown";
 import {
   ErrorState,
   TABLE_BODY_STATE_MIN_HEIGHT,
 } from "@/components/common/ErrorState";
+import { ProductProgressCell } from "@/components/common/ProductProgressCell";
+import { WorkspaceListControls } from "@/components/table/WorkspaceListControls";
+import { WorkspaceListPagination } from "@/components/table/WorkspaceListPagination";
+import { WorkspaceListPaginationSkeleton } from "@/components/table/WorkspaceListPaginationSkeleton";
+import ShowOrHideTableColumnsDropdown from "@/features/workspace/common/ShowOrHideTableColumnsDropdown";
+import {
+  formatShortDate,
+  formatShortName,
+  getAuditEntries,
+  PRIMARY_CTA_CLASS,
+  SECONDARY_ACTION_CLASS,
+  WORKSPACE_PANEL_CLASS,
+  WorkspaceSortableHeader,
+  WorkspaceTableSearchInput,
+} from "@/features/workspace/common/WorkspaceListPrimitives";
+import DialogRemoveProductBookmark from "@/features/workspace/bookmarks/DialogRemoveProductBookmark";
+import CreateProductDialog from "@/features/workspace/products/CreateProductDialog";
+import DialogArchiveProduct from "@/features/workspace/products/DialogArchiveProduct";
+import DialogBookmarkProduct from "@/features/workspace/products/DialogBookmarkProduct";
+import DialogShareProduct from "@/features/workspace/products/DialogShareProduct";
+import { ProductBookmarkMenuItem } from "@/features/workspace/products/ProductBookmarkMenuItem";
+import {
+  ProductStatusCell,
+  ProductVersionCell,
+} from "@/features/workspace/products/ProductLifecycleCells";
+import { ProductOwnerCell } from "@/features/workspace/products/ProductMemberAvatar";
 import { useGetAllProducts } from "@/hooks/product/useGetAllProducts";
 import {
-  ListFilterColumn,
+  type ListFilter,
+  type ListFilterColumn,
   useWorkspaceListQuery,
 } from "@/lib/workspace-list-query";
 import type {
@@ -37,14 +44,33 @@ import type {
   ProductStatus,
   ProductTeam,
 } from "@/types/product";
-import { ProductOwnerCell } from "@/features/workspace/products/ProductMemberAvatar";
+import { isAdminProfile } from "@/utils/isAdmin";
 import {
-  ArrowDown01Icon,
-  ArrowUp01Icon,
+  ArchiveIcon,
+  ArrowUpRight01Icon,
   Blockchain03Icon,
-  UnfoldMoreIcon,
+  Link01Icon,
+  MoreHorizontalIcon,
+  PlusSignIcon,
 } from "@hugeicons/core-free-icons";
+import {
+  type ColumnDef,
+  flexRender,
+  getCoreRowModel,
+  type SortingState,
+  useReactTable,
+  type VisibilityState,
+} from "@tanstack/react-table";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import { Button } from "@uprevit/ui/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@uprevit/ui/components/ui/dropdown-menu";
+import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -58,12 +84,11 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@uprevit/ui/components/ui/tooltip";
+import { cn } from "@uprevit/ui/lib/utils";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import {
-  ProductStatusCell,
-  ProductVersionCell,
-} from "@/features/workspace/products/ProductLifecycleCells";
+import { useAuth } from "react-oidc-context";
 
 export type Item = ProductTeam & {
   _id: string;
@@ -75,6 +100,7 @@ export type Item = ProductTeam & {
   department_id: string;
   version: number;
   product_name: string;
+  product_description?: string;
   product_plan_number: string;
   project_id: string;
   status: ProductStatus;
@@ -94,7 +120,7 @@ export type Item = ProductTeam & {
 const PROJECT_PRODUCT_FILTER_COLUMNS: ListFilterColumn[] = [
   { name: "product_plan_number", label: "PPN", type: "text" },
   { name: "product_name", label: "Product Name", type: "text" },
-  { name: "department_name", label: "Department Name", type: "text" },
+  { name: "department_name", label: "Department", type: "text" },
   { name: "owner_name", label: "Owner", type: "text" },
   { name: "status", label: "Status", type: "text" },
   { name: "version", label: "Version", type: "number" },
@@ -121,167 +147,67 @@ const PROJECT_PRODUCT_SORT_FIELDS = [
   "_id",
 ];
 
-const columnHeaderMap = [
-  {
-    title: "PPN",
-    info: "Product Plan Number - Unique identifier for the product plan",
-  },
-  { title: "Product Name", info: "Name of the product" },
-  {
-    title: "Department",
-    info: "Name of the department this product belongs to",
-  },
-  { title: "Owner", info: "Product Owner accountable for this product" },
-  {
-    title: "Status",
-    info: "Lifecycle status of the product: Draft, Submitted, In Review, Released or Obsolete",
-  },
-  { title: "Version", info: "Latest version number of the product" },
-  {
-    title: "Progress",
-    info: "Completion progress in percentage of the product. How many tabs are completed out of 7",
-  },
-];
-
-const SortableHeader = ({
-  column,
-  title,
-}: {
-  column: Column<Item, unknown>;
-  title: string;
-}) => {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="h-10 group data-[state=open]:bg-accent hover:bg-muted/50 w-full flex justify-between items-center cursor-pointer"
-        >
-          <div className="flex items-center justify-between w-full gap-2">
-            <div className="flex items-center text-muted-foreground group-hover:text-foreground transition-colors duration-150 ease-out">
-              <span>{title}</span>
-            </div>
-            <div className="opacity-50 group-hover:opacity-100 transition-opacity duration-150 ease-out">
-              {column.getIsSorted() === "desc" ? (
-                <Icon icon={ArrowDown01Icon} className="ml-1 h-3 w-3" />
-              ) : column.getIsSorted() === "asc" ? (
-                <Icon icon={ArrowUp01Icon} className="ml-1 h-3 w-3" />
-              ) : (
-                <Icon icon={UnfoldMoreIcon} className="ml-1 h-3 w-3" />
-              )}
-            </div>
-          </div>
-        </button>
-      </TooltipTrigger>
-      <TooltipContent>
-        {columnHeaderMap.find((col) => col.title === title)?.info}
-      </TooltipContent>
-    </Tooltip>
-  );
+const DEFAULT_COLUMN_VISIBILITY: VisibilityState = {
+  department_name: false,
+  createdOn: false,
+  modifiedOn: false,
 };
 
-const columns: ColumnDef<Item>[] = [
-  {
-    accessorKey: "product_plan_number",
-    enableHiding: false,
-    size: 100,
-    header: ({ column }) => <SortableHeader column={column} title="PPN" />,
-    cell: ({ row }) => (
-      <div className="text-sm font-medium truncate">
-        {row.getValue("product_plan_number")}
-      </div>
-    ),
-  },
-  {
-    accessorKey: "product_name",
-    enableHiding: false,
-    size: 270,
-    minSize: 150,
-    header: ({ column }) => (
-      <SortableHeader column={column} title="Product Name" />
-    ),
-    cell: ({ row }) => (
-      <Link
-        href={`/products/${row.original._id}/product-information`}
-        className="block truncate text-sm font-medium rounded-sm hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        title={row.getValue("product_name")}
-        onClick={(event) => event.stopPropagation()}
-      >
-        {row.getValue("product_name")}
-      </Link>
-    ),
-  },
-  {
-    accessorKey: "department_name",
-    size: 160,
-    header: ({ column }) => (
-      <SortableHeader column={column} title="Department" />
-    ),
-    cell: ({ row }) => (
-      <div className="text-sm font-medium truncate">
-        {row.original?.department[0]?.department_name}
-      </div>
-    ),
-  },
-  {
-    id: "owner_name",
-    accessorFn: (row) => row.owner?.name ?? "",
-    size: 150,
-    header: ({ column }) => <SortableHeader column={column} title="Owner" />,
-    cell: ({ row }) => <ProductOwnerCell owner={row.original.owner} />,
-  },
-  {
-    accessorKey: "status",
-    size: 140,
-    minSize: 120,
-    maxSize: 170,
-    header: ({ column }) => <SortableHeader column={column} title="Status" />,
-    cell: ({ row }) => (
-      <ProductStatusCell
-        status={row.original?.status}
-        activeWorkflow={row.original?.active_workflow}
-      />
-    ),
-  },
-  {
-    accessorKey: "version",
-    size: 90,
-    minSize: 80,
-    maxSize: 110,
-    header: ({ column }) => <SortableHeader column={column} title="Version" />,
-    cell: ({ row }) => (
-      <ProductVersionCell
-        productId={row.original._id}
-        version={row.original.version}
-        releasedVersion={row.original?.released_version}
-      />
-    ),
-  },
-  {
-    accessorKey: "complete_count",
-    size: 90,
-    minSize: 90,
-    maxSize: 90,
-    header: ({ column }) => <SortableHeader column={column} title="Progress" />,
-    cell: ({ row }) => <ProductProgressCell product={row.original} />,
-  },
-];
-
-const PROJECT_PRODUCT_TABLE_COLUMN_COUNT = 7;
+type ActiveProductOverlay =
+  | { type: "share"; product: Item }
+  | { type: "bookmark"; product: Item }
+  | { type: "remove-bookmark"; product: Item; folderId: string }
+  | { type: "archive"; product: Item }
+  | null;
 
 export default function ProjectPageProductsTable({
   projectId,
+  projectName,
+  departmentId,
+  departmentName,
 }: {
   projectId: string;
+  projectName?: string;
+  departmentId?: string;
+  departmentName?: string;
 }) {
   const router = useRouter();
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const auth = useAuth();
+  const isAdmin = isAdminProfile(auth.user?.profile);
+
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(
+    DEFAULT_COLUMN_VISIBILITY,
+  );
+  const [activeOverlay, setActiveOverlay] =
+    useState<ActiveProductOverlay>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
 
   const listState = useWorkspaceListQuery({
     defaultSort: "product_name",
     allowedSortFields: PROJECT_PRODUCT_SORT_FIELDS,
     filterColumns: PROJECT_PRODUCT_FILTER_COLUMNS,
   });
+
+  const mergedFilters = useMemo<ListFilter[]>(() => {
+    const base = listState.query.filters;
+    if (!debouncedSearch) return base;
+    return [
+      ...base,
+      {
+        field: "product_name",
+        operator: "contains",
+        value: debouncedSearch,
+      },
+    ];
+  }, [debouncedSearch, listState.query.filters]);
 
   const {
     data: productsData,
@@ -290,18 +216,14 @@ export default function ProjectPageProductsTable({
     refetch: refetchProducts,
   } = useGetAllProducts({
     ...listState.query,
+    filters: mergedFilters,
     projectId,
   });
 
-  const data = (productsData?.result?.products || []) as Item[];
+  const data = (productsData?.result?.products ?? []) as Item[];
   const productsPagination = productsData?.result?.pagination;
-  const isProductsListBusy = isProductsPending;
+  const totalCount = productsPagination?.totalCount ?? data.length;
   const isProductsError = isProductsQueryError && !productsData;
-  const hasProductsToList =
-    isProductsListBusy ||
-    isProductsError ||
-    (productsPagination?.totalCount ?? 0) > 0 ||
-    listState.query.filters.length > 0;
 
   const sorting = useMemo<SortingState>(
     () => [
@@ -321,11 +243,303 @@ export default function ProjectPageProductsTable({
     }
   }, [listState.query.page, listState, productsPagination]);
 
+  const columns = useMemo<ColumnDef<Item>[]>(
+    () => [
+      {
+        accessorKey: "product_plan_number",
+        enableHiding: false,
+        meta: { label: "PPN" },
+        size: 104,
+        header: ({ column }) => (
+          <WorkspaceSortableHeader
+            column={column}
+            title="PPN"
+            tooltip="Product Plan Number - Unique identifier"
+          />
+        ),
+        cell: ({ row }) => (
+          <span className="block truncate font-mono text-label leading-4 text-fg-secondary tabular-nums">
+            {row.original.product_plan_number}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "product_name",
+        enableHiding: false,
+        meta: { label: "Product Name" },
+        header: ({ column }) => (
+          <WorkspaceSortableHeader
+            column={column}
+            title="Product Name"
+            tooltip="Name of the product"
+          />
+        ),
+        cell: ({ row }) => (
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <Link
+              href={`/products/${row.original._id}/product-information`}
+              onClick={(event) => event.stopPropagation()}
+              className="block truncate rounded-sm text-body-s leading-4 font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              title={row.original.product_name}
+            >
+              {row.original.product_name}
+            </Link>
+            {row.original.product_description ? (
+              <p className="truncate text-label leading-4 text-muted-foreground">
+                {row.original.product_description}
+              </p>
+            ) : null}
+          </div>
+        ),
+      },
+      {
+        id: "owner_name",
+        accessorFn: (row) => row.owner?.name ?? "",
+        meta: { label: "Owner" },
+        size: 140,
+        header: ({ column }) => (
+          <WorkspaceSortableHeader
+            column={column}
+            title="Owner"
+            tooltip="Product Owner accountable for this product"
+          />
+        ),
+        cell: ({ row }) => <ProductOwnerCell owner={row.original.owner} />,
+      },
+      {
+        accessorKey: "status",
+        meta: { label: "Status" },
+        size: 132,
+        header: ({ column }) => (
+          <WorkspaceSortableHeader
+            column={column}
+            title="Status"
+            tooltip="Lifecycle status of the product"
+          />
+        ),
+        cell: ({ row }) => (
+          <ProductStatusCell
+            status={row.original.status}
+            activeWorkflow={row.original.active_workflow}
+          />
+        ),
+      },
+      {
+        accessorKey: "version",
+        meta: { label: "Version" },
+        size: 104,
+        header: ({ column }) => (
+          <WorkspaceSortableHeader
+            column={column}
+            title="Version"
+            tooltip="Latest version number of the product"
+          />
+        ),
+        cell: ({ row }) => (
+          <ProductVersionCell
+            productId={row.original._id}
+            version={row.original.version}
+            releasedVersion={row.original.released_version}
+          />
+        ),
+      },
+      {
+        accessorKey: "complete_count",
+        meta: { label: "Progress" },
+        size: 104,
+        header: ({ column }) => (
+          <WorkspaceSortableHeader
+            column={column}
+            title="Progress"
+            tooltip="Completion progress across the 7 product tabs"
+          />
+        ),
+        cell: ({ row }) => <ProductProgressCell product={row.original} />,
+      },
+      {
+        accessorKey: "department_name",
+        meta: { label: "Department" },
+        size: 140,
+        header: ({ column }) => (
+          <WorkspaceSortableHeader
+            column={column}
+            title="Department"
+            tooltip="Department this product belongs to"
+          />
+        ),
+        cell: ({ row }) => (
+          <span className="block truncate text-body-s text-fg-secondary">
+            {row.original.department?.[0]?.department_name || "—"}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "createdOn",
+        meta: { label: "Created" },
+        size: 140,
+        header: ({ column }) => (
+          <WorkspaceSortableHeader
+            column={column}
+            title="Created"
+            tooltip="User and date of creation"
+          />
+        ),
+        cell: ({ row }) => {
+          const { createdLog } = getAuditEntries(row.original.auditLogs);
+          if (!createdLog) {
+            return <span className="text-label text-faint-foreground">—</span>;
+          }
+          return (
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate text-body-s leading-4 font-medium text-foreground">
+                {formatShortName(createdLog.actionBy)}
+              </span>
+              <span className="truncate text-label leading-4 text-muted-foreground">
+                {formatShortDate(createdLog.actionAt)}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "modifiedOn",
+        meta: { label: "Modified" },
+        size: 140,
+        header: ({ column }) => (
+          <WorkspaceSortableHeader
+            column={column}
+            title="Modified"
+            tooltip="User and date of last change"
+          />
+        ),
+        cell: ({ row }) => {
+          const { updatedLog } = getAuditEntries(row.original.auditLogs);
+          if (!updatedLog) {
+            return <span className="text-label text-faint-foreground">—</span>;
+          }
+          return (
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate text-body-s leading-4 font-medium text-foreground">
+                {formatShortName(updatedLog.actionBy)}
+              </span>
+              <span className="truncate text-label leading-4 text-muted-foreground">
+                {formatShortDate(updatedLog.actionAt)}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        id: "actions",
+        enableHiding: false,
+        size: 44,
+        header: () => <span className="sr-only">Actions</span>,
+        cell: ({ row }) => {
+          const product = row.original;
+          return (
+            <div
+              className="flex justify-end"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <DropdownMenu>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Actions for ${product.product_name}`}
+                        className="size-7 rounded-sm text-icon hover:bg-surface-selected hover:text-foreground"
+                      >
+                        <Icon
+                          icon={MoreHorizontalIcon}
+                          size={15}
+                          strokeWidth={2}
+                        />
+                      </Button>
+                    </DropdownMenuTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent>Row actions</TooltipContent>
+                </Tooltip>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-48 rounded-xl border border-border bg-popover p-1 shadow-lg"
+                >
+                  <DropdownMenuItem
+                    className="gap-2 rounded-md text-body-s"
+                    onClick={() =>
+                      router.push(
+                        `/products/${product._id}/product-information`,
+                      )
+                    }
+                  >
+                    <Icon
+                      icon={ArrowUpRight01Icon}
+                      size={14}
+                      strokeWidth={2}
+                      className="text-icon"
+                    />
+                    Open product
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="gap-2 rounded-md text-body-s"
+                    onClick={() =>
+                      setActiveOverlay({ type: "share", product })
+                    }
+                  >
+                    <Icon
+                      icon={Link01Icon}
+                      size={14}
+                      strokeWidth={2}
+                      className="text-icon"
+                    />
+                    Share link
+                  </DropdownMenuItem>
+                  <ProductBookmarkMenuItem
+                    productId={product._id}
+                    onAddBookmark={() =>
+                      setActiveOverlay({ type: "bookmark", product })
+                    }
+                    onRemoveBookmark={(folderId) => {
+                      setActiveOverlay({
+                        type: "remove-bookmark",
+                        product,
+                        folderId,
+                      });
+                    }}
+                  />
+                  {isAdmin && (
+                    <>
+                      <DropdownMenuSeparator className="my-1 bg-separator" />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        className="gap-2 rounded-md text-body-s"
+                        onClick={() =>
+                          setActiveOverlay({ type: "archive", product })
+                        }
+                      >
+                        <Icon icon={ArchiveIcon} size={14} strokeWidth={2} />
+                        Archive product
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          );
+        },
+      },
+    ],
+    [isAdmin, router],
+  );
+
   const table = useReactTable<Item>({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
     manualSorting: true,
+    enableSortingRemoval: false,
     onSortingChange: (updater) => {
       const nextSorting =
         typeof updater === "function" ? updater(sorting) : updater;
@@ -333,7 +547,6 @@ export default function ProjectPageProductsTable({
       if (!next) return;
       listState.setSort(next.id, next.desc ? "desc" : "asc");
     },
-    enableSortingRemoval: false,
     onColumnVisibilityChange: setColumnVisibility,
     state: {
       sorting,
@@ -341,154 +554,277 @@ export default function ProjectPageProductsTable({
     },
   });
 
+  const hasActiveSearchOrFilters =
+    listState.query.filters.length > 0 || debouncedSearch.length > 0;
+
   return (
-    <div className="px-2">
-      <div className="flex flex-col border rounded-2xl">
-        <div className="h-10 flex items-center justify-between border-b border-border bg-muted/60 pl-3 pr-2">
-          <div className="flex items-center gap-2">
-            <p className="text-sm font-medium">Products</p>
-            <InfoTooltip
-              content="All the products that belong to this project."
-              className="mt-0.5"
-            />
+    <>
+      <section className={cn(WORKSPACE_PANEL_CLASS, "flex flex-col")}>
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 pr-3 pl-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <h2 className="text-body-m leading-[18px] font-medium text-foreground">
+              Products
+            </h2>
+            {!isProductsPending && !isProductsError && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-sm bg-muted px-1.5 text-label font-medium text-icon tabular-nums">
+                {totalCount}
+              </span>
+            )}
           </div>
-          <div className="flex items-center gap-2">
-            {isProductsListBusy ? (
-              <WorkspaceListToolbarSkeleton />
-            ) : isProductsError ? null : (
+          <div className="flex shrink-0 items-center gap-1.5">
+            <WorkspaceTableSearchInput
+              value={searchInput}
+              onChange={setSearchInput}
+              placeholder="Search products"
+              matchCount={
+                debouncedSearch && !isProductsPending ? totalCount : undefined
+              }
+            />
+            {!isProductsError && (
               <>
-                <ShowOrHideTableColumnsDropdown table={table} />
                 <WorkspaceListControls
                   filters={listState.query.filters}
                   filterColumns={PROJECT_PRODUCT_FILTER_COLUMNS}
                   onApplyFilters={listState.setFilters}
                   onClearFilters={listState.clearFilters}
+                  tooltip="Filter products"
+                  align="end"
+                />
+                <ShowOrHideTableColumnsDropdown
+                  table={table}
+                  onResetDefault={() =>
+                    setColumnVisibility(DEFAULT_COLUMN_VISIBILITY)
+                  }
                 />
               </>
             )}
           </div>
         </div>
 
-        <div className="w-full">
+        <div className="overflow-x-auto">
           {isProductsError ? (
-            <ErrorState
-              variant="panel"
-              embedded
-              icon={Blockchain03Icon}
-              title="Failed to load products"
-              onRetry={() => refetchProducts()}
-              className={TABLE_BODY_STATE_MIN_HEIGHT}
-            />
-          ) : hasProductsToList ? (
-            <div className="flex flex-col items-end">
-              <div className="w-full">
-                <div className="w-full border-y border-border overflow-hidden">
-                  <Table className="table-fixed w-full">
-                    <colgroup>
-                      {table.getHeaderGroups()[0]?.headers.map((header) => (
-                        <col
-                          key={header.id}
-                          style={{ width: `${header.getSize()}px` }}
-                        />
-                      ))}
-                    </colgroup>
-                    <TableHeader className="bg-muted">
-                      {table.getHeaderGroups().map((headerGroup) => (
-                        <TableRow
-                          key={headerGroup.id}
-                          className="hover:bg-transparent"
-                        >
-                          {headerGroup.headers.map((header) => (
-                            <TableHead
-                              key={header.id}
-                              className="h-11 border-r border-border last:border-r-0"
+            <div className="border-t border-separator">
+              <ErrorState
+                variant="panel"
+                icon={Blockchain03Icon}
+                title="Failed to load products"
+                onRetry={() => refetchProducts()}
+                className={TABLE_BODY_STATE_MIN_HEIGHT}
+              />
+            </div>
+          ) : (
+            <Table className="w-full table-fixed">
+              <TableHeader className="border-y border-separator bg-muted/50">
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow
+                    key={headerGroup.id}
+                    className="border-b-0 hover:bg-transparent"
+                  >
+                    {headerGroup.headers.map((header) => (
+                      <TableHead
+                        key={header.id}
+                        style={{
+                          width:
+                            header.id === "product_name"
+                              ? undefined
+                              : header.getSize(),
+                        }}
+                        className="h-9 px-4 py-0 first:pl-4 last:pr-3"
+                      >
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableHeader>
+              <TableBody>
+                {isProductsPending ? (
+                  Array.from({ length: 5 }).map((_, idx) => (
+                    <TableRow
+                      key={idx}
+                      className="h-[60px] border-b border-separator hover:bg-transparent"
+                    >
+                      <TableCell className="px-4 py-0">
+                        <Skeleton className="h-3.5 w-16" />
+                      </TableCell>
+                      <TableCell className="px-4 py-0">
+                        <div className="space-y-1.5">
+                          <Skeleton className="h-3.5 w-48" />
+                          <Skeleton className="h-3 w-64" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-0">
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="size-[22px] rounded-full" />
+                          <Skeleton className="h-3.5 w-16" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-0">
+                        <Skeleton className="h-5 w-20 rounded-sm" />
+                      </TableCell>
+                      <TableCell className="px-4 py-0">
+                        <Skeleton className="h-5 w-8 rounded-sm" />
+                      </TableCell>
+                      <TableCell className="px-4 py-0">
+                        <Skeleton className="h-4 w-14" />
+                      </TableCell>
+                      <TableCell className="px-3 py-0">
+                        <Skeleton className="ml-auto size-7 rounded-sm" />
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : table.getRowModel().rows.length === 0 ? (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell
+                      colSpan={table.getVisibleLeafColumns().length}
+                      className="p-0"
+                    >
+                      <EmptyState
+                        icon={Blockchain03Icon}
+                        title={
+                          hasActiveSearchOrFilters
+                            ? "No matching products"
+                            : "No products yet"
+                        }
+                        description={
+                          hasActiveSearchOrFilters
+                            ? "Try adjusting your search or filters."
+                            : "Create your first product inside this project."
+                        }
+                        action={
+                          hasActiveSearchOrFilters ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="default"
+                              className={SECONDARY_ACTION_CLASS}
+                              onClick={() => {
+                                setSearchInput("");
+                                setDebouncedSearch("");
+                                listState.clearFilters();
+                              }}
                             >
-                              {header.isPlaceholder
-                                ? null
-                                : flexRender(
-                                    header.column.columnDef.header,
-                                    header.getContext(),
-                                  )}
-                            </TableHead>
-                          ))}
-                        </TableRow>
-                      ))}
-                    </TableHeader>
-                    <TableBody>
-                      {isProductsListBusy ? (
-                        <TableBodySkeleton
-                          columnCount={PROJECT_PRODUCT_TABLE_COLUMN_COUNT}
-                        />
-                      ) : table.getRowModel().rows?.length ? (
-                        table.getRowModel().rows.map((row) => (
-                          <TableRow
-                            key={row.id}
-                            data-state={row.getIsSelected() && "selected"}
-                            className="cursor-pointer hover:bg-muted/50"
-                            onClick={() =>
-                              router.push(
-                                `/products/${row.original._id}/product-information`,
-                              )
-                            }
-                          >
-                            {row.getVisibleCells().map((cell) => (
-                              <TableCell key={cell.id}>
-                                {flexRender(
-                                  cell.column.columnDef.cell,
-                                  cell.getContext(),
-                                )}
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      ) : (
-                        <TableRow>
-                          <TableCell colSpan={columns.length} className="p-0">
-                            <EmptyState
-                              embedded
-                              icon={Blockchain03Icon}
-                              title="No products found"
-                              description="Try changing your filters"
-                              action={
+                              Clear filters
+                            </Button>
+                          ) : (
+                            <CreateProductDialog
+                              defaultDepartmentId={departmentId}
+                              defaultDepartmentName={departmentName}
+                              defaultProjectId={projectId}
+                              defaultProjectName={projectName}
+                              trigger={
                                 <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={listState.clearFilters}
+                                  size="default"
+                                  className={PRIMARY_CTA_CLASS}
                                 >
-                                  Clear filters
+                                  <Icon
+                                    icon={PlusSignIcon}
+                                    size={15}
+                                    strokeWidth={2.25}
+                                  />
+                                  New product
                                 </Button>
                               }
                             />
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
-              <div className="flex h-10 w-full items-center">
-                {isProductsListBusy ? (
-                  <WorkspaceListPaginationSkeleton />
+                          )
+                        }
+                        className={TABLE_BODY_STATE_MIN_HEIGHT}
+                      />
+                    </TableCell>
+                  </TableRow>
                 ) : (
-                  <WorkspaceListPagination
-                    pagination={productsPagination}
-                    onPageChange={listState.setPage}
-                  />
+                  table.getRowModel().rows.map((row) => (
+                    <TableRow
+                      key={row.id}
+                      onClick={() =>
+                        router.push(
+                          `/products/${row.original._id}/product-information`,
+                        )
+                      }
+                      className="h-[60px] cursor-pointer border-b border-separator transition-colors duration-150 ease-out hover:bg-surface-hover"
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell
+                          key={cell.id}
+                          className="px-4 py-0 first:pl-4 last:pr-3"
+                        >
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
                 )}
-              </div>
-            </div>
-          ) : (
-            <EmptyState
-              embedded
-              icon={Blockchain03Icon}
-              title="No products found"
-              description="This project doesn't have any products yet"
-              className="border-t border-border"
-            />
+              </TableBody>
+            </Table>
           )}
         </div>
-      </div>
-    </div>
+
+        {(isProductsPending || (!isProductsError && data.length > 0)) && (
+          <div className="border-t border-separator">
+            {isProductsPending ? (
+              <div className="flex h-11 items-center px-4">
+                <WorkspaceListPaginationSkeleton />
+              </div>
+            ) : (
+              <WorkspaceListPagination
+                pagination={productsPagination}
+                onPageChange={listState.setPage}
+                itemLabel={{ singular: "product", plural: "products" }}
+              />
+            )}
+          </div>
+        )}
+      </section>
+
+      {activeOverlay?.type === "share" && (
+        <DialogShareProduct
+          open
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setActiveOverlay(null);
+          }}
+          product={activeOverlay.product}
+        />
+      )}
+
+      {activeOverlay?.type === "bookmark" && (
+        <DialogBookmarkProduct
+          open
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setActiveOverlay(null);
+          }}
+          product={activeOverlay.product}
+        />
+      )}
+
+      {activeOverlay?.type === "remove-bookmark" && (
+        <DialogRemoveProductBookmark
+          open
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setActiveOverlay(null);
+          }}
+          productId={activeOverlay.product._id}
+          productName={activeOverlay.product.product_name}
+          folderId={activeOverlay.folderId}
+        />
+      )}
+
+      {activeOverlay?.type === "archive" && (
+        <DialogArchiveProduct
+          open
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setActiveOverlay(null);
+          }}
+          product={activeOverlay.product}
+        />
+      )}
+    </>
   );
 }

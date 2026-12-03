@@ -9,6 +9,7 @@ import {
   type FileMetadata,
 } from "@/hooks/general/use-file-upload";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
+import { getNextImageSrc } from "@/utils/isNextImageSrc";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Delete02Icon,
@@ -31,15 +32,16 @@ export function ComponentImageUpload({
   setRemoveComponentImage?: (removed: boolean) => void;
 }) {
   const uploadId = useId();
+  const validInitialImageUrl = getNextImageSrc(imageUrl);
 
-  const initialFiles = imageUrl
+  const initialFiles = validInitialImageUrl
     ? [
         {
-          name: imageUrl.split("/").pop() || "image",
+          name: validInitialImageUrl.split("/").pop() || "image",
           size: 0,
           type: "image/*",
-          url: imageUrl,
-          id: `bg-${imageUrl}`,
+          url: validInitialImageUrl,
+          id: `bg-${validInitialImageUrl}`,
         },
       ]
     : [];
@@ -61,7 +63,7 @@ export function ComponentImageUpload({
       : null);
 
   useEffect(() => {
-    const hadInitialImage = !!imageUrl;
+    const hadInitialImage = !!validInitialImageUrl;
 
     if (files.length === 0) {
       setNewComponentImage(null);
@@ -78,7 +80,7 @@ export function ComponentImageUpload({
 
     setNewComponentImage(null);
     setRemoveComponentImage?.(false);
-  }, [files, imageUrl, setNewComponentImage, setRemoveComponentImage]);
+  }, [files, validInitialImageUrl, setNewComponentImage, setRemoveComponentImage]);
 
   useEffect(() => {
     if (errors.length === 0) return;

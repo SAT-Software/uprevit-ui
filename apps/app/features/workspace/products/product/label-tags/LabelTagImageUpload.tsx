@@ -9,6 +9,7 @@ import {
   type FileMetadata,
 } from "@/hooks/general/use-file-upload";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
+import { getNextImageSrc } from "@/utils/isNextImageSrc";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Delete02Icon,
@@ -30,15 +31,16 @@ export function LabelTagImageUpload({
   setRemoveLabelTagImage?: (removed: boolean) => void;
 }) {
   const uploadId = useId();
+  const validInitialImageUrl = getNextImageSrc(imageUrl);
 
-  const initialFiles = imageUrl
+  const initialFiles = validInitialImageUrl
     ? [
         {
-          name: imageUrl.split("/").pop() || "image",
+          name: validInitialImageUrl.split("/").pop() || "image",
           size: 0,
           type: "image/*",
-          url: imageUrl,
-          id: `label-tag-${imageUrl}`,
+          url: validInitialImageUrl,
+          id: `label-tag-${validInitialImageUrl}`,
         },
       ]
     : [];
@@ -60,7 +62,7 @@ export function LabelTagImageUpload({
       : null);
 
   useEffect(() => {
-    const hadInitialImage = !!imageUrl;
+    const hadInitialImage = !!validInitialImageUrl;
 
     if (files.length === 0) {
       setNewLabelTagImage(null);
@@ -77,7 +79,7 @@ export function LabelTagImageUpload({
 
     setNewLabelTagImage(null);
     setRemoveLabelTagImage?.(false);
-  }, [files, imageUrl, setNewLabelTagImage, setRemoveLabelTagImage]);
+  }, [files, validInitialImageUrl, setNewLabelTagImage, setRemoveLabelTagImage]);
 
   useEffect(() => {
     if (errors.length === 0) return;

@@ -2,9 +2,7 @@
 
 import {
   ArrowLeft01Icon,
-  ArrowLeftDoubleIcon,
   ArrowRight01Icon,
-  ArrowRightDoubleIcon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
@@ -27,6 +25,7 @@ type PaginationInfo = {
 type WorkspaceListPaginationProps = {
   pagination?: PaginationInfo;
   onPageChange: (page: number) => void;
+  itemLabel?: { singular: string; plural: string };
 };
 
 function getPageItems(
@@ -52,9 +51,10 @@ function getPageItems(
 export function WorkspaceListPagination({
   pagination,
   onPageChange,
+  itemLabel = { singular: "item", plural: "items" },
 }: WorkspaceListPaginationProps) {
   const currentPage = pagination?.currentPage ?? 1;
-  const totalPages = pagination?.totalPages ?? 1;
+  const totalPages = Math.max(pagination?.totalPages ?? 1, 1);
   const totalCount = pagination?.totalCount ?? 0;
   const limit = pagination?.limit ?? 10;
   const start = totalCount === 0 ? 0 : (currentPage - 1) * limit + 1;
@@ -63,77 +63,51 @@ export function WorkspaceListPagination({
   const canNext = currentPage < totalPages;
 
   return (
-    <div className="flex w-full items-center justify-between gap-3 pl-3 pr-2">
-      <div className="text-muted-foreground flex text-sm whitespace-nowrap">
-        <p
-          className="text-muted-foreground text-sm whitespace-nowrap"
-          aria-live="polite"
-        >
-          <span className="text-foreground tabular-nums">
-            {start}–{end}
-          </span>{" "}
-          of{" "}
-          <span className="text-foreground tabular-nums">
-            {totalCount} {totalCount === 1 ? "item" : "items"}
-          </span>
-        </p>
-      </div>
+    <div className="flex h-11 w-full items-center justify-between gap-3 px-4">
+      <p
+        className="text-label whitespace-nowrap text-muted-foreground"
+        aria-live="polite"
+      >
+        <span className="font-medium text-foreground tabular-nums">
+          {start}–{end}
+        </span>{" "}
+        of{" "}
+        <span className="tabular-nums">
+          {totalCount} {totalCount === 1 ? itemLabel.singular : itemLabel.plural}
+        </span>
+      </p>
       <Pagination className="mx-0 w-auto justify-end">
-        <PaginationContent>
+        <PaginationContent className="gap-1">
           <PaginationItem>
             <Button
-              variant="outline"
-              size="sm"
-              className="group disabled:pointer-events-none disabled:opacity-50"
-              onClick={() => onPageChange(1)}
-              disabled={!canPrevious}
-              aria-label="Go to first page"
-            >
-              <Icon
-                icon={ArrowLeftDoubleIcon}
-                className="text-muted-foreground group-hover:text-foreground transition-colors duration-150 ease-out"
-                size={16}
-                strokeWidth={2}
-              />
-            </Button>
-          </PaginationItem>
-          <PaginationItem>
-            <Button
-              variant="outline"
-              size="sm"
-              className="group disabled:pointer-events-none disabled:opacity-50"
+              variant="ghost"
+              size="icon-xs"
+              className="size-7 rounded-sm text-icon hover:bg-surface-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
               onClick={() => onPageChange(currentPage - 1)}
               disabled={!canPrevious}
               aria-label="Go to previous page"
             >
-              <Icon
-                icon={ArrowLeft01Icon}
-                className="text-muted-foreground group-hover:text-foreground transition-colors duration-150 ease-out"
-                size={16}
-                strokeWidth={2}
-              />
+              <Icon icon={ArrowLeft01Icon} size={14} strokeWidth={2} />
             </Button>
           </PaginationItem>
-          <PaginationItem className="mx-2 flex items-center gap-1 text-sm">
-            {getPageItems(currentPage, totalPages).map((item, index) =>
-              item === "ellipsis" ? (
+          {getPageItems(currentPage, totalPages).map((item, index) => (
+            <PaginationItem key={item === "ellipsis" ? `ellipsis-${index}` : item}>
+              {item === "ellipsis" ? (
                 <span
-                  key={`ellipsis-${index}`}
                   aria-hidden
-                  className="px-1 text-muted-foreground"
+                  className="flex size-7 items-center justify-center text-label text-faint-foreground"
                 >
                   …
                 </span>
               ) : (
                 <Button
-                  key={item}
                   variant={item === currentPage ? "outline" : "ghost"}
-                  size="icon-sm"
+                  size="icon-xs"
                   className={cn(
-                    "tabular-nums",
+                    "size-7 rounded-sm text-label font-medium tabular-nums",
                     item === currentPage
-                      ? "text-foreground"
-                      : "text-muted-foreground",
+                      ? "border-border bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)]"
+                      : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
                   )}
                   aria-label={`Page ${item}`}
                   aria-current={item === currentPage ? "page" : undefined}
@@ -141,41 +115,19 @@ export function WorkspaceListPagination({
                 >
                   {item}
                 </Button>
-              ),
-            )}
-          </PaginationItem>
+              )}
+            </PaginationItem>
+          ))}
           <PaginationItem>
             <Button
-              variant="outline"
-              size="sm"
-              className="group disabled:pointer-events-none disabled:opacity-50"
+              variant="ghost"
+              size="icon-xs"
+              className="size-7 rounded-sm text-icon hover:bg-surface-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
               onClick={() => onPageChange(currentPage + 1)}
               disabled={!canNext}
               aria-label="Go to next page"
             >
-              <Icon
-                icon={ArrowRight01Icon}
-                className="text-muted-foreground group-hover:text-foreground transition-colors duration-150 ease-out"
-                size={16}
-                strokeWidth={2}
-              />
-            </Button>
-          </PaginationItem>
-          <PaginationItem>
-            <Button
-              variant="outline"
-              size="sm"
-              className="group disabled:pointer-events-none disabled:opacity-50"
-              onClick={() => onPageChange(totalPages)}
-              disabled={!canNext}
-              aria-label="Go to last page"
-            >
-              <Icon
-                icon={ArrowRightDoubleIcon}
-                className="text-muted-foreground group-hover:text-foreground transition-colors duration-150 ease-out"
-                size={16}
-                strokeWidth={2}
-              />
+              <Icon icon={ArrowRight01Icon} size={14} strokeWidth={2} />
             </Button>
           </PaginationItem>
         </PaginationContent>
