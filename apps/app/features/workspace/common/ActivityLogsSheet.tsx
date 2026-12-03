@@ -57,16 +57,22 @@ type ActivityLogsSheetProps = {
   scopeType: AuditScopeType;
   scopeId: string;
   title?: string;
+  entityName?: string;
   tooltip?: string;
   trigger?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 export function ActivityLogsSheet({
   scopeType,
   scopeId,
   title = "Activity Logs",
+  entityName,
   tooltip = "All the timeline logs for this scope. When it was created or updated. What was updated/created/deleted. The user/admin who took the action. Date and time",
   trigger,
+  open,
+  onOpenChange,
 }: ActivityLogsSheetProps) {
   const auth = useAuth();
   const queryClient = useQueryClient();
@@ -126,24 +132,36 @@ export function ActivityLogsSheet({
     }
   };
 
+  const isControlled = open !== undefined;
+  const totalCount = data?.pages?.[0]?.result?.pagination?.totalCount;
+
   return (
-    <Sheet>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <SheetTrigger asChild>
-            {trigger ?? <Button variant="outline">Open</Button>}
-          </SheetTrigger>
-        </TooltipTrigger>
-        <TooltipContent>
-          Show Activity logs of this {scopeType}
-        </TooltipContent>
-      </Tooltip>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      {!isControlled && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <SheetTrigger asChild>
+              {trigger ?? <Button variant="outline">Open</Button>}
+            </SheetTrigger>
+          </TooltipTrigger>
+          <TooltipContent>
+            Show Activity logs of this {scopeType}
+          </TooltipContent>
+        </Tooltip>
+      )}
       <SheetContent
         className="flex flex-col gap-0 overflow-hidden p-0"
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
-        <SheetHeader>
-          <SheetTitle>{title}</SheetTitle>
+        <SheetHeader className="flex flex-row items-center gap-2 border-b border-separator px-4 py-3">
+          <SheetTitle className="font-sans text-body-m font-medium text-foreground">
+            {title}
+          </SheetTitle>
+          {entityName ? (
+            <span className="truncate rounded-sm bg-muted px-2 py-0.5 text-caption font-medium text-muted-foreground">
+              {entityName}
+            </span>
+          ) : null}
           <InfoTooltip
             className="mt-0.5"
             ContentClassName="z-105"
@@ -154,36 +172,28 @@ export function ActivityLogsSheet({
           ref={setPortalContainer}
           className="flex min-h-0 flex-1 flex-col pt-10"
         >
-          <div className="flex h-10 shrink-0 items-center justify-start gap-2 border-b bg-background px-2">
-            <InputGroup className="w-full">
+          <div className="flex h-11 shrink-0 items-center justify-start gap-1.5 border-b border-separator bg-background px-3">
+            <InputGroup size="sm" className="h-7 w-full rounded-sm bg-card">
+              <InputGroupAddon>
+                <Icon icon={Search02Icon} size={13} strokeWidth={2} className="text-icon" />
+              </InputGroupAddon>
               <InputGroupInput
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search logs…"
-                className="w-full text-sm"
+                className="w-full text-label"
               />
-              <InputGroupAddon>
-                <Icon icon={Search02Icon} size={14} strokeWidth={2} />
-              </InputGroupAddon>
-              <InputGroupAddon
-                className="text-muted-foreground/60 text-xs"
-                align="inline-end"
-              >
-                {search
-                  ? `${logs.length} result${logs.length > 1 ? "s" : ""}`
-                  : "0 results"}
-              </InputGroupAddon>
             </InputGroup>
             <Select value={action} onValueChange={setAction}>
-              <SelectTrigger className="w-auto shrink-0 truncate group">
+              <SelectTrigger className="group h-7 w-auto shrink-0 rounded-sm border-border bg-card px-2 text-label truncate">
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div className="flex min-w-0 items-center gap-1">
                       <Icon
                         icon={FilterVerticalIcon}
-                        size={14}
+                        size={13}
                         strokeWidth={2}
-                        className="shrink-0 text-muted-foreground/60 transition-colors duration-150 ease-out group-hover:text-foreground"
+                        className="shrink-0 text-icon transition-colors duration-150 ease-out group-hover:text-foreground"
                       />
                       <SelectValue placeholder="Action" />
                     </div>
@@ -193,7 +203,7 @@ export function ActivityLogsSheet({
               </SelectTrigger>
               <SelectContent container={portalContainer} className="z-110">
                 {actionFilters.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
+                  <SelectItem key={option.value} value={option.value} className="text-label">
                     {option.label}
                   </SelectItem>
                 ))}
@@ -205,13 +215,14 @@ export function ActivityLogsSheet({
                   type="button"
                   variant="outline"
                   size="icon-xs"
+                  className="size-7 shrink-0 rounded-sm border-border bg-card text-icon hover:bg-surface-hover hover:text-foreground"
                   onClick={handleRefreshLogs}
                   disabled={isFetching}
                   aria-label="Refresh logs"
                 >
                   <Icon
                     icon={Refresh04Icon}
-                    size={14}
+                    size={13}
                     strokeWidth={2}
                     className={cn(isFetching && "animate-spin")}
                   />
@@ -226,13 +237,22 @@ export function ActivityLogsSheet({
           >
             <ActivityLogsTimeline
               logs={logs}
-              className="w-auto py-3 pl-4 pr-2"
+              className="w-auto py-3 pl-4 pr-3"
               isInitialLoading={isLoading}
               isFetchingNextPage={isFetchingNextPage}
               isError={isError && !data}
               onRetry={() => refetch()}
             />
           </div>
+          {!isLoading && logs.length > 0 && (
+            <div className="flex h-9 shrink-0 items-center justify-between border-t border-separator px-4 text-caption text-muted-foreground">
+              <span className="tabular-nums">
+                Showing {logs.length}
+                {typeof totalCount === "number" ? ` of ${totalCount}` : ""} events
+              </span>
+              {hasNextPage ? <span>Scroll to load more</span> : null}
+            </div>
+          )}
         </div>
       </SheetContent>
     </Sheet>

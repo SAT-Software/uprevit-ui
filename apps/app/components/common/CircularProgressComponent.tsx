@@ -41,6 +41,7 @@ const CircularProgress = forwardRef<
         strokeDasharray={circumference}
         strokeDashoffset={offset}
         className={cn("transition-[stroke-dashoffset] duration-300 ease-out", {
+          "stroke-primary": colorClass.includes("primary"),
           "stroke-emerald-500": colorClass.includes("emerald"),
           "stroke-sky-500": colorClass.includes("sky"),
           "stroke-amber-500": colorClass.includes("amber"),

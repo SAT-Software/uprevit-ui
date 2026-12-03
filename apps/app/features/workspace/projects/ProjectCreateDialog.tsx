@@ -47,7 +47,6 @@ import AddUsersDropdown from "@/features/workspace/AddUsersDropdown";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
-  Cancel01Icon,
   Delete02Icon,
   KanbanIcon,
   PlusSignSquareIcon,
@@ -55,12 +54,12 @@ import {
   UploadSquare01Icon,
 } from "@hugeicons/core-free-icons";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
+import { getNextImageSrc } from "@/utils/isNextImageSrc";
 
 const PROJECT_IMAGE_ACCEPT =
   "image/png,image/jpg,image/jpeg,image/gif,image/webp";
 const PROJECT_IMAGE_MAX_SIZE = 500 * 1024;
-const PROJECT_IMAGE_HELPER_TEXT =
-  "Supports PNG, JPEG, JPG, GIF, WEBP (under 500KB)";
+const PROJECT_IMAGE_HELPER_TEXT = "PNG, JPG, WEBP under 500 KB";
 
 interface User {
   _id: string;
@@ -76,11 +75,31 @@ type FormValues = {
   department: string;
 };
 
-export default function ProjectCreateDialog() {
+export default function ProjectCreateDialog({
+  trigger,
+  defaultDepartmentId,
+  defaultDepartmentName,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  hideTrigger = false,
+}: {
+  trigger?: React.ReactNode;
+  defaultDepartmentId?: string;
+  defaultDepartmentName?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+} = {}) {
   const { canEdit } = useWorkspaceAccess();
   const id = useId();
 
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : uncontrolledOpen;
+  const setOpen = (nextOpen: boolean) => {
+    if (!isControlled) setUncontrolledOpen(nextOpen);
+    controlledOnOpenChange?.(nextOpen);
+  };
   const [selectedUsers, setSelectedUsers] = useState<User[]>([]);
   const [projectImage, setProjectImage] = useState<File | FileMetadata | null>(
     null,
@@ -93,7 +112,7 @@ export default function ProjectCreateDialog() {
   const [debouncedUserSearch, setDebouncedUserSearch] = useState("");
   const [selectedDepartmentLabel, setSelectedDepartmentLabel] = useState<
     string | null
-  >(null);
+  >(defaultDepartmentName ?? null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -188,7 +207,7 @@ export default function ProjectCreateDialog() {
       project_number: "",
       project_manager: "",
       project_description: "",
-      department: "",
+      department: defaultDepartmentId ?? "",
     },
     mode: "onSubmit",
   });
@@ -196,6 +215,15 @@ export default function ProjectCreateDialog() {
   useEffect(() => {
     register("department", { required: "Department is required" });
   }, [register]);
+
+  useEffect(() => {
+    if (defaultDepartmentId) {
+      setValue("department", defaultDepartmentId);
+    }
+    if (defaultDepartmentName) {
+      setSelectedDepartmentLabel(defaultDepartmentName);
+    }
+  }, [defaultDepartmentId, defaultDepartmentName, setValue]);
 
   const selectedDepartmentId = watch("department");
   const selectedDepartment = departments.find(
@@ -265,46 +293,45 @@ export default function ProjectCreateDialog() {
   if (!canEdit) return null;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DialogTrigger asChild>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={(e) => {
-                if (!isAdmin) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  toast.warning("Insufficient privileges, contact Admin");
-                  return;
-                }
-              }}
-            >
-              <Icon icon={PlusSignSquareIcon} size={16} strokeWidth={2} />
-              Create Project
-            </Button>
-          </DialogTrigger>
-        </TooltipTrigger>
-        <TooltipContent>Create a new project</TooltipContent>
-      </Tooltip>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen && !isAdmin) {
+          toast.warning("Insufficient privileges, contact Admin");
+          return;
+        }
+        setOpen(nextOpen);
+      }}
+    >
+      {!hideTrigger && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DialogTrigger asChild>
+              {trigger ?? (
+                <Button variant="default" size="sm">
+                  <Icon icon={PlusSignSquareIcon} size={16} strokeWidth={2} />
+                  Create Project
+                </Button>
+              )}
+            </DialogTrigger>
+          </TooltipTrigger>
+          <TooltipContent>Create a new project</TooltipContent>
+        </Tooltip>
+      )}
       <AppDialogContent
-        title="Create New Project"
-        description="Create a new project by providing details and adding members."
+        title="Create new project"
         variant="form"
         size="lg"
         primaryAction={{
-          label: "Create Project",
+          label: "Create project",
           loadingLabel: uploadingImage ? "Uploading…" : "Creating…",
           form: `mutate-project-form-${id}`,
           type: "submit",
           loading: uploadingImage || isPending,
           disabled: uploadingImage || isPending,
-          icon: PlusSignSquareIcon,
         }}
         secondaryAction={{
           label: "Cancel",
-          icon: Cancel01Icon,
         }}
       >
         <form
@@ -312,158 +339,160 @@ export default function ProjectCreateDialog() {
           onSubmit={handleSubmit(onSubmit)}
           noValidate
         >
-          <FieldGroup className="gap-4 p-4">
+          <FieldGroup className="gap-4 p-5">
             <Field>
               <ProjectImageUpload setProjectImage={setProjectImage} />
             </Field>
 
-            <Field data-invalid={!!errors.project_name}>
-              <FormFieldLabel
-                htmlFor={`${id}-project-name`}
-                label="Project Name"
-                tooltip="The display name shown across the workspace for this project."
-              />
-              <InputGroup size="md" className="bg-background">
-                <InputGroupInput
-                  id={`${id}-project-name`}
-                  placeholder="Enter project name"
-                  type="text"
-                  aria-invalid={errors.project_name ? "true" : "false"}
-                  {...register("project_name", {
-                    required: "Project name is required",
-                  })}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.35fr_1fr]">
+              <Field data-invalid={!!errors.project_name}>
+                <FormFieldLabel
+                  htmlFor={`${id}-project-name`}
+                  label="Project name"
                 />
-              </InputGroup>
-              <FieldError errors={[errors.project_name]} />
-            </Field>
+                <InputGroup size="md" className="bg-background">
+                  <InputGroupInput
+                    id={`${id}-project-name`}
+                    placeholder="Enter project name"
+                    type="text"
+                    aria-invalid={errors.project_name ? "true" : "false"}
+                    {...register("project_name", {
+                      required: "Project name is required",
+                    })}
+                  />
+                </InputGroup>
+                <FieldError errors={[errors.project_name]} />
+              </Field>
 
-            <Field data-invalid={!!errors.project_number}>
-              <FormFieldLabel
-                htmlFor={`${id}-project-number`}
-                label="Project Number"
-                tooltip="A unique identifier or reference number for this project."
-              />
-              <InputGroup size="md" className="bg-background">
-                <InputGroupInput
-                  id={`${id}-project-number`}
-                  placeholder="Enter project number"
-                  type="text"
-                  aria-invalid={errors.project_number ? "true" : "false"}
-                  {...register("project_number", {
-                    required: "Project number is required",
-                  })}
+              <Field data-invalid={!!errors.project_number}>
+                <FormFieldLabel
+                  htmlFor={`${id}-project-number`}
+                  label="Project number"
+                  tooltip="Unique identifier used across reports and exports."
                 />
-              </InputGroup>
-              <FieldError errors={[errors.project_number]} />
-            </Field>
+                <InputGroup size="md" className="bg-background">
+                  <InputGroupInput
+                    id={`${id}-project-number`}
+                    placeholder="Enter project number"
+                    type="text"
+                    aria-invalid={errors.project_number ? "true" : "false"}
+                    {...register("project_number", {
+                      required: "Project number is required",
+                    })}
+                  />
+                </InputGroup>
+                <FieldError errors={[errors.project_number]} />
+              </Field>
+            </div>
 
-            <Field data-invalid={!!errors.department}>
-              <FormFieldLabel
-                htmlFor={`${id}-department`}
-                label="Department"
-                tooltip="The department this project belongs to."
-              />
-              <Popover
-                open={departmentPopoverOpen}
-                onOpenChange={setDepartmentPopoverOpen}
-              >
-                <PopoverTrigger asChild>
-                  <Button
-                    id={`${id}-department`}
-                    type="button"
-                    variant="outline"
-                    size="default"
-                    role="combobox"
-                    aria-expanded={departmentPopoverOpen}
-                    className="w-full justify-between bg-background font-normal"
-                  >
-                    <span className="truncate">
-                      {selectedDepartmentLabel ||
-                        selectedDepartment?.department_name ||
-                        "Select department"}
-                    </span>
-                    <Icon
-                      icon={UnfoldMoreIcon}
-                      size={16}
-                      className="ml-2 shrink-0 opacity-50"
-                    />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  className="w-(--radix-popover-trigger-width) p-0"
-                  align="start"
-                  onWheel={(event) => event.stopPropagation()}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field data-invalid={!!errors.department}>
+                <FormFieldLabel
+                  htmlFor={`${id}-department`}
+                  label="Department"
+                />
+                <Popover
+                  open={departmentPopoverOpen}
+                  onOpenChange={setDepartmentPopoverOpen}
                 >
-                  <Command shouldFilter={false}>
-                    <CommandInput
-                      placeholder="Search departments…"
-                      className="h-9"
-                      value={departmentSearch}
-                      onValueChange={setDepartmentSearch}
-                    />
-                    <CommandList onScroll={handleDepartmentListScroll}>
-                      <CommandEmpty>
-                        {isDepartmentsPending
-                          ? "Loading departments…"
-                          : isDepartmentsError
-                            ? "Failed to load departments."
-                            : "No department found."}
-                      </CommandEmpty>
-                      <CommandGroup>
-                        {departments.map((dept: Department) => (
-                          <CommandItem
-                            key={dept._id}
-                            value={dept.department_name}
-                            onSelect={() => {
-                              setValue("department", dept._id || "", {
-                                shouldDirty: true,
-                                shouldValidate: true,
-                              });
-                              setSelectedDepartmentLabel(dept.department_name);
-                              setDepartmentPopoverOpen(false);
-                            }}
-                          >
-                            <span className="truncate">
-                              {dept.department_name}
-                            </span>
-                          </CommandItem>
-                        ))}
-                        {isFetchingNextPage && (
-                          <div className="flex items-center justify-center py-2">
-                            <Spinner className="size-4" />
-                          </div>
-                        )}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-              <FieldError errors={[errors.department]} />
-            </Field>
+                  <PopoverTrigger asChild>
+                    <Button
+                      id={`${id}-department`}
+                      type="button"
+                      variant="outline"
+                      size="default"
+                      role="combobox"
+                      aria-expanded={departmentPopoverOpen}
+                      className="w-full justify-between bg-background font-normal"
+                    >
+                      <span className="truncate">
+                        {selectedDepartmentLabel ||
+                          selectedDepartment?.department_name ||
+                          "Select department"}
+                      </span>
+                      <Icon
+                        icon={UnfoldMoreIcon}
+                        size={16}
+                        className="ml-2 shrink-0 opacity-50"
+                      />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    className="w-(--radix-popover-trigger-width) p-0"
+                    align="start"
+                    onWheel={(event) => event.stopPropagation()}
+                  >
+                    <Command shouldFilter={false}>
+                      <CommandInput
+                        placeholder="Search departments…"
+                        className="h-9"
+                        value={departmentSearch}
+                        onValueChange={setDepartmentSearch}
+                      />
+                      <CommandList onScroll={handleDepartmentListScroll}>
+                        <CommandEmpty>
+                          {isDepartmentsPending
+                            ? "Loading departments…"
+                            : isDepartmentsError
+                              ? "Failed to load departments."
+                              : "No department found."}
+                        </CommandEmpty>
+                        <CommandGroup>
+                          {departments.map((dept: Department) => (
+                            <CommandItem
+                              key={dept._id}
+                              value={dept.department_name}
+                              onSelect={() => {
+                                setValue("department", dept._id || "", {
+                                  shouldDirty: true,
+                                  shouldValidate: true,
+                                });
+                                setSelectedDepartmentLabel(
+                                  dept.department_name,
+                                );
+                                setDepartmentPopoverOpen(false);
+                              }}
+                            >
+                              <span className="truncate">
+                                {dept.department_name}
+                              </span>
+                            </CommandItem>
+                          ))}
+                          {isFetchingNextPage && (
+                            <div className="flex items-center justify-center py-2">
+                              <Spinner className="size-4" />
+                            </div>
+                          )}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+                <FieldError errors={[errors.department]} />
+              </Field>
 
-            <Field data-invalid={!!errors.project_manager}>
-              <FormFieldLabel
-                htmlFor={`${id}-manager-name`}
-                label="Project Manager"
-                tooltip="Name of the person responsible for managing this project."
-                optional
-              />
-              <InputGroup size="md" className="bg-background">
-                <InputGroupInput
-                  id={`${id}-manager-name`}
-                  placeholder="Enter manager's name"
-                  type="text"
-                  aria-invalid={errors.project_manager ? "true" : "false"}
-                  {...register("project_manager")}
+              <Field data-invalid={!!errors.project_manager}>
+                <FormFieldLabel
+                  htmlFor={`${id}-manager-name`}
+                  label="Project manager"
+                  optional
                 />
-              </InputGroup>
-            </Field>
+                <InputGroup size="md" className="bg-background">
+                  <InputGroupInput
+                    id={`${id}-manager-name`}
+                    placeholder="Enter manager's name"
+                    type="text"
+                    aria-invalid={errors.project_manager ? "true" : "false"}
+                    {...register("project_manager")}
+                  />
+                </InputGroup>
+              </Field>
+            </div>
 
             <Field data-invalid={!!errors.project_description}>
               <FormFieldLabel
                 htmlFor={`${id}-description`}
-                label="Project Description"
-                tooltip="A short summary of the project's purpose and goals."
+                label="Project description"
               />
               <InputGroup size="md" className="bg-background">
                 <InputGroupTextarea
@@ -487,7 +516,7 @@ export default function ProjectCreateDialog() {
                     ) : (
                       <span />
                     )}
-                    <InputGroupText className="text-xs text-muted-foreground/60">
+                    <InputGroupText className="text-caption text-faint-foreground">
                       <span className="tabular-nums">
                         {220 - descriptionLength}
                       </span>{" "}
@@ -499,12 +528,8 @@ export default function ProjectCreateDialog() {
             </Field>
 
             <Field>
-              <FormFieldLabel
-                label="Members"
-                tooltip="Add workspace users who should have access to this project."
-                optional
-              />
-              <div className="flex w-full items-center justify-between gap-4 rounded-lg border border-border bg-muted/5 p-4">
+              <FormFieldLabel label="Members" optional />
+              <div className="flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 px-3.5 py-2.5">
                 <AddUsersDropdown
                   users={users.map((user) => ({
                     _id: user._id as string,
@@ -522,36 +547,41 @@ export default function ProjectCreateDialog() {
                   isFetchingNextPage={isUsersFetchingNextPage}
                 />
                 <div className="flex flex-1 items-center justify-end">
-                  {selectedUsers.length > 0 && (
+                  {selectedUsers.length > 0 ? (
                     <div className="flex items-center gap-2">
                       <div className="flex items-center -space-x-2">
-                        {selectedUsers.slice(0, 4).map((user) => {
-                          if (user.profileAvatar)
+                        {selectedUsers.slice(0, 3).map((user) => {
+                          const avatarSrc = getNextImageSrc(user.profileAvatar);
+                          if (avatarSrc)
                             return (
                               <Image
                                 key={user._id}
-                                className="ring-background rounded-full ring-2"
-                                src={user.profileAvatar}
-                                width={24}
-                                height={24}
+                                className="rounded-full ring-2 ring-card"
+                                src={avatarSrc}
+                                width={22}
+                                height={22}
                                 alt={user.name}
                               />
                             );
                           return (
                             <div
                               key={user._id}
-                              className="flex h-6 w-6 items-center justify-center rounded-full border border-border bg-muted text-xs font-medium ring-2 ring-background"
+                              className="flex size-[22px] items-center justify-center rounded-full border border-border bg-muted text-[10px] font-medium text-muted-foreground ring-2 ring-card"
                             >
                               {user.name.charAt(0).toUpperCase()}
                             </div>
                           );
                         })}
                       </div>
-                      <p className="text-xs font-medium text-muted-foreground">
+                      <p className="text-label font-medium text-muted-foreground tabular-nums">
                         {selectedUsers.length}{" "}
-                        {selectedUsers.length > 1 ? "Users" : "User"}
+                        {selectedUsers.length === 1 ? "user" : "users"}
                       </p>
                     </div>
+                  ) : (
+                    <p className="text-label text-faint-foreground">
+                      No members selected
+                    </p>
                   )}
                 </div>
               </div>
@@ -608,8 +638,8 @@ function ProjectImageUpload({
   };
 
   return (
-    <div className="flex items-start gap-4">
-      <div className="relative size-20 shrink-0 overflow-hidden rounded-full border border-border bg-muted/30">
+    <div className="flex items-center gap-3.5">
+      <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-border bg-muted/40">
         {currentImage ? (
           <Image
             className="size-full object-cover"
@@ -619,51 +649,48 @@ function ProjectImageUpload({
                 ? "Preview of uploaded project image"
                 : "Project image"
             }
-            width={80}
-            height={80}
+            width={48}
+            height={48}
           />
         ) : (
-          <div className="flex size-full items-center justify-center text-muted-foreground/50">
-            <Icon icon={KanbanIcon} size={28} strokeWidth={1.5} />
+          <div className="flex size-full items-center justify-center text-icon">
+            <Icon icon={KanbanIcon} size={20} strokeWidth={1.6} />
           </div>
         )}
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <FormFieldLabel
-          htmlFor={uploadId}
-          label="Project Image"
-          tooltip="Upload an image to identify this project in lists and cards."
-          optional
-        />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <FormFieldLabel htmlFor={uploadId} label="Project image" optional />
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
+            className="h-7 gap-1.5 rounded-sm border-border bg-card px-2.5 text-label font-medium text-foreground hover:bg-surface-hover"
             onClick={openFileDialog}
           >
-            <Icon icon={UploadSquare01Icon} size={14} strokeWidth={2} />
-            Upload Image
+            <Icon icon={UploadSquare01Icon} size={13} strokeWidth={2} />
+            {currentImage ? "Replace image" : "Upload image"}
           </Button>
 
           {currentImage ? (
             <Button
               type="button"
-              variant="destructive"
+              variant="ghost"
               size="sm"
+              className="h-7 gap-1 rounded-sm bg-destructive-soft px-2.5 text-label font-medium text-destructive hover:bg-destructive-soft/80 hover:text-destructive"
               onClick={handleRemove}
             >
-              <Icon icon={Delete02Icon} size={14} strokeWidth={2} />
+              <Icon icon={Delete02Icon} size={13} strokeWidth={2} />
               Remove
             </Button>
-          ) : null}
+          ) : (
+            <span className="text-caption text-faint-foreground">
+              {PROJECT_IMAGE_HELPER_TEXT}
+            </span>
+          )}
         </div>
-
-        <p className="text-[11px] leading-relaxed text-muted-foreground/70">
-          {PROJECT_IMAGE_HELPER_TEXT}
-        </p>
       </div>
 
       <input

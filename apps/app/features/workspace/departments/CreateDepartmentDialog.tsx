@@ -31,19 +31,18 @@ import AddUsersDropdown from "@/features/workspace/AddUsersDropdown";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
-  Cancel01Icon,
   Delete02Icon,
   NewOfficeIcon,
   PlusSignSquareIcon,
   UploadSquare01Icon,
 } from "@hugeicons/core-free-icons";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
+import { getNextImageSrc } from "@/utils/isNextImageSrc";
 
 const DEPARTMENT_IMAGE_ACCEPT =
   "image/png,image/jpg,image/jpeg,image/gif,image/webp";
 const DEPARTMENT_IMAGE_MAX_SIZE = 500 * 1024;
-const DEPARTMENT_IMAGE_HELPER_TEXT =
-  "Supports PNG, JPEG, JPG, GIF, WEBP (under 500KB)";
+const DEPARTMENT_IMAGE_HELPER_TEXT = "PNG, JPG, WEBP under 500 KB";
 
 interface User {
   _id: string;
@@ -215,23 +214,19 @@ export default function CreateDepartmentDialog({
         <TooltipContent>Create a new department</TooltipContent>
       </Tooltip>
       <AppDialogContent
-        title="Create New Department"
-        // titleTooltip="Create a department to organize projects and assign workspace members."
-        description="Create a new department by providing details and adding members."
+        title="Create new department"
         variant="form"
         size="lg"
         primaryAction={{
-          label: "Create Department",
+          label: "Create department",
           loadingLabel: uploadingImage ? "Uploading…" : "Creating…",
           form: `mutate-department-form-${id}`,
           type: "submit",
           loading: uploadingImage || isPending,
           disabled: uploadingImage || isPending,
-          icon: PlusSignSquareIcon,
         }}
         secondaryAction={{
           label: "Cancel",
-          icon: Cancel01Icon,
         }}
       >
         <form
@@ -239,54 +234,53 @@ export default function CreateDepartmentDialog({
           onSubmit={handleSubmit(onSubmit)}
           noValidate
         >
-          <FieldGroup className="gap-4 p-4">
+          <FieldGroup className="gap-4 p-5">
             <Field>
               <DepartmentImageUpload setDepartmentImage={setDepartmentImage} />
             </Field>
 
-            <Field data-invalid={!!errors.department_name}>
-              <FormFieldLabel
-                htmlFor={`${id}-department-name`}
-                label="Department Name"
-                tooltip="The display name shown across the workspace for this department."
-              />
-              <InputGroup size="md" className="bg-background">
-                <InputGroupInput
-                  id={`${id}-department-name`}
-                  placeholder="Enter department name"
-                  type="text"
-                  aria-invalid={errors.department_name ? "true" : "false"}
-                  {...register("department_name", {
-                    required: "Department name is required",
-                  })}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field data-invalid={!!errors.department_name}>
+                <FormFieldLabel
+                  htmlFor={`${id}-department-name`}
+                  label="Department name"
                 />
-              </InputGroup>
-              <FieldError errors={[errors.department_name]} />
-            </Field>
+                <InputGroup size="md" className="bg-background">
+                  <InputGroupInput
+                    id={`${id}-department-name`}
+                    placeholder="Enter department name"
+                    type="text"
+                    aria-invalid={errors.department_name ? "true" : "false"}
+                    {...register("department_name", {
+                      required: "Department name is required",
+                    })}
+                  />
+                </InputGroup>
+                <FieldError errors={[errors.department_name]} />
+              </Field>
 
-            <Field data-invalid={!!errors.manager}>
-              <FormFieldLabel
-                htmlFor={`${id}-manager-name`}
-                label="Department Manager"
-                tooltip="Name of the person responsible for managing this department."
-                optional
-              />
-              <InputGroup size="md" className="bg-background">
-                <InputGroupInput
-                  id={`${id}-manager-name`}
-                  placeholder="Enter manager's name"
-                  type="text"
-                  aria-invalid={errors.manager ? "true" : "false"}
-                  {...register("manager")}
+              <Field data-invalid={!!errors.manager}>
+                <FormFieldLabel
+                  htmlFor={`${id}-manager-name`}
+                  label="Department manager"
+                  optional
                 />
-              </InputGroup>
-            </Field>
+                <InputGroup size="md" className="bg-background">
+                  <InputGroupInput
+                    id={`${id}-manager-name`}
+                    placeholder="Enter manager's name"
+                    type="text"
+                    aria-invalid={errors.manager ? "true" : "false"}
+                    {...register("manager")}
+                  />
+                </InputGroup>
+              </Field>
+            </div>
 
             <Field data-invalid={!!errors.department_description}>
               <FormFieldLabel
                 htmlFor={`${id}-description`}
-                label="Department Description"
-                tooltip="A short summary of the department's purpose and responsibilities."
+                label="Description"
               />
               <InputGroup size="md" className="bg-background">
                 <InputGroupTextarea
@@ -312,10 +306,10 @@ export default function CreateDepartmentDialog({
                     ) : (
                       <span />
                     )}
-                    <InputGroupText className="text-xs text-muted-foreground/60">
+                    <InputGroupText className="text-caption text-faint-foreground">
                       <span className="tabular-nums">
                         {220 - descriptionLength}
-                      </span>
+                      </span>{" "}
                       characters left
                     </InputGroupText>
                   </div>
@@ -324,12 +318,8 @@ export default function CreateDepartmentDialog({
             </Field>
 
             <Field>
-              <FormFieldLabel
-                label="Members"
-                tooltip="Add workspace users who should have access to this department."
-                optional
-              />
-              <div className="flex w-full items-center justify-between gap-4 rounded-lg border border-border bg-muted/5 p-4">
+              <FormFieldLabel label="Members" optional />
+              <div className="flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 px-3.5 py-2.5">
                 <AddUsersDropdown
                   users={users.map((user) => ({
                     _id: user._id as string,
@@ -347,36 +337,41 @@ export default function CreateDepartmentDialog({
                   isFetchingNextPage={isUsersFetchingNextPage}
                 />
                 <div className="flex flex-1 items-center justify-end">
-                  {selectedUsers.length > 0 && (
+                  {selectedUsers.length > 0 ? (
                     <div className="flex items-center gap-2">
                       <div className="flex items-center -space-x-2">
-                        {selectedUsers.slice(0, 4).map((user) => {
-                          if (user.profileAvatar)
+                        {selectedUsers.slice(0, 3).map((user) => {
+                          const avatarSrc = getNextImageSrc(user.profileAvatar);
+                          if (avatarSrc)
                             return (
                               <Image
                                 key={user._id}
-                                className="ring-background rounded-full ring-2"
-                                src={user.profileAvatar}
-                                width={24}
-                                height={24}
+                                className="rounded-full ring-2 ring-card"
+                                src={avatarSrc}
+                                width={22}
+                                height={22}
                                 alt={user.name}
                               />
                             );
                           return (
                             <div
                               key={user._id}
-                              className="flex h-6 w-6 items-center justify-center rounded-full border border-border bg-muted text-xs font-medium ring-2 ring-background"
+                              className="flex size-[22px] items-center justify-center rounded-full border border-border bg-muted text-[10px] font-medium text-muted-foreground ring-2 ring-card"
                             >
                               {user.name.charAt(0).toUpperCase()}
                             </div>
                           );
                         })}
                       </div>
-                      <p className="text-xs font-medium text-muted-foreground">
+                      <p className="text-label font-medium text-muted-foreground tabular-nums">
                         {selectedUsers.length}{" "}
-                        {selectedUsers.length > 1 ? "Users" : "User"}
+                        {selectedUsers.length === 1 ? "user" : "users"}
                       </p>
                     </div>
+                  ) : (
+                    <p className="text-label text-faint-foreground">
+                      No members selected
+                    </p>
                   )}
                 </div>
               </div>
@@ -433,8 +428,8 @@ function DepartmentImageUpload({
   };
 
   return (
-    <div className="flex items-start gap-4">
-      <div className="relative size-20 shrink-0 overflow-hidden rounded-full border border-border bg-muted/30">
+    <div className="flex items-center gap-3.5">
+      <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-border bg-muted/40">
         {currentImage ? (
           <Image
             className="size-full object-cover"
@@ -444,21 +439,20 @@ function DepartmentImageUpload({
                 ? "Preview of uploaded department image"
                 : "Department image"
             }
-            width={80}
-            height={80}
+            width={48}
+            height={48}
           />
         ) : (
-          <div className="flex size-full items-center justify-center text-muted-foreground/50">
-            <Icon icon={NewOfficeIcon} size={28} strokeWidth={1.5} />
+          <div className="flex size-full items-center justify-center text-icon">
+            <Icon icon={NewOfficeIcon} size={20} strokeWidth={1.6} />
           </div>
         )}
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <FormFieldLabel
           htmlFor={uploadId}
-          label="Department Image"
-          tooltip="Upload an image to identify this department in lists and cards."
+          label="Department image"
           optional
         />
 
@@ -467,28 +461,30 @@ function DepartmentImageUpload({
             type="button"
             variant="outline"
             size="sm"
+            className="h-7 gap-1.5 rounded-sm border-border bg-card px-2.5 text-label font-medium text-foreground hover:bg-surface-hover"
             onClick={openFileDialog}
           >
-            <Icon icon={UploadSquare01Icon} size={14} strokeWidth={2} />
-            Upload Image
+            <Icon icon={UploadSquare01Icon} size={13} strokeWidth={2} />
+            {currentImage ? "Replace image" : "Upload image"}
           </Button>
 
           {currentImage ? (
             <Button
               type="button"
-              variant="destructive"
+              variant="ghost"
               size="sm"
+              className="h-7 gap-1 rounded-sm bg-destructive-soft px-2.5 text-label font-medium text-destructive hover:bg-destructive-soft/80 hover:text-destructive"
               onClick={handleRemove}
             >
-              <Icon icon={Delete02Icon} size={14} strokeWidth={2} />
+              <Icon icon={Delete02Icon} size={13} strokeWidth={2} />
               Remove
             </Button>
-          ) : null}
+          ) : (
+            <span className="text-caption text-faint-foreground">
+              {DEPARTMENT_IMAGE_HELPER_TEXT}
+            </span>
+          )}
         </div>
-
-        <p className="text-[11px] leading-relaxed text-muted-foreground/70">
-          {DEPARTMENT_IMAGE_HELPER_TEXT}
-        </p>
       </div>
 
       <input

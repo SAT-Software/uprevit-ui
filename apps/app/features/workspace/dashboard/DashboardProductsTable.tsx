@@ -214,7 +214,7 @@ const columns: ColumnDef<Item>[] = [
       return (
         <Link
         href={`/products/${row.original._id}/product-information`}
-        className="block truncate rounded-sm text-body-s leading-4 font-medium text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="block truncate rounded-sm text-body-s leading-4 font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         title={row.getValue("product_name")}
         onClick={(event) => event.stopPropagation()}
       >

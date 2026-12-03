@@ -16,7 +16,6 @@ import {
   PopoverTrigger,
 } from "@uprevit/ui/components/ui/popover";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
-import { cn } from "@uprevit/ui/lib/utils";
 import { GuardedLink } from "@/components/common/GuardedLink";
 import { NotificationTypeIcon } from "@/components/common/NotificationTypeIcon";
 import {
@@ -31,8 +30,8 @@ export function NotificationsBell() {
   const { data, isPending, isError, refetch } = useNotifications();
   const { mutate: markRead, isPending: isMarking } = useMarkNotificationsRead();
 
-  const notifications = data?.result.notifications ?? [];
-  const unreadCount = data?.result.unreadCount ?? 0;
+  const unreadNotifications = data?.result.notifications ?? [];
+  const unreadCount = data?.result.unreadCount ?? unreadNotifications.length;
 
   const markOpened = (notification: AppNotification) => {
     if (!notification.readAt) markRead({ ids: [notification._id] });
@@ -105,7 +104,7 @@ export function NotificationsBell() {
               onRetry={() => refetch()}
               className="min-h-[188px] bg-transparent"
             />
-          ) : notifications.length === 0 ? (
+          ) : unreadNotifications.length === 0 ? (
             <div className="flex min-h-[188px] flex-col items-center justify-center px-6 py-8 text-center">
               <span className="flex size-9 items-center justify-center rounded-lg border border-stroke-primary bg-muted text-icon dark:border-edge-2 dark:bg-surface-2">
                 <Icon icon={CheckmarkCircle02Icon} size={18} strokeWidth={1.8} />
@@ -118,8 +117,7 @@ export function NotificationsBell() {
               </p>
             </div>
           ) : (
-            notifications.map((notification) => {
-              const isUnread = !notification.readAt;
+            unreadNotifications.map((notification) => {
               const timeAgo = formatDistanceToNowStrict(
                 new Date(notification.createdAt),
                 { addSuffix: true },
@@ -128,34 +126,21 @@ export function NotificationsBell() {
                 <GuardedLink
                   key={notification._id}
                   href="/notifications"
-                  title={[notification.title, notification.body]
-                    .filter(Boolean)
-                    .join("\n")}
+                  title={notification.title}
                   onClick={() => setOpen(false)}
                   onNavigateAccepted={() => markOpened(notification)}
                   className="flex items-start gap-3 px-4 py-3 transition-colors duration-150 ease-out hover:bg-surface-hover"
                 >
                   <NotificationTypeIcon type={notification.type} />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span
-                      className={cn(
-                        "line-clamp-2 text-body-s leading-[18px]",
-                        isUnread
-                          ? "font-medium text-foreground"
-                          : "font-normal text-muted-foreground",
-                      )}
-                    >
+                    <span className="line-clamp-2 text-body-s leading-[18px] font-medium text-foreground">
                       {notification.title}
                     </span>
                     <span className="truncate text-label leading-4 text-muted-foreground">
-                      {notification.body
-                        ? `${timeAgo} · ${notification.body}`
-                        : timeAgo}
+                      {timeAgo}
                     </span>
                   </span>
-                  {isUnread ? (
-                    <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
-                  ) : null}
+                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
                 </GuardedLink>
               );
             })

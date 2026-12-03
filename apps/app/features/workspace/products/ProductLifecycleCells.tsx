@@ -2,18 +2,11 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Badge } from "@uprevit/ui/components/ui/badge";
 import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
 } from "@uprevit/ui/components/ui/hover-card";
-import { Separator } from "@uprevit/ui/components/ui/separator";
-import { Icon, type IconProps } from "@uprevit/ui/components/common/Icon";
-import {
-  CheckmarkBadge01Icon,
-  WorkflowIcon,
-} from "@hugeicons/core-free-icons";
 import { ProductStatusBadge } from "@/components/common/ProductStatusBadge";
 import type {
   ProductActiveWorkflow,
@@ -23,7 +16,7 @@ import type {
 import { PRODUCT_STATUS_LABELS } from "@/utils/product/product-lifecycle";
 
 const LINK_CLASS_NAME =
-  "rounded-sm text-xs font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "rounded-sm font-mono text-label leading-4 font-medium text-foreground underline underline-offset-2 hover:text-fg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function LifecycleHoverCard({
   trigger,
@@ -45,39 +38,37 @@ function LifecycleHoverCard({
           <button
             type="button"
             aria-label={label}
-            className="flex cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {trigger}
           </button>
         </HoverCardTrigger>
-        <HoverCardContent className="w-72 gap-0 p-0" align="start">
-          <div className="px-4 py-2">
-            <p className="text-base font-medium text-foreground">{title}</p>
-            <p className="text-sm text-muted-foreground">{description}</p>
+        <HoverCardContent
+          className="w-[288px] overflow-hidden rounded-xl border border-border bg-popover p-0 shadow-lg"
+          align="start"
+          sideOffset={6}
+        >
+          <div className="space-y-1 px-4 py-3">
+            <p className="text-body-m leading-[18px] font-medium text-foreground">
+              {title}
+            </p>
+            <p className="text-[12.5px] leading-[17px] text-muted-foreground">
+              {description}
+            </p>
           </div>
           {row ? (
-            <>
-              <Separator />
-              <div className="flex items-center justify-between gap-4 px-4 py-2">
-                <p className="text-xs text-muted-foreground">{row.label}</p>
-                <Link href={row.href} className={LINK_CLASS_NAME}>
-                  {row.value}
-                </Link>
-              </div>
-            </>
+            <div className="flex items-center justify-between gap-4 border-t border-separator px-4 py-2.5">
+              <p className="text-label leading-4 text-muted-foreground">
+                {row.label}
+              </p>
+              <Link href={row.href} className={LINK_CLASS_NAME}>
+                {row.value}
+              </Link>
+            </div>
           ) : null}
         </HoverCardContent>
       </HoverCard>
     </div>
-  );
-}
-
-/** Small marker shown beside a badge when its hover card links somewhere. */
-function LinkedMarker({ icon }: { icon: IconProps["icon"] }) {
-  return (
-    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-muted-foreground">
-      <Icon icon={icon} size={12} strokeWidth={2} />
-    </span>
   );
 }
 
@@ -93,12 +84,7 @@ export function ProductStatusCell({
 
   return (
     <LifecycleHoverCard
-      trigger={
-        <span className="flex items-center gap-1">
-          <ProductStatusBadge status={status} className="shrink-0" />
-          {activeWorkflow ? <LinkedMarker icon={WorkflowIcon} /> : null}
-        </span>
-      }
+      trigger={<ProductStatusBadge status={status} className="shrink-0" />}
       label={
         activeWorkflow
           ? `${statusLabel}, in workflow ${activeWorkflow.numberLabel}`
@@ -139,11 +125,8 @@ export function ProductVersionCell({
   return (
     <LifecycleHoverCard
       trigger={
-        <span className="flex items-center gap-1">
-          <Badge variant="secondary" className="shrink-0 font-mono text-xs">
-            v{version}
-          </Badge>
-          {otherReleased ? <LinkedMarker icon={CheckmarkBadge01Icon} /> : null}
+        <span className="inline-flex h-5 shrink-0 items-center rounded-sm border border-stroke-primary bg-muted px-1.5 font-mono text-caption leading-4 text-fg-secondary dark:border-edge-2 dark:bg-surface-3">
+          v{version}
         </span>
       }
       label={
