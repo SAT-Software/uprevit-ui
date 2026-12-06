@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@uprevit/ui/components/ui/button";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { Field, FieldError, FieldGroup } from "@uprevit/ui/components/ui/field";
@@ -18,6 +19,7 @@ import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Cancel01Icon,
+  PlusSignIcon,
   PlusSignSquareIcon,
 } from "@hugeicons/core-free-icons";
 import { GraphicsImageUpload } from "./GraphicsImageUpload";
@@ -127,8 +129,8 @@ export default function AddOtherCompsDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="secondary" disabled={isContentLocked}>
-          <Icon icon={PlusSignSquareIcon} />
+        <Button disabled={isContentLocked} className={PRIMARY_CTA_CLASS}>
+          <Icon icon={PlusSignIcon} size={15} strokeWidth={2.25} />
           Add Other Component
         </Button>
       </DialogTrigger>

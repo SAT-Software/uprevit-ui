@@ -1,11 +1,9 @@
 "use client";
 
-import { InfoTooltip } from "@/components/common/InfoTooltip";
 import { RedlineStatusBadge } from "@/components/common/RedlineBadge";
 import { RedlineValue } from "@/components/common/RedlineValue";
 import AddStandardDialog from "@/features/workspace/products/product/compliance-information/AddStandardDialog";
-import DeleteStandardDialog from "@/features/workspace/products/product/compliance-information/DeleteStandardDialog";
-import EditStandardDialog from "@/features/workspace/products/product/compliance-information/EditStandardDialog";
+import { ComplianceStandardActions } from "./ComplianceStandardActions";
 import { createSyntheticDiff, type DiffItem } from "@/utils/deepDiff";
 import { hasChangedRedlineStatus } from "@/utils/redlineCounts";
 import type { WithRedlineMeta } from "@/utils/redlineArray";
@@ -17,7 +15,13 @@ import {
   redlineFieldHighlightModified,
   redlineFieldHighlightRemoved,
 } from "@/utils/redlineStyles";
-import { Certificate01Icon } from "@hugeicons/core-free-icons";
+import { SecurityCheckIcon, TaskDone01Icon } from "@hugeicons/core-free-icons";
+import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
+import {
+  PRODUCT_CARD_HEADER_CLASS,
+  PRODUCT_CARD_TITLE_CLASS,
+  ProductCardEmptyState,
+} from "../ProductTabPrimitives";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
 
@@ -54,36 +58,22 @@ export function ComplianceStandardsSection({
   ];
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-background">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium">Compliance Standards</p>
-          <InfoTooltip content="Add and manage regulatory compliance standards and certifications for this product." />
-        </div>
+    <section className={WORKSPACE_PANEL_CLASS}>
+      <div className={cn(PRODUCT_CARD_HEADER_CLASS, "h-[50px] px-4")}>
+        <h2 className={cn(PRODUCT_CARD_TITLE_CLASS, "text-[14.5px]")}>
+          Compliance Standards
+        </h2>
         <AddStandardDialog productId={productId} isContentLocked={isContentLocked} />
       </div>
 
       {standards.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 px-4 py-16">
-          <Icon
-            icon={Certificate01Icon}
-            size={32}
-            strokeWidth={1.5}
-            className="text-muted-foreground/50"
-          />
-          <div className="space-y-1 text-center">
-            <h3 className="text-sm font-medium text-foreground">
-              No Standards Added
-            </h3>
-            <p className="max-w-md text-sm text-muted-foreground">
-              Add compliance standards and certifications to track regulatory
-              requirements for this product.
-            </p>
-          </div>
-          <AddStandardDialog productId={productId} isContentLocked={isContentLocked} />
-        </div>
+        <ProductCardEmptyState
+          icon={SecurityCheckIcon}
+          title="No compliance standards added"
+          description="Add ISO, IEC, or regional regulatory standards applicable to this product."
+        />
       ) : (
-        <div className="grid grid-cols-1 overflow-hidden md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
           {desktopEntries.map((entry, index) => {
             const isInLastDesktopRow = index >= desktopEntries.length - 3;
             const hasDesktopItemToTheRight = index % 3 !== 2;
@@ -94,9 +84,9 @@ export function ComplianceStandardsSection({
                   key={`standard-placeholder-${entry.fillerIndex}`}
                   aria-hidden="true"
                   className={cn(
-                    "hidden min-h-22 lg:block",
-                    !isInLastDesktopRow && "lg:border-b lg:border-border",
-                    hasDesktopItemToTheRight && "lg:border-r lg:border-border",
+                    "hidden lg:block",
+                    !isInLastDesktopRow && "lg:border-b lg:border-separator",
+                    hasDesktopItemToTheRight && "lg:border-r lg:border-separator",
                   )}
                 />
               );
@@ -144,92 +134,72 @@ export function ComplianceStandardsSection({
               <div
                 key={item._redlineId ?? item._id}
                 className={cn(
-                  "group relative flex min-h-22 flex-col gap-2 px-4 py-4 transition-colors",
-                  !isLastItem && "border-b border-border",
+                  "relative flex gap-3 p-4",
+                  !isLastItem && "border-b border-separator",
                   isInLastDesktopRow && "lg:border-b-0",
-                  !isInLastDesktopRow && "lg:border-b lg:border-border",
-                  hasDesktopItemToTheRight && "lg:border-r lg:border-border",
+                  !isInLastDesktopRow && "lg:border-b lg:border-separator",
+                  hasDesktopItemToTheRight && "lg:border-r lg:border-separator",
                   isRedlineView && isRemoved && redlineCardRemoved,
                   isRedlineView && isAdded && redlineCardAdded,
                   isRedlineView && isModified && redlineCardModified,
-                  (!isRedlineView || !hasAnyDiff) && "hover:bg-accent/40",
+                  (!isRedlineView || !hasAnyDiff) && "hover:bg-surface-hover",
                 )}
               >
                 {showBadge && <RedlineStatusBadge status={itemStatus} />}
 
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 flex-1 items-start gap-3.5">
-                    <Icon
-                      icon={Certificate01Icon}
-                      size={20}
-                      strokeWidth={2}
+                <div className="flex size-[30px] shrink-0 items-center justify-center rounded-md border border-stroke-primary bg-muted">
+                  <Icon
+                    icon={TaskDone01Icon}
+                    size={14}
+                    strokeWidth={1.8}
+                    className={cn(
+                      "text-muted-foreground",
+                      isRedlineView && isRemoved && redlineFieldHighlightRemoved,
+                      isRedlineView && isAdded && redlineFieldHighlightAdded,
+                      isRedlineView && isModified && redlineFieldHighlightModified,
+                    )}
+                  />
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p
                       className={cn(
-                        "mt-0.5 shrink-0 text-muted-foreground/70",
-                        isRedlineView &&
-                          isRemoved &&
-                          redlineFieldHighlightRemoved,
-                        isRedlineView && isAdded && redlineFieldHighlightAdded,
-                        isRedlineView &&
-                          isModified &&
-                          redlineFieldHighlightModified,
+                        "min-w-0 text-[13.5px] leading-[18px] font-semibold break-words text-foreground",
+                        isRedlineView && isRemoved && "text-diff-removed line-through",
                       )}
-                    />
-                    <div className="min-w-0 flex-1 space-y-1.5 pr-2">
-                      <p
-                        className={cn(
-                          "text-base font-semibold leading-snug break-words text-foreground",
-                          isRedlineView &&
-                            isRemoved &&
-                            "text-red-500/70 line-through dark:text-red-400/80",
-                        )}
-                      >
-                        <RedlineValue
-                          value={item.standard}
-                          diff={standardDiff}
-                          isRedlineView={isRedlineView}
-                        />
-                      </p>
-                      <p
-                        className={cn(
-                          "line-clamp-3 break-words text-sm leading-relaxed text-muted-foreground",
-                          isRedlineView &&
-                            isRemoved &&
-                            "text-red-500/70 line-through dark:text-red-400/80",
-                        )}
-                      >
-                        <RedlineValue
-                          value={
-                            item.standard_description ||
-                            "No description provided."
-                          }
-                          diff={descriptionDiff}
-                          isRedlineView={isRedlineView}
-                        />
-                      </p>
-                    </div>
+                    >
+                      <RedlineValue
+                        value={item.standard}
+                        diff={standardDiff}
+                        isRedlineView={isRedlineView}
+                      />
+                    </p>
+                    {!isRemoved && (
+                      <ComplianceStandardActions
+                        productId={productId}
+                        standard={item}
+                        isContentLocked={isContentLocked}
+                      />
+                    )}
                   </div>
-
-                  {!isRemoved && (
-                    <div className="flex shrink-0 items-center gap-1">
-                      <EditStandardDialog
-                        productId={productId}
-                        standards={item}
-                        isContentLocked={isContentLocked}
-                      />
-                      <DeleteStandardDialog
-                        productId={productId}
-                        standardId={item._id}
-                        standardName={item.standard}
-                        isContentLocked={isContentLocked}
-                      />
-                    </div>
-                  )}
+                  <p
+                    className={cn(
+                      "line-clamp-3 text-[12.5px] leading-[18px] break-words text-muted-foreground",
+                      isRedlineView && isRemoved && "text-diff-removed line-through",
+                    )}
+                  >
+                    <RedlineValue
+                      value={item.standard_description || "No description provided."}
+                      diff={descriptionDiff}
+                      isRedlineView={isRedlineView}
+                    />
+                  </p>
                 </div>
               </div>
             );
           })}
         </div>
       )}
-    </div>
+    </section>
   );
 }

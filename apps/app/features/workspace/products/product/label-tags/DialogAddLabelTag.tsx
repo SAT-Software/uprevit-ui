@@ -20,8 +20,10 @@ import { useUpdateProductTabData } from "@/hooks/product/useUpdateProductTabData
 import { useUploadFilesToS3 } from "@/hooks/s3-storage/useUploadFilesToS3";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import {
   Cancel01Icon,
+  PlusSignIcon,
   PlusSignSquareIcon,
 } from "@hugeicons/core-free-icons";
 import { LabelTagImageUpload } from "./LabelTagImageUpload";
@@ -138,8 +140,8 @@ export default function DialogAddLabelTag({
             tabIndex={isContentLocked ? 0 : undefined}
           >
             <DialogTrigger asChild>
-              <Button size="sm" variant="secondary" disabled={isContentLocked}>
-                <Icon icon={PlusSignSquareIcon} />
+              <Button disabled={isContentLocked} className={PRIMARY_CTA_CLASS}>
+                <Icon icon={PlusSignIcon} size={15} strokeWidth={2.25} />
                 Add Label
               </Button>
             </DialogTrigger>

@@ -255,10 +255,7 @@ export default function WorkflowSearchPage() {
                 <div className="overflow-x-auto">
                   <WorkflowsTable workflows={workflows} isPending={isPending} />
                 </div>
-                <div
-                  className="flex h-10 w-full items-center border-t"
-                  aria-busy={isFetching}
-                >
+                <div className="w-full" aria-busy={isFetching}>
                   <WorkspaceListPagination
                     pagination={data?.result.pagination}
                     onPageChange={(page) =>

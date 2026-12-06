@@ -45,6 +45,14 @@ import EditorToolbar from "./EditorToolbar";
 import EditorToolbox from "./EditorToolbox";
 import { LegendOverlay } from "./LegendOverlay";
 import { LegendItem } from "./legendTypes";
+import { annotationsMatchForComparison } from "@/utils/product/label-tag-annotation";
+
+const getStableImageIdentity = (src: string) => {
+  if (/^https?:\/\//i.test(src)) {
+    return src.split("?")[0] ?? src;
+  }
+  return src;
+};
 
 const markerTypes: MarkerTypeList = [
   {
@@ -219,6 +227,7 @@ const Editor = ({
 
   const previousImageSrc = useRef<string | null>(null);
   const reportStateChangesRef = useRef(false);
+  const isRestoringStateRef = useRef(false);
 
   const enableStateChangeReporting = useCallback(() => {
     reportStateChangesRef.current = true;
@@ -352,6 +361,14 @@ const Editor = ({
     }
   }, []);
 
+  const handleMarkerStyleChange = useCallback(() => {
+    enableStateChangeReporting();
+    updateCalculatedEditorState();
+    if (editor.current && onStateChangeRef.current) {
+      onStateChangeRef.current(editor.current.getState());
+    }
+  }, [enableStateChangeReporting, updateCalculatedEditorState]);
+
   useEffect(() => {
     onStateChangeRef.current = onStateChange;
   }, [onStateChange]);
@@ -361,9 +378,10 @@ const Editor = ({
   }, [annotation]);
 
   useEffect(() => {
+    const stableImageSrc = getStableImageIdentity(targetImageSrc);
     const imageChanged =
       previousImageSrc.current !== null &&
-      previousImageSrc.current !== targetImageSrc;
+      previousImageSrc.current !== stableImageSrc;
 
     const containerRef = editorContainer.current;
     if (!containerRef) return;
@@ -377,10 +395,10 @@ const Editor = ({
       editor.current = null;
     }
 
-    previousImageSrc.current = targetImageSrc;
-    reportStateChangesRef.current = false;
-
+    previousImageSrc.current = stableImageSrc;
     if (editor.current) return;
+
+    reportStateChangesRef.current = false;
 
     const targetImg = document.createElement("img");
     targetImg.crossOrigin = "anonymous";
@@ -441,7 +459,11 @@ const Editor = ({
 
       newEditor.addEventListener("areastatechange", () => {
         updateCalculatedEditorState();
-        if (reportStateChangesRef.current && onStateChangeRef.current) {
+        if (
+          !isRestoringStateRef.current &&
+          reportStateChangesRef.current &&
+          onStateChangeRef.current
+        ) {
           onStateChangeRef.current(newEditor.getState());
         }
       });
@@ -475,10 +497,17 @@ const Editor = ({
 
       if (
         annotationRef.current &&
-        JSON.stringify(annotationRef.current) !==
-          JSON.stringify(newEditor.getState())
+        !annotationsMatchForComparison(
+          annotationRef.current,
+          newEditor.getState(),
+        )
       ) {
-        newEditor.restoreState(annotationRef.current);
+        isRestoringStateRef.current = true;
+        try {
+          newEditor.restoreState(annotationRef.current, false);
+        } finally {
+          isRestoringStateRef.current = false;
+        }
       }
     };
 
@@ -500,9 +529,14 @@ const Editor = ({
     if (
       editor.current &&
       annotation &&
-      JSON.stringify(annotation) !== JSON.stringify(editor.current.getState())
+      !annotationsMatchForComparison(annotation, editor.current.getState())
     ) {
-      editor.current.restoreState(annotation);
+      isRestoringStateRef.current = true;
+      try {
+        editor.current.restoreState(annotation, false);
+      } finally {
+        isRestoringStateRef.current = false;
+      }
     }
   }, [annotation]);
 
@@ -524,7 +558,7 @@ const Editor = ({
   }, [handleKeyboardShortcuts]);
 
   return (
-    <div className="grid h-[clamp(360px,60dvh,720px)] w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-background">
+    <div className="grid h-full min-h-0 w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-background">
       <EditorToolbar
         variant={variant}
         markerTypes={markerTypes}
@@ -556,6 +590,7 @@ const Editor = ({
         editorState={editorState}
         markerEditor={currentMarkerEditor}
         onAction={handleToolbarAction}
+        onMarkerChange={handleMarkerStyleChange}
       />
     </div>
   );

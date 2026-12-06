@@ -34,21 +34,23 @@ import {
 } from "@/utils/redlineStyles";
 import {
   Alert01Icon,
+  ArrowRight02Icon,
+  BarcodeScanIcon,
+  Blockchain03Icon,
   Building03Icon,
-  CalendarDownload01Icon,
-  CalendarUpload01Icon,
+  Calendar03Icon,
+  Copy01Icon,
   Factory01Icon,
-  MapPinHouseIcon,
   Folder01Icon,
   FolderOpenIcon,
   GlobalIcon,
-  BarcodeScanIcon,
+  KanbanIcon,
+  MapPinHouseIcon,
+  MedicalFileIcon,
+  PlusSignSquareIcon,
   ProfileIcon,
   ShieldBlockchainIcon,
-  CustomFieldIcon,
-  MedicalFileIcon,
-  CalendarUserIcon,
-  Flag03Icon,
+  Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon, type IconProps } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
@@ -58,15 +60,32 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@uprevit/ui/components/ui/hover-card";
-import { Separator } from "@uprevit/ui/components/ui/separator";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@uprevit/ui/components/ui/tooltip";
+import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import { cn } from "@uprevit/ui/lib/utils";
+import Link from "next/link";
+import {
+  HERO_CHIP_CLASS,
+  HOVER_CARD_FOOTER_LINK_CLASS,
+  SECONDARY_ACTION_CLASS,
+  WORKSPACE_PANEL_CLASS,
+} from "@/features/workspace/common/WorkspaceListPrimitives";
+import {
+  PRODUCT_CARD_HEADER_CLASS,
+  PRODUCT_CARD_TITLE_CLASS,
+} from "@/features/workspace/products/product/ProductTabPrimitives";
+import { useGetProjectById } from "@/hooks/project/useGetProjectById";
 import {
   notFound,
   useParams,
   useRouter,
   useSearchParams,
 } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useAuth } from "react-oidc-context";
 
 type ProductEditData = {
@@ -130,6 +149,8 @@ type ProductInfoField = {
   isCustomField?: boolean;
   redlineStatus?: RedlineStatus;
   redlineDiffs?: DiffItem[];
+  tooltip?: string;
+  isNumeric?: boolean;
 };
 
 const PRODUCT_INFO_DIFF_PATHS = {
@@ -180,6 +201,14 @@ const normalizeCustomField = (
   };
 };
 
+const STATUS_EDITABILITY_TOOLTIPS: Record<ProductStatus, string> = {
+  draft: "All sections are editable in draft.",
+  submitted: "Submitted for review. Return to draft to edit.",
+  in_review: "Locked while workflow is active.",
+  released: "Approved and read-only. Create a new version to edit.",
+  obsolete: "Superseded by a newer released version.",
+};
+
 export default function Page() {
   const params = useParams<{ productId: string }>();
   const productId = params?.productId;
@@ -189,6 +218,7 @@ export default function Page() {
   const searchParams = useSearchParams();
   const compareVersionId = searchParams.get("compareVersion");
   const isRedlineView = !!compareVersionId;
+  const [ppnCopied, setPpnCopied] = useState(false);
 
   const {
     data,
@@ -196,6 +226,10 @@ export default function Page() {
     isError,
     refetch,
   } = useGetProductTabData(productId, "product-information");
+  const { data: projectData } = useGetProjectById(
+    (data as ProductInformationTabResponse | undefined)?.result?.data
+      ?.product_data?.data?.project_id ?? "",
+  );
 
   const { data: diffRedlineData, isLoading: diffRedlineLoading } =
     useGetProductDiffRedline(productId, compareVersionId);
@@ -351,9 +385,9 @@ export default function Page() {
       hasChangedRedlineStatus(field._redlineStatus),
     ).length;
 
-  const fields = useMemo(() => {
+  const fields = useMemo<ProductInfoField[]>(() => {
     if (!productData) return [];
-    const baseFields: ProductInfoField[] = [
+    return [
       {
         label: "Market / Geography",
         value: productData.market_geography || "N/A",
@@ -391,37 +425,28 @@ export default function Page() {
         diffKey: "classOfDevice",
       },
       {
-        label: "Basic UDI",
+        label: "Basic UDI-DI",
         value: productData.basic_udi_di || "N/A",
         icon: BarcodeScanIcon,
         diffKey: "basicUdiDi",
+        tooltip: "Primary identifier for the device model in UDI databases",
+        isNumeric: true,
       },
     ];
+  }, [productData]);
 
-    if (customFieldsView.length > 0) {
-      const customFieldsWithIcons: ProductInfoField[] = customFieldsView.map(
-        (field) => ({
-          label: field.label || "Custom Field",
-          value: field.value || "N/A",
-          icon: CustomFieldIcon,
-          isCustomField: true,
-          redlineStatus: field._redlineStatus,
-          redlineDiffs: field._redlineDiffs,
-        }),
-      );
-      return [...baseFields, ...customFieldsWithIcons];
-    }
-
-    return baseFields;
-  }, [customFieldsView, productData]);
-
-  const fieldRows = useMemo(() => {
-    const rows: [ProductInfoField | null, ProductInfoField | null][] = [];
-    for (let i = 0; i < fields.length; i += 2) {
-      rows.push([fields[i], fields[i + 1] ?? null]);
-    }
-    return rows;
-  }, [fields]);
+  const customFields = useMemo<ProductInfoField[]>(
+    () =>
+      customFieldsView.map((field) => ({
+        label: field.label || "Custom Field",
+        value: field.value || "N/A",
+        icon: PlusSignSquareIcon,
+        isCustomField: true,
+        redlineStatus: field._redlineStatus,
+        redlineDiffs: field._redlineDiffs,
+      })),
+    [customFieldsView],
+  );
 
   const renderProductInfoField = (
     field: ProductInfoField,
@@ -454,7 +479,7 @@ export default function Page() {
       <div
         key={fieldKey}
         className={cn(
-          "group relative flex min-h-22 items-start gap-3.5 px-4 py-4 transition-colors hover:bg-accent/40",
+          "relative flex min-w-0 flex-1 basis-0 gap-3 px-5 py-[18px]",
           isRedlineView && isRemoved && redlineCardRemoved,
           isRedlineView && isAdded && redlineCardAdded,
           isRedlineView && isModified && redlineCardModified,
@@ -462,43 +487,45 @@ export default function Page() {
       >
         {showBadge && <RedlineStatusBadge status={fieldStatus} />}
 
-        <Icon
-          icon={field.icon}
-          size={20}
-          strokeWidth={2}
-          className={cn(
-            "mt-0.5 shrink-0 text-muted-foreground/70",
-            isRedlineView && isRemoved && redlineFieldHighlightRemoved,
-            isRedlineView && isAdded && redlineFieldHighlightAdded,
-            isRedlineView && isModified && redlineFieldHighlightModified,
-          )}
-        />
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-stroke-primary bg-muted">
+          <Icon
+            icon={field.icon}
+            size={15}
+            strokeWidth={1.8}
+            className={cn(
+              "text-muted-foreground",
+              isRedlineView && isRemoved && redlineFieldHighlightRemoved,
+              isRedlineView && isAdded && redlineFieldHighlightAdded,
+              isRedlineView && isModified && redlineFieldHighlightModified,
+            )}
+          />
+        </div>
 
-        <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex items-center gap-[5px]">
+            <p
+              className={cn(
+                "text-label leading-4 text-muted-foreground",
+                isRedlineView && isRemoved && "line-through text-diff-removed",
+              )}
+            >
+              {labelDiff ? (
+                <RedlineValue
+                  value={field.label}
+                  diff={labelDiff}
+                  isRedlineView={isRedlineView}
+                />
+              ) : (
+                field.label
+              )}
+            </p>
+            {field.tooltip ? <InfoTooltip content={field.tooltip} /> : null}
+          </div>
           <p
             className={cn(
-              "text-sm font-medium text-muted-foreground",
-              isRedlineView &&
-                isRemoved &&
-                "line-through text-red-500/70 dark:text-red-400/80",
-            )}
-          >
-            {labelDiff ? (
-              <RedlineValue
-                value={field.label}
-                diff={labelDiff}
-                isRedlineView={isRedlineView}
-              />
-            ) : (
-              field.label
-            )}
-          </p>
-          <p
-            className={cn(
-              "text-base font-semibold leading-snug wrap-break-word text-foreground",
-              isRedlineView &&
-                isRemoved &&
-                "line-through text-red-500/70 dark:text-red-400/80",
+              "text-body-m leading-5 font-medium wrap-break-word text-foreground",
+              field.isNumeric && "font-normal tabular-nums",
+              isRedlineView && isRemoved && "line-through text-diff-removed",
             )}
             title={field.value}
           >
@@ -513,53 +540,65 @@ export default function Page() {
     );
   };
 
+  const renderFieldRows = (rowFields: ProductInfoField[], keyPrefix: string) => {
+    const rows: ProductInfoField[][] = [];
+    for (let i = 0; i < rowFields.length; i += 2) {
+      rows.push(rowFields.slice(i, i + 2));
+    }
+    return rows.map((row, rowIdx) => (
+      <div
+        key={`${keyPrefix}-${rowIdx}`}
+        className="flex flex-col border-b border-separator last:border-b-0 md:flex-row md:divide-x md:divide-separator"
+      >
+        {row.map((field, colIdx) =>
+          renderProductInfoField(field, `${keyPrefix}-${field.label}-${rowIdx}-${colIdx}`),
+        )}
+        {row.length === 1 ? (
+          <div aria-hidden className="hidden flex-1 basis-0 px-5 md:block" />
+        ) : null}
+      </div>
+    ));
+  };
+
   if (isLoading) {
     return (
-      <div className="flex h-full flex-col gap-2">
-        <div className="flex flex-col gap-2 border-b border-border px-2 pb-2">
-          <div className="flex flex-col gap-0.5 pt-2">
-            <div className="h-7 w-1/3 animate-pulse rounded bg-muted" />
-            <div className="h-4 w-2/3 max-w-2xl animate-pulse rounded bg-muted" />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
-              <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
-              <div className="h-8 w-36 animate-pulse rounded-md bg-muted" />
+      <div className="flex flex-col">
+        <div className="flex flex-col gap-3.5 border-b border-separator px-5 pt-5 pb-[18px]">
+          <div className="flex items-center gap-3.5">
+            <Skeleton className="size-12 rounded-xl" />
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-7 w-64" />
+              <Skeleton className="h-4 w-96 max-w-full" />
             </div>
-            <div className="h-8 w-64 animate-pulse rounded-md bg-muted" />
+          </div>
+          <div className="flex gap-2">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-[26px] w-24 rounded-sm" />
+            ))}
           </div>
         </div>
-        <div className="px-2 py-2">
-          <div className="overflow-hidden rounded-2xl border border-border">
-            <div className="flex h-10 items-center justify-between border-b border-border bg-muted/60 px-3">
-              <div className="h-4 w-40 animate-pulse rounded bg-muted" />
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
-                <div className="h-8 w-36 animate-pulse rounded-md bg-muted" />
-              </div>
+        <div className="px-5 pt-4 pb-6">
+          <div className={WORKSPACE_PANEL_CLASS}>
+            <div className={PRODUCT_CARD_HEADER_CLASS}>
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-[30px] w-64 rounded-[7px]" />
             </div>
-            <div className="flex flex-col divide-y divide-border">
-              {Array.from({ length: 4 }).map((_, row) => (
-                <div
-                  key={row}
-                  className="grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-border"
-                >
-                  {Array.from({ length: 2 }).map((_, col) => (
-                    <div
-                      key={col}
-                      className="flex min-h-22 items-start gap-3.5 px-4 py-4"
-                    >
-                      <div className="mt-0.5 size-5 shrink-0 animate-pulse rounded bg-muted" />
-                      <div className="flex min-w-0 flex-1 flex-col gap-2">
-                        <div className="h-4 w-32 animate-pulse rounded bg-muted" />
-                        <div className="h-5 w-44 max-w-full animate-pulse rounded bg-muted" />
-                      </div>
+            {Array.from({ length: 4 }).map((_, row) => (
+              <div
+                key={row}
+                className="flex border-b border-separator last:border-b-0 md:divide-x md:divide-separator"
+              >
+                {Array.from({ length: 2 }).map((_, col) => (
+                  <div key={col} className="flex flex-1 gap-3 px-5 py-[18px]">
+                    <Skeleton className="size-8 rounded-md" />
+                    <div className="flex flex-col gap-2">
+                      <Skeleton className="h-3 w-28" />
+                      <Skeleton className="h-4 w-40" />
                     </div>
-                  ))}
-                </div>
-              ))}
-            </div>
+                  </div>
+                ))}
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -568,13 +607,15 @@ export default function Page() {
 
   if (isError && !productData) {
     return (
-      <ErrorState
-        variant="panel"
-        icon={Alert01Icon}
-        title="Failed to load product information"
-        onRetry={() => refetch()}
-        fill
-      />
+      <div className="flex flex-1 p-5">
+        <ErrorState
+          variant="panel"
+          icon={Alert01Icon}
+          title="Failed to load product information"
+          onRetry={() => refetch()}
+          className="min-h-64 w-full"
+        />
+      </div>
     );
   }
 
@@ -586,304 +627,302 @@ export default function Page() {
     : "N/A";
   const actualDateLabel =
     formatToLocalDate(productMetadata?.actual_completion_date) || "N/A";
+  const projectId = productMetadata?.project_id;
+  const projectName = projectData?.project?.project_name;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex flex-col">
       {isRedlineView && (
-        <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 p-2 text-sm">
+        <div className="flex items-center gap-2 border-b border-separator bg-warning-soft px-5 py-2 text-body-s">
           <span className={cn("font-medium", redlineBannerText)}>
             {diffRedlineLoading
               ? "Loading changes…"
               : `Redline View: ${productInfoChangeCount} changes in Product Information`}
           </span>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-label text-muted-foreground">
             (comparing with previous version)
           </span>
         </div>
       )}
 
-      <div className="flex h-full w-full flex-col overflow-y-auto">
-        <div className="flex flex-col border-b border-border">
-          <div className="flex flex-col gap-0.5 p-2">
-            <h2 className="text-xl font-semibold tracking-tight text-foreground">
-              <RedlineValue
-                value={productMetadata?.product_name || "N/A"}
-                diff={getProductInfoDiff("productName")}
-                isRedlineView={isRedlineView}
-              />
-            </h2>
-            <p className="max-w-2xl text-sm leading-snug text-muted-foreground line-clamp-3 md:line-clamp-none">
-              <RedlineValue
-                value={
-                  productMetadata?.product_description ||
-                  "No description available."
-                }
-                diff={getProductInfoDiff("productDescription")}
-                isRedlineView={isRedlineView}
-                oldValueClassName="font-medium"
-                newValueClassName="font-medium"
-              />
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border h-10 px-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {isAdmin && productId && (
-                <ActivityLogsSheet
-                  scopeType="product"
-                  scopeId={productId}
-                  title="Product Logs"
-                  tooltip="All the timeline logs for this product. When it was created or updated. What was updated/created/deleted. The user/admin who took the action. Date and time"
-                  trigger={
-                    <Button type="button" variant="outline" size="sm">
-                      <Icon
-                        className="transition-colors duration-150 ease-out"
-                        icon={ProfileIcon}
-                        size={16}
-                        strokeWidth={2}
-                      />
-                      Logs
-                    </Button>
-                  }
+      <header className="relative shrink-0 overflow-hidden border-b border-separator px-5 pt-5 pb-[18px]">
+        <div
+          aria-hidden
+          className="tile-dots pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_55%)]"
+        />
+        <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-6">
+          <div className="flex min-w-0 flex-col gap-3.5">
+            <div className="flex items-center gap-3.5">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+                <Icon
+                  icon={Blockchain03Icon}
+                  size={20}
+                  strokeWidth={1.85}
+                  className="text-foreground"
                 />
-              )}
-              {productMetadata?.product_lineage_id ? (
-                <ProductWorkflowsSheet
-                  lineageId={productMetadata.product_lineage_id}
-                />
-              ) : null}
-              {productId && productMetadataForDialog && (
-                <ProductInfoEditMetadataDialog
-                  productId={productId}
-                  productMetadata={productMetadataForDialog}
-                />
-              )}
+              </div>
+              <div className="flex min-w-0 flex-col gap-1">
+                <h1 className="font-sans text-[30px] leading-9 font-medium tracking-[-0.03em] text-foreground">
+                  <RedlineValue
+                    value={productMetadata?.product_name || "N/A"}
+                    diff={getProductInfoDiff("productName")}
+                    isRedlineView={isRedlineView}
+                  />
+                </h1>
+                <p className="line-clamp-2 max-w-3xl text-[14.5px] leading-5 text-muted-foreground">
+                  <RedlineValue
+                    value={
+                      productMetadata?.product_description ||
+                      "No description available."
+                    }
+                    diff={getProductInfoDiff("productDescription")}
+                    isRedlineView={isRedlineView}
+                  />
+                </p>
+              </div>
             </div>
 
-            <HoverCard openDelay={200} closeDelay={100}>
-              <HoverCardTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="group text-xs font-normal text-muted-foreground hover:text-foreground"
-                >
-                  <ProductStatusBadge status={productStatus} className="-ml-1" />
-                  <span className="inline-flex items-center gap-1">
-                    <Icon
-                      icon={CalendarDownload01Icon}
-                      size={12}
-                      strokeWidth={2}
-                      className="text-muted-foreground group-hover:text-foreground"
-                    />
-                    Target{" "}
+            <div className="flex flex-wrap items-center gap-2">
+              {productMetadata?.product_plan_number ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(
+                            productMetadata.product_plan_number ?? "",
+                          );
+                          setPpnCopied(true);
+                          window.setTimeout(() => setPpnCopied(false), 1800);
+                        } catch {
+                          return;
+                        }
+                      }}
+                      className={cn(
+                        HERO_CHIP_CLASS,
+                        "group h-[26px] cursor-pointer px-2.5 text-[11.5px] leading-[14px] text-secondary-foreground tabular-nums shadow-none hover:bg-surface-hover",
+                      )}
+                    >
+                      <span>{productMetadata.product_plan_number}</span>
+                      <Icon
+                        icon={ppnCopied ? Tick02Icon : Copy01Icon}
+                        size={11}
+                        strokeWidth={2}
+                        className={cn(
+                          "transition-opacity",
+                          ppnCopied
+                            ? "text-success opacity-100"
+                            : "text-icon opacity-45 group-hover:opacity-100",
+                        )}
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    {ppnCopied
+                      ? "Copied"
+                      : "Product Plan Number. Click to copy."}
+                  </TooltipContent>
+                </Tooltip>
+              ) : null}
+              {productStatus ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex">
+                      <ProductStatusBadge
+                        status={productStatus}
+                        className="h-[26px] px-2.5"
+                      />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    {STATUS_EDITABILITY_TOOLTIPS[productStatus]}
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <ProductStatusBadge status={productStatus} className="h-[26px] px-2.5" />
+              )}
+              {projectId ? (
+                <HoverCard openDelay={200} closeDelay={100}>
+                  <HoverCardTrigger asChild>
+                    <Link
+                      href={`/projects/${projectId}`}
+                      className={cn(
+                        HERO_CHIP_CLASS,
+                        "h-[26px] px-2.5 text-label font-medium shadow-none hover:bg-surface-hover",
+                      )}
+                    >
+                      <Icon icon={KanbanIcon} size={12} strokeWidth={1.9} className="text-icon" />
+                      {projectName ?? <Skeleton className="h-3 w-20" />}
+                    </Link>
+                  </HoverCardTrigger>
+                  {projectData?.project ? (
+                    <HoverCardContent
+                      align="start"
+                      sideOffset={8}
+                      className="w-[290px] overflow-hidden p-0"
+                    >
+                      <div className="space-y-1.5 px-3.5 py-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="truncate text-body-s leading-4 font-semibold text-foreground">
+                            {projectData.project.project_name}
+                          </p>
+                          {projectData.project.project_number ? (
+                            <span className="shrink-0 font-mono text-caption text-faint-foreground">
+                              {projectData.project.project_number}
+                            </span>
+                          ) : null}
+                        </div>
+                        {projectData.project.project_description ? (
+                          <p className="line-clamp-2 text-label leading-[17px] text-muted-foreground">
+                            {projectData.project.project_description}
+                          </p>
+                        ) : null}
+                      </div>
+                      <dl className="flex flex-col gap-1.5 border-t border-separator px-3.5 py-2.5 text-label leading-4">
+                        {projectData.project.project_manager ? (
+                          <div className="flex items-center justify-between gap-2">
+                            <dt className="text-muted-foreground">Manager</dt>
+                            <dd className="truncate font-medium text-foreground">
+                              {projectData.project.project_manager}
+                            </dd>
+                          </div>
+                        ) : null}
+                        <div className="flex items-center justify-between gap-2">
+                          <dt className="text-muted-foreground">Members</dt>
+                          <dd className="font-medium text-foreground tabular-nums">
+                            {projectData.project.users?.length ?? 0}
+                          </dd>
+                        </div>
+                      </dl>
+                      <div className="border-t border-separator px-3.5 py-2">
+                        <Link
+                          href={`/projects/${projectId}`}
+                          className={HOVER_CARD_FOOTER_LINK_CLASS}
+                        >
+                          <span>Open project</span>
+                          <Icon
+                            icon={ArrowRight02Icon}
+                            size={12}
+                            strokeWidth={2}
+                            className="transition-transform duration-150 ease-out group-hover/link:translate-x-0.5"
+                          />
+                        </Link>
+                      </div>
+                    </HoverCardContent>
+                  ) : null}
+                </HoverCard>
+              ) : null}
+              <HoverCard openDelay={200} closeDelay={100}>
+                <HoverCardTrigger asChild>
+                  <button
+                    type="button"
+                    className={cn(
+                      HERO_CHIP_CLASS,
+                      "h-[26px] cursor-default px-2.5 text-label shadow-none hover:bg-surface-hover",
+                    )}
+                  >
+                    <Icon icon={Calendar03Icon} size={12} strokeWidth={1.9} className="text-icon" />
+                    <span className="text-icon">Target</span>
                     <span className="font-medium text-foreground">
                       <RedlineValue
                         value={targetDateLabel}
                         diff={getProductInfoDiff("targetDate")}
                         formatFn={(v) =>
-                          typeof v === "string" && v
-                            ? formatToLocalDate(v)
-                            : "N/A"
+                          typeof v === "string" && v ? formatToLocalDate(v) : "N/A"
                         }
                         isRedlineView={isRedlineView}
-                        oldValueClassName="text-xs"
-                        newValueClassName="text-xs"
                       />
                     </span>
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Icon
-                      icon={CalendarUpload01Icon}
-                      size={12}
-                      strokeWidth={2}
-                      className="text-muted-foreground group-hover:text-foreground"
-                    />
-                    Actual{" "}
-                    <span className="font-medium text-foreground">
-                      <RedlineValue
-                        value={actualDateLabel}
-                        diff={getProductInfoDiff("actualCompletionDate")}
-                        formatFn={(v) =>
-                          typeof v === "string" && v
-                            ? formatToLocalDate(v)
-                            : "N/A"
-                        }
-                        isRedlineView={isRedlineView}
-                        oldValueClassName="text-xs"
-                        newValueClassName="text-xs"
-                      />
-                    </span>
-                  </span>
-                </Button>
-              </HoverCardTrigger>
-              <HoverCardContent className="w-80 gap-0 p-0" align="end">
-                <div className="flex flex-col">
-                  <div className="flex flex-col gap-2 px-4 py-3">
+                  </button>
+                </HoverCardTrigger>
+                <HoverCardContent
+                  align="start"
+                  sideOffset={8}
+                  className="w-[300px] overflow-hidden p-0"
+                >
+                  <dl className="flex flex-col gap-2 px-3.5 py-3 text-label leading-4">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <Icon
-                          icon={Flag03Icon}
-                          size={12}
-                          strokeWidth={2}
-                          className="shrink-0 text-muted-foreground/60"
-                        />
-                        <p className="text-xs text-muted-foreground">Status</p>
-                      </div>
-                      <ProductStatusBadge status={productStatus} />
+                      <dt className="text-muted-foreground">Target date</dt>
+                      <dd className="font-medium text-foreground">{targetDateLabel}</dd>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <Icon
-                          icon={CalendarDownload01Icon}
-                          size={12}
-                          strokeWidth={2}
-                          className="shrink-0 text-muted-foreground/60"
+                      <dt className="text-muted-foreground">Actual date</dt>
+                      <dd className="font-medium text-foreground">
+                        <RedlineValue
+                          value={actualDateLabel}
+                          diff={getProductInfoDiff("actualCompletionDate")}
+                          formatFn={(v) =>
+                            typeof v === "string" && v ? formatToLocalDate(v) : "N/A"
+                          }
+                          isRedlineView={isRedlineView}
                         />
-                        <p className="text-xs text-muted-foreground">
-                          Target date
-                        </p>
-                      </div>
-                      <p className="text-xs font-medium text-foreground">
-                        {targetDateLabel}
-                      </p>
+                      </dd>
                     </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <Icon
-                          icon={CalendarUpload01Icon}
-                          size={12}
-                          strokeWidth={2}
-                          className="shrink-0 text-muted-foreground/60"
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          Actual date
-                        </p>
-                      </div>
-                      <p className="text-xs font-medium text-foreground">
-                        {actualDateLabel}
-                      </p>
-                    </div>
-                  </div>
-
-                  <Separator />
-
-                  <div className="flex flex-col gap-2 px-4 py-3">
+                  </dl>
+                  <div className="flex flex-col gap-2 border-t border-separator px-3.5 py-3 text-label leading-4">
                     {creationLog ? (
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-start gap-1.5">
-                          <Icon
-                            icon={CalendarUserIcon}
-                            size={12}
-                            strokeWidth={2}
-                            className="mt-0.5 shrink-0 text-muted-foreground/60"
-                          />
-                          <div>
-                            <p className="text-xs text-muted-foreground">
-                              Created by
-                            </p>
-                            <p className="text-[11px] text-muted-foreground/80">
-                              Created at
-                            </p>
-                          </div>
-                        </div>
-                        <div className="min-w-0 text-right">
-                          <p className="truncate text-xs font-medium text-foreground">
+                        <span className="text-muted-foreground">Created</span>
+                        <span className="min-w-0 text-right">
+                          <span className="block truncate font-medium text-foreground">
                             {creationLog.actionBy}
-                          </p>
-                          <p className="text-[11px] text-muted-foreground">
+                          </span>
+                          <span className="text-caption text-muted-foreground">
                             {formatToLocalDateTime(creationLog.actionAt)}
-                          </p>
-                        </div>
+                          </span>
+                        </span>
                       </div>
                     ) : null}
                     {latestUpdateLog ? (
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-start gap-1.5">
-                          <Icon
-                            icon={CalendarUserIcon}
-                            size={12}
-                            strokeWidth={2}
-                            className="mt-0.5 shrink-0 text-muted-foreground/60"
-                          />
-                          <div>
-                            <p className="text-xs text-muted-foreground">
-                              Updated by
-                            </p>
-                            <p className="text-[11px] text-muted-foreground/80">
-                              Updated at
-                            </p>
-                          </div>
-                        </div>
-                        <div className="min-w-0 text-right">
-                          <p className="truncate text-xs font-medium text-foreground">
+                        <span className="text-muted-foreground">Updated</span>
+                        <span className="min-w-0 text-right">
+                          <span className="block truncate font-medium text-foreground">
                             {latestUpdateLog.actionBy}
-                          </p>
-                          <p className="text-[11px] text-muted-foreground">
+                          </span>
+                          <span className="text-caption text-muted-foreground">
                             {formatToLocalDateTime(latestUpdateLog.actionAt)}
-                          </p>
-                        </div>
+                          </span>
+                        </span>
                       </div>
                     ) : null}
                     {!creationLog && !latestUpdateLog ? (
-                      <p className="text-xs text-muted-foreground">
-                        No audit information available
-                      </p>
+                      <p className="text-muted-foreground">No audit information available</p>
                     ) : null}
                   </div>
-
-                  <Separator />
-
-                  <div className="p-2">
+                  <div className="border-t border-separator px-2 py-2">
                     {linkedFoldersLoading ? (
-                      <p className="text-xs text-muted-foreground">
-                        Loading…
-                      </p>
+                      <p className="px-1.5 text-label text-muted-foreground">Loading…</p>
                     ) : linkedFolders.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">
-                        None linked
+                      <p className="px-1.5 text-label text-muted-foreground">
+                        No source files linked
                       </p>
                     ) : (
                       <Tree
-                        className="h-auto max-h-36 group"
+                        className="group h-auto max-h-36"
                         initialExpandedItems={["source-files"]}
                         openIcon={
-                          <Icon
-                            icon={FolderOpenIcon}
-                            size={12}
-                            strokeWidth={2}
-                            className="shrink-0 text-muted-foreground group-hover:text-foreground"
-                          />
+                          <Icon icon={FolderOpenIcon} size={12} strokeWidth={2} className="shrink-0 text-icon" />
                         }
                         closeIcon={
-                          <Icon
-                            icon={Folder01Icon}
-                            size={12}
-                            strokeWidth={2}
-                            className="shrink-0 text-muted-foreground group-hover:text-foreground"
-                          />
+                          <Icon icon={Folder01Icon} size={12} strokeWidth={2} className="shrink-0 text-icon" />
                         }
                       >
                         <Folder
                           element="Source files"
                           value="source-files"
-                          className="text-xs font-medium text-muted-foreground"
+                          className="text-label font-medium text-muted-foreground"
                         >
                           {linkedFolders.map((folder) => (
                             <File
                               key={folder._id}
                               value={folder._id}
-                              className="w-full max-w-full text-xs text-foreground"
+                              className="w-full max-w-full text-label text-foreground"
                               fileIcon={
-                                <Icon
-                                  icon={Folder01Icon}
-                                  size={12}
-                                  strokeWidth={2}
-                                  className="shrink-0 text-muted-foreground group-hover:text-foreground"
-                                />
+                                <Icon icon={Folder01Icon} size={12} strokeWidth={2} className="shrink-0 text-icon" />
                               }
-                              onClick={() => {
-                                router.push(`/source-files/view/${folder._id}`);
-                              }}
+                              onClick={() => router.push(`/source-files/view/${folder._id}`)}
                             >
                               <span className="truncate">{folder.name}</span>
                             </File>
@@ -892,57 +931,76 @@ export default function Page() {
                       </Tree>
                     )}
                   </div>
-                </div>
-              </HoverCardContent>
-            </HoverCard>
+                </HoverCardContent>
+              </HoverCard>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {isAdmin && productId ? (
+              <ActivityLogsSheet
+                scopeType="product"
+                scopeId={productId}
+                title="Product Logs"
+                entityName={productMetadata?.product_name}
+                tooltip="Show activity logs for this product"
+                trigger={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={cn(SECONDARY_ACTION_CLASS, "h-[34px] gap-1.5")}
+                  >
+                    <Icon icon={ProfileIcon} size={14} strokeWidth={1.9} className="text-fg-secondary" />
+                    Logs
+                  </Button>
+                }
+              />
+            ) : null}
+            {productMetadata?.product_lineage_id ? (
+              <ProductWorkflowsSheet
+                lineageId={productMetadata.product_lineage_id}
+                productName={productMetadata.product_name}
+              />
+            ) : null}
+            {productId && productMetadataForDialog ? (
+              <ProductInfoEditMetadataDialog
+                productId={productId}
+                productMetadata={productMetadataForDialog}
+              />
+            ) : null}
           </div>
         </div>
+      </header>
 
-        <div className="px-2 py-2">
-          <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-background">
-            <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-medium">Product Information</p>
-                <InfoTooltip
-                  content="View and edit core product information and custom fields for this product."
-                  className="mt-0.5"
+      <div className="px-5 pt-4 pb-6">
+        <div className={WORKSPACE_PANEL_CLASS}>
+          <div className={PRODUCT_CARD_HEADER_CLASS}>
+            <h2 className={PRODUCT_CARD_TITLE_CLASS}>Product Information</h2>
+            {productMetadataForDialog ? (
+              <div className="flex shrink-0 items-center gap-2">
+                <ProductInformationCustomFieldEditDialog
+                  product={productData}
+                  customFieldsData={customFieldsForDialog}
                 />
+                <EditProductDialog product={productData} />
               </div>
-              {productData && productMetadataForDialog ? (
-                <div className="flex items-center gap-2">
-                  <EditProductDialog product={productData} />
-                  <ProductInformationCustomFieldEditDialog
-                    product={productData}
-                    customFieldsData={customFieldsForDialog}
-                  />
-                </div>
-              ) : null}
-            </div>
-
-            <div className="flex flex-col divide-y divide-border">
-              {fieldRows.map((row, rowIdx) => (
-                <div
-                  key={rowIdx}
-                  className="grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-border"
-                >
-                  {row.map((field, colIdx) =>
-                    field ? (
-                      renderProductInfoField(
-                        field,
-                        `${field.label}-${rowIdx}-${colIdx}`,
-                      )
-                    ) : (
-                      <div
-                        key={`empty-${rowIdx}-${colIdx}`}
-                        className="hidden min-h-22 md:block"
-                        aria-hidden
-                      />
-                    ),
-                  )}
-                </div>
-              ))}
-            </div>
+            ) : null}
           </div>
+
+          <div className="flex flex-col">{renderFieldRows(fields, "base")}</div>
+
+          {customFields.length > 0 ? (
+            <>
+              <div className="flex h-8 shrink-0 items-center border-y border-separator bg-subtle px-5">
+                <span className="text-[11.5px] leading-[14px] font-medium text-faint-foreground">
+                  Custom fields
+                </span>
+              </div>
+              <div className="flex flex-col">
+                {renderFieldRows(customFields, "custom")}
+              </div>
+            </>
+          ) : null}
         </div>
       </div>
     </div>

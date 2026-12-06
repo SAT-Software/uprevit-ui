@@ -1,6 +1,8 @@
 "use client";
 
+import { cn } from "@uprevit/ui/lib/utils";
 import { useId, useState } from "react";
+import { SECONDARY_ACTION_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
@@ -24,7 +26,7 @@ import {
   Calendar03Icon,
   Cancel01Icon,
   CheckmarkCircle01Icon,
-  PropertyEditIcon,
+  PencilEdit02Icon,
 } from "@hugeicons/core-free-icons";
 import {
   Tooltip,
@@ -122,8 +124,13 @@ export default function ProductInfoEditMetadataDialog({
             tabIndex={isContentLocked ? 0 : undefined}
           >
             <DialogTrigger asChild>
-              <Button size="sm" variant="outline" disabled={isContentLocked}>
-                <Icon icon={PropertyEditIcon} /> Update
+              <Button
+                variant="outline"
+                disabled={isContentLocked}
+                className={cn(SECONDARY_ACTION_CLASS, "h-[34px] gap-1.5")}
+              >
+                <Icon icon={PencilEdit02Icon} size={14} strokeWidth={1.9} className="text-fg-secondary" />
+                Update
               </Button>
             </DialogTrigger>
           </span>

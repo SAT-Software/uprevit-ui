@@ -22,28 +22,36 @@ type Props = {
   title: string;
   icon: IconSvgElement;
   variant?: "ghost" | "outline" | "secondary";
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 } & React.ComponentProps<"div">;
 
 export type PanelProps = {
   markerEditor: MarkerBaseEditor;
   variant?: "ghost" | "outline" | "secondary";
+  onMarkerChange?: () => void;
 };
 
 const ToolboxPanel = ({
   title,
   icon,
   variant = "ghost",
+  onOpenChange,
   children,
   className,
   ...props
 }: Props) => {
   const [popoverOpen, setPopoverOpen] = useState(false);
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    setPopoverOpen(nextOpen);
+    onOpenChange?.(nextOpen);
+  };
+
   return (
     <div className="inline-flex">
       <Tooltip>
-        <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+        <Popover open={popoverOpen} onOpenChange={handleOpenChange}>
           <TooltipTrigger asChild>
             <PopoverTrigger asChild>
               <Button
@@ -51,7 +59,6 @@ const ToolboxPanel = ({
                 size="icon-sm"
                 className="size-7"
                 aria-label={title}
-                onClick={() => setPopoverOpen(!popoverOpen)}
               >
                 <Icon icon={icon} size={14} strokeWidth={2} />
               </Button>

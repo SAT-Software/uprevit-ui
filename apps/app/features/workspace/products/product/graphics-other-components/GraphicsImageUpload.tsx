@@ -144,9 +144,10 @@ export function GraphicsImageUpload({
               type="button"
               variant="destructive"
               size="sm"
+              className="gap-1 rounded-sm px-2.5 text-label font-medium"
               onClick={handleRemove}
             >
-              <Icon icon={Delete02Icon} size={14} strokeWidth={2} />
+              <Icon icon={Delete02Icon} size={13} strokeWidth={2} />
               Remove
             </Button>
           ) : null}

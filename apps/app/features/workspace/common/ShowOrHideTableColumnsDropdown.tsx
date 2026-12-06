@@ -41,10 +41,20 @@ function ShowOrHideTableColumnsDropdown<TData>({
   const [tooltipOpen, setTooltipOpen] = useState(false);
   const fixedColumns = table
     .getAllColumns()
-    .filter((column) => !column.getCanHide() && column.id !== "actions");
+    .filter(
+      (column) =>
+        !column.getCanHide() &&
+        column.id !== "actions" &&
+        column.id !== "expander",
+    );
   const toggleableColumns = table
     .getAllColumns()
-    .filter((column) => column.getCanHide() && column.id !== "actions");
+    .filter(
+      (column) =>
+        column.getCanHide() &&
+        column.id !== "actions" &&
+        column.id !== "expander",
+    );
 
   return (
     <DropdownMenu

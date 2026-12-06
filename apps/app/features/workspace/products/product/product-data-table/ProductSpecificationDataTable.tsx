@@ -15,7 +15,9 @@ import {
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@uprevit/ui/components/ui/select";
@@ -39,14 +41,7 @@ import {
 } from "@/utils/product/workbook-cell-utils";
 import { WorkbookConditionalFormatDialog } from "./WorkbookConditionalFormatDialog";
 import { WorkbookHeaderMenu } from "./WorkbookHeaderMenu";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@uprevit/ui/components/ui/dialog";
+import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { Input } from "@uprevit/ui/components/ui/input";
 import { Label } from "@uprevit/ui/components/ui/label";
 import { WorkbookTextFormatToolbar } from "./WorkbookTextFormatToolbar";
@@ -119,15 +114,14 @@ import {
   ArrowUp01Icon,
   Cancel01Icon,
   DragDropVerticalIcon,
-  FileExportIcon,
-  FileImportIcon,
+  File01Icon,
   PaintBucketIcon,
   Redo02Icon,
   Search02Icon,
   SearchReplaceIcon,
   TextSquareIcon,
   Undo02Icon,
-  UnfoldMoreIcon,
+  Upload01Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
@@ -240,8 +234,11 @@ type HistoryState = {
 const COLUMN_COUNT = 150;
 const ROW_COUNT = 5000;
 const COL_WIDTH = 150;
-const ROW_HEIGHT = 34;
-const ROW_NUMBER_WIDTH = 56;
+const HEADER_ROW_HEIGHT = 34;
+const SUBHEADER_ROW_HEIGHT = 26;
+const TOTAL_HEADER_HEIGHT = HEADER_ROW_HEIGHT + SUBHEADER_ROW_HEIGHT;
+const ROW_HEIGHT = 38;
+const ROW_NUMBER_WIDTH = 48;
 const MIN_COL_WIDTH = 50;
 const MAX_COL_WIDTH = 500;
 
@@ -305,6 +302,7 @@ const EditableHeaderContent = ({
   const colIndex = parseInt(column.id.split("-")[1]);
   const meta = table.options.meta as TableMeta;
   const [isFocused, setIsFocused] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const dataType = useMemo(
     () => detectColumnDataType(meta.cellData, colIndex, ROW_COUNT),
@@ -319,11 +317,17 @@ const EditableHeaderContent = ({
   const showHighlightDiff =
     meta.isRedlineView && meta.redlineMode === "highlight" && diff;
 
+  const visibleColNumber =
+    table.getVisibleLeafColumns().findIndex((item) => item.id === column.id) +
+    1;
+  const headerName = meta.headerData[colIndex] ?? "";
+  const sortState = column.getIsSorted();
+
   const headerInput = (
     <div className="relative flex-1 min-w-0 h-full">
       <input
         className={cn(
-          "h-full w-full bg-transparent outline-none text-xs font-medium placeholder:text-muted-foreground",
+          "h-full w-full bg-transparent outline-none text-label font-medium text-muted-foreground transition-colors focus:text-foreground placeholder:text-faint-foreground",
           showHighlightDiff && redlineHighlightRing,
           showInlineDiff && "caret-transparent",
         )}
@@ -334,7 +338,7 @@ const EditableHeaderContent = ({
           color: showInlineDiff ? "transparent" : undefined,
           caretColor: showInlineDiff ? "transparent" : undefined,
         }}
-        value={meta.headerData[colIndex] ?? ""}
+        value={headerName}
         readOnly={meta.isReadOnly}
         onChange={(e) => {
           if (meta.isReadOnly) return;
@@ -342,8 +346,8 @@ const EditableHeaderContent = ({
         }}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        placeholder={`Column ${table.getVisibleLeafColumns().findIndex((item) => item.id === column.id) + 1}`}
-        aria-label={`Column ${table.getVisibleLeafColumns().findIndex((item) => item.id === column.id) + 1} name`}
+        placeholder={`Column ${visibleColNumber}`}
+        aria-label={`Column ${visibleColNumber} name`}
       />
       {showInlineDiff && diff && (
         <div className="absolute inset-0 pointer-events-none px-1 py-0.5 flex flex-col justify-center text-[10px] leading-tight">
@@ -368,54 +372,41 @@ const EditableHeaderContent = ({
       ) : (
         headerInput
       )}
-      <div className="flex shrink-0 items-center">
-        <Button
-          variant="ghost"
-          size="icon-2xs"
-          aria-label={
-            column.getIsSorted() === "asc"
-              ? "Sorted ascending, sort descending"
-              : column.getIsSorted() === "desc"
-                ? "Sorted descending, sort ascending"
-                : "Sort column"
-          }
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="hover:bg-accent-foreground/10"
-        >
-          {column.getIsSorted() === "desc" ? (
-            <Icon
-              icon={ArrowDown01Icon}
-              size={10}
-              strokeWidth={2}
-              className="size-2.5"
-            />
-          ) : column.getIsSorted() === "asc" ? (
-            <Icon
-              icon={ArrowUp01Icon}
-              size={10}
-              strokeWidth={2}
-              className="size-2.5"
-            />
-          ) : (
-            <Icon
-              icon={UnfoldMoreIcon}
-              size={10}
-              strokeWidth={2}
-              className="size-2.5 opacity-50"
-            />
-          )}
-        </Button>
-        {!meta.isReadOnly && (
-          <WorkbookHeaderMenu
-            label={`Column ${table.getVisibleLeafColumns().findIndex((col) => col.id === column.id) + 1} options`}
-            axis="column"
-            onInsert={(after) => meta.onColumnInsert(colIndex, after)}
-            onDelete={() => meta.onColumnDelete(colIndex)}
-          />
+      <div className="flex shrink-0 items-center gap-0.5">
+        {sortState && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-2xs"
+                aria-label={
+                  sortState === "asc"
+                    ? "Sorted ascending, click to sort descending"
+                    : "Sorted descending, click to clear sort"
+                }
+                onClick={() =>
+                  column.toggleSorting(sortState === "asc")
+                }
+                className="size-5 rounded-[4px] bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.12]"
+              >
+                <Icon
+                  icon={sortState === "desc" ? ArrowDown01Icon : ArrowUp01Icon}
+                  size={11}
+                  strokeWidth={2.2}
+                />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top">
+              {sortState === "asc" ? "Sorted A → Z" : "Sorted Z → A"}
+            </TooltipContent>
+          </Tooltip>
         )}
         <ColumnFilterPopover
+          columnName={headerName || `Column ${visibleColNumber}`}
           dataType={dataType}
           filter={meta.columnFilters[colIndex]}
+          open={filterOpen}
+          onOpenChange={setFilterOpen}
           onApply={(filter) =>
             meta.setColumnFilters((f) => ({ ...f, [colIndex]: filter }))
           }
@@ -426,6 +417,27 @@ const EditableHeaderContent = ({
               return updated;
             })
           }
+        />
+        <WorkbookHeaderMenu
+          label={`Column ${visibleColNumber} options`}
+          axis="column"
+          isReadOnly={meta.isReadOnly}
+          sortDirection={sortState}
+          onSort={(direction) => {
+            if (direction === null) column.clearSorting();
+            else column.toggleSorting(direction === "desc");
+          }}
+          hasFilter={!!meta.columnFilters[colIndex]}
+          onOpenFilter={() => setFilterOpen(true)}
+          onClearFilter={() =>
+            meta.setColumnFilters((f) => {
+              const updated = { ...f };
+              delete updated[colIndex];
+              return updated;
+            })
+          }
+          onInsert={(after) => meta.onColumnInsert(colIndex, after)}
+          onDelete={() => meta.onColumnDelete(colIndex)}
         />
       </div>
     </>
@@ -461,11 +473,11 @@ const DraggableHeader = ({
     position: "absolute",
     left: virtualCol.start,
     width: virtualCol.size,
-    height: ROW_HEIGHT,
-    opacity: isDragging ? 0.8 : 1,
+    height: HEADER_ROW_HEIGHT,
+    opacity: isDragging ? 0.92 : 1,
     transform: CSS.Translate.toString(transform),
     transition,
-    zIndex: isDragging ? 10 : 0,
+    zIndex: isDragging ? 20 : 0,
   };
 
   return (
@@ -473,32 +485,39 @@ const DraggableHeader = ({
       ref={setNodeRef}
       role="columnheader"
       aria-colindex={colIndex}
-      className="border-r border-b border-border flex items-center text-xs font-medium text-muted-foreground bg-muted group select-none relative"
+      className={cn(
+        "border-r border-b border-separator flex items-center gap-1 pl-2 pr-1.5 text-label font-medium text-muted-foreground bg-muted dark:bg-surface-1 hover:bg-surface-hover dark:hover:bg-surface-2 transition-colors group select-none relative",
+        isDragging &&
+          "border border-dashed border-foreground bg-foreground/[0.04] shadow-[0_8px_20px_rgb(0_0_0/0.08)]",
+      )}
       style={style}
     >
       {showChangeIndicator && (
-        <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-amber-500" />
+        <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-warning" />
       )}
-      <Button
-        aria-label="Drag to reorder column"
-        variant="ghost"
-        size="icon-2xs"
-        disabled={isReadOnly}
-        className={`shrink-0 hover:bg-accent-foreground/10 ml-0.5 ${
-          isReadOnly ? "cursor-default" : "cursor-grab active:cursor-grabbing"
-        }`}
-        {...attributes}
-        {...listeners}
-      >
-        <Icon
-          icon={DragDropVerticalIcon}
-          size={10}
-          strokeWidth={2}
-          className="size-2.5 opacity-50"
-        />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            aria-label="Drag to reorder column"
+            variant="ghost"
+            size="icon-2xs"
+            disabled={isReadOnly}
+            className={cn(
+              "size-5 shrink-0 rounded-[4px] text-foreground/25 transition-colors group-hover:text-foreground/55 hover:bg-foreground/[0.06] hover:text-foreground",
+              isReadOnly
+                ? "cursor-default"
+                : "cursor-grab active:cursor-grabbing",
+            )}
+            {...attributes}
+            {...listeners}
+          >
+            <Icon icon={DragDropVerticalIcon} size={12} strokeWidth={1.8} />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="top">Drag to reorder column</TooltipContent>
+      </Tooltip>
 
-      <div className="flex items-center flex-1 min-w-0 gap-1 pr-1">
+      <div className="flex items-center flex-1 min-w-0 gap-1">
         {flexRender(header.column.columnDef.header, header.getContext())}
       </div>
 
@@ -507,13 +526,18 @@ const DraggableHeader = ({
           onMouseDown={header.getResizeHandler()}
           onTouchStart={header.getResizeHandler()}
           onDoubleClick={() => header.column.resetSize()}
-          className={`absolute right-0 top-0 h-full w-2 cursor-col-resize select-none touch-none ${
-            header.column.getIsResizing()
-              ? "bg-primary"
-              : "bg-transparent hover:bg-primary/50"
-          }`}
+          className="group/resize absolute right-0 top-0 z-10 flex h-full w-2 cursor-col-resize select-none touch-none items-center justify-center"
           style={{ transform: "translateX(50%)" }}
-        />
+        >
+          <span
+            className={cn(
+              "h-full w-[2px] transition-colors",
+              header.column.getIsResizing()
+                ? "bg-foreground"
+                : "bg-transparent group-hover/resize:bg-foreground/30",
+            )}
+          />
+        </div>
       )}
     </div>
   );
@@ -564,16 +588,25 @@ const DataTypeSelect = ({
   >
     <SelectTrigger
       aria-label={`Column ${visibleIndex + 1} data type`}
-      className="h-full w-full border-0 rounded-none shadow-none text-xs text-muted-foreground/90 focus:ring-0 py-1 pl-1 pr-2 [&_svg]:size-2.5!"
+      className="h-full w-full border-0 rounded-none bg-transparent dark:bg-transparent shadow-none text-[11px] leading-[14px] font-normal text-faint-foreground data-placeholder:text-faint-foreground/55 hover:bg-surface-hover/70 dark:hover:bg-surface-hover focus-visible:ring-0 py-0 px-3 [&_svg]:size-[11px]! [&_svg]:text-foreground/30"
     >
-      <SelectValue placeholder="" />
+      <SelectValue placeholder="Type" />
     </SelectTrigger>
-    <SelectContent>
-      {DATA_TYPE_OPTIONS.map((opt) => (
-        <SelectItem className="text-xs" key={opt.value} value={opt.value}>
-          {opt.label}
-        </SelectItem>
-      ))}
+    <SelectContent className="min-w-[180px] rounded-xl border-0 p-1.5 shadow-[0_0_0_1px_var(--stroke-primary),0_12px_32px_rgb(0_0_0/0.1)] dark:shadow-[0_0_0_1px_var(--edge-2),0_12px_32px_rgb(0_0_0/0.5)]">
+      <SelectGroup>
+        <SelectLabel className="px-2 pt-1 pb-1 text-[11px] font-medium text-muted-foreground">
+          Column data type
+        </SelectLabel>
+        {DATA_TYPE_OPTIONS.map((opt) => (
+          <SelectItem
+            className="h-[30px] rounded-md text-body-s focus:bg-surface-hover focus:text-foreground"
+            key={opt.value}
+            value={opt.value}
+          >
+            {opt.label}
+          </SelectItem>
+        ))}
+      </SelectGroup>
     </SelectContent>
   </Select>
 );
@@ -1814,6 +1847,13 @@ export function WorkbookSheetGrid({
   const headerGroup = table.getHeaderGroups()[0];
   const totalColumnWidth = columnSizes.reduce((sum, size) => sum + size, 0);
 
+  const columnOffsets = useMemo(() => {
+    const offsets = [0];
+    for (const size of columnSizes)
+      offsets.push(offsets[offsets.length - 1] + size);
+    return offsets;
+  }, [columnSizes]);
+
   const rowOffsets = useMemo(() => {
     const offsets = [0];
     for (const row of tableRows)
@@ -1910,10 +1950,10 @@ export function WorkbookSheetGrid({
       const x = pointer.x - rect.left,
         y = pointer.y - rect.top;
       if (y > rect.height - 28) viewport.scrollTop += 18;
-      else if (y < ROW_HEIGHT * 2 + 20) viewport.scrollTop -= 18;
+      else if (y < TOTAL_HEADER_HEIGHT + 20) viewport.scrollTop -= 18;
       if (x > rect.width - 28) viewport.scrollLeft += 18;
       else if (x < ROW_NUMBER_WIDTH + 20) viewport.scrollLeft -= 18;
-      const r = rowAtOffset(y + viewport.scrollTop - ROW_HEIGHT * 2);
+      const r = rowAtOffset(y + viewport.scrollTop - TOTAL_HEADER_HEIGHT);
       let offset = ROW_NUMBER_WIDTH;
       let c = columnSizes.findIndex((width) => {
         offset += width;
@@ -2023,13 +2063,11 @@ export function WorkbookSheetGrid({
     pendingFocusRef.current = key;
     const viewport = parentRef.current;
     if (viewport) {
-      const top = rowOffsets[row] + ROW_HEIGHT * 2;
+      const top = rowOffsets[row] + TOTAL_HEADER_HEIGHT;
       const height = rowOffsets[row + 1] - rowOffsets[row];
-      const left = columnSizes
-        .slice(0, col)
-        .reduce((sum, size) => sum + size, ROW_NUMBER_WIDTH);
-      if (top < viewport.scrollTop + ROW_HEIGHT * 2)
-        viewport.scrollTop = top - ROW_HEIGHT * 2;
+      const left = columnOffsets[col] + ROW_NUMBER_WIDTH;
+      if (top < viewport.scrollTop + TOTAL_HEADER_HEIGHT)
+        viewport.scrollTop = top - TOTAL_HEADER_HEIGHT;
       else if (top + height > viewport.scrollTop + viewport.clientHeight)
         viewport.scrollTop = top + height - viewport.clientHeight;
       if (left < viewport.scrollLeft + ROW_NUMBER_WIDTH)
@@ -2196,14 +2234,17 @@ export function WorkbookSheetGrid({
       const x = pointer.x - rect.left;
       const y = pointer.y - rect.top;
       if (y > rect.height - 28) viewport.scrollTop += 18;
-      else if (y < ROW_HEIGHT * 2 + 20) viewport.scrollTop -= 18;
+      else if (y < TOTAL_HEADER_HEIGHT + 20) viewport.scrollTop -= 18;
       if (x > rect.width - 28) viewport.scrollLeft += 18;
       else if (x < ROW_NUMBER_WIDTH + 20) viewport.scrollLeft -= 18;
       const row = Math.max(
         fillSource.bottom,
         Math.min(
           context.rows.length - 1,
-          rowAtOffset(y + viewport.scrollTop - ROW_HEIGHT * 2, context.offsets),
+          rowAtOffset(
+            y + viewport.scrollTop - TOTAL_HEADER_HEIGHT,
+            context.offsets,
+          ),
         ),
       );
       let offset = ROW_NUMBER_WIDTH;
@@ -2317,241 +2358,328 @@ export function WorkbookSheetGrid({
     isReadOnly,
   ]);
 
+  const selectionRect = useMemo(() => {
+    if (!selectionBounds) return null;
+    if (
+      selectionBounds.top >= tableRows.length ||
+      selectionBounds.bottom >= tableRows.length ||
+      selectionBounds.left >= visibleColumns.length ||
+      selectionBounds.right >= visibleColumns.length
+    ) {
+      return null;
+    }
+    const insetLeft = selectionBounds.left === 0 ? 0 : 1;
+    const insetTop = selectionBounds.top === 0 ? 0 : 1;
+    return {
+      left: ROW_NUMBER_WIDTH + columnOffsets[selectionBounds.left] - insetLeft,
+      top: TOTAL_HEADER_HEIGHT + rowOffsets[selectionBounds.top] - insetTop,
+      width:
+        columnOffsets[selectionBounds.right + 1] -
+        columnOffsets[selectionBounds.left] +
+        insetLeft,
+      height:
+        rowOffsets[selectionBounds.bottom + 1] -
+        rowOffsets[selectionBounds.top] +
+        insetTop,
+      isSingle:
+        selectionBounds.top === selectionBounds.bottom &&
+        selectionBounds.left === selectionBounds.right,
+    };
+  }, [
+    selectionBounds,
+    columnOffsets,
+    rowOffsets,
+    tableRows.length,
+    visibleColumns.length,
+  ]);
+
+  const fillPreviewRect = useMemo(() => {
+    if (!fillPreview) return null;
+    if (
+      fillPreview.top >= tableRows.length ||
+      fillPreview.bottom >= tableRows.length ||
+      fillPreview.left >= visibleColumns.length ||
+      fillPreview.right >= visibleColumns.length
+    ) {
+      return null;
+    }
+    const insetLeft = fillPreview.left === 0 ? 0 : 1;
+    const insetTop = fillPreview.top === 0 ? 0 : 1;
+    return {
+      left: ROW_NUMBER_WIDTH + columnOffsets[fillPreview.left] - insetLeft,
+      top: TOTAL_HEADER_HEIGHT + rowOffsets[fillPreview.top] - insetTop,
+      width:
+        columnOffsets[fillPreview.right + 1] -
+        columnOffsets[fillPreview.left] +
+        insetLeft,
+      height:
+        rowOffsets[fillPreview.bottom + 1] -
+        rowOffsets[fillPreview.top] +
+        insetTop,
+    };
+  }, [
+    fillPreview,
+    columnOffsets,
+    rowOffsets,
+    tableRows.length,
+    visibleColumns.length,
+  ]);
+
   return (
     <div className="flex flex-col flex-1 min-h-0 min-w-0">
-      {/* Formatting Toolbar */}
-      <div className="flex flex-wrap items-center gap-1.5 p-2 border-b border-border bg-muted/50 shrink-0">
-        <WorkbookTextFormatToolbar
-          formats={selectionKeys.map((key) => cellFormats[key] ?? {})}
-          disabled={isReadOnly || !selectionKeys.length}
-          onFormat={(format) => applyCellFormat((key) => ({ ...format, ...(format.dateFormat ? { date1904: cellFormats[key]?.date1904 } : {}) }))}
-          onDecimals={(change) =>
-            applyCellFormat((key) => {
-              const raw = cellData[key] ?? "";
-              if (workbookNumber(raw) === undefined) return {};
-              return {
-                decimalPlaces: Math.max(
-                  0,
-                  Math.min(
-                    MAX_DECIMAL_PLACES,
-                    (cellFormats[key]?.decimalPlaces ??
-                      workbookDecimalPlaces(raw)) + change,
+      <div className="flex min-h-[46px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-separator bg-background px-5 py-1.5">
+        <div className="flex flex-wrap items-center gap-1">
+          <WorkbookTextFormatToolbar
+            formats={selectionKeys.map((key) => cellFormats[key] ?? {})}
+            disabled={isReadOnly || !selectionKeys.length}
+            onFormat={(format) => applyCellFormat((key) => ({ ...format, ...(format.dateFormat ? { date1904: cellFormats[key]?.date1904 } : {}) }))}
+            onDecimals={(change) =>
+              applyCellFormat((key) => {
+                const raw = cellData[key] ?? "";
+                if (workbookNumber(raw) === undefined) return {};
+                return {
+                  decimalPlaces: Math.max(
+                    0,
+                    Math.min(
+                      MAX_DECIMAL_PLACES,
+                      (cellFormats[key]?.decimalPlaces ??
+                        workbookDecimalPlaces(raw)) + change,
+                    ),
                   ),
-                ),
-              };
-            })
-          }
-        >
-          <WorkbookColorPopover
-            icon={PaintBucketIcon}
-            label="Fill color"
-            colors={fillColors}
-            currentColor={selectionFillState.color}
-            isMixed={selectionFillState.isMixed}
-            disabled={isReadOnly || !selectionKeys.length}
-            variant="fill"
-            onSelect={(color) =>
-              applyCellFormat(() => ({
-                bgColor: color === NO_FILL_COLOR ? undefined : color,
-              }))
+                };
+              })
             }
-          />
-          <WorkbookColorPopover
-            icon={TextSquareIcon}
-            label="Text color"
-            colors={textColors}
-            currentColor={selectionTextState.color}
-            isMixed={selectionTextState.isMixed}
-            disabled={isReadOnly || !selectionKeys.length}
-            variant="text"
-            onSelect={(color) =>
-              applyCellFormat(() => ({
-                textColor: isDefaultWorkbookTextColor(color)
-                  ? undefined
-                  : color,
-              }))
-            }
-          />
-        </WorkbookTextFormatToolbar>
-
-
-        <div className="w-px h-4 bg-border" />
-
-        <WorkbookConditionalFormatDialog
-          rules={conditionalRules}
-          scope={
-            selectionBounds
-              ? {
-                  rows: tableRows
-                    .slice(selectionBounds.top, selectionBounds.bottom + 1)
-                    .map((row) => row.original.rowIndex),
-                  columns: visibleColumns
-                    .slice(selectionBounds.left, selectionBounds.right + 1)
-                    .map((col) => Number(col.id.split("-")[1])),
-                }
-              : null
-          }
-          rowOrder={rowOrder}
-          columnOrder={columnOrder}
-          fillColors={fillColors}
-          textColors={textColors}
-          disabled={isReadOnly || !!isSavePending?.()}
-          onChange={(next) => {
-            if (isReadOnly || isSavePending?.()) return;
-            record({ type: "conditionalRules", prev: conditionalRules, next });
-            setConditionalRules(next);
-          }}
-        />
-
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              aria-label="Undo"
-              variant="outline"
-              size="icon-xs"
-              onClick={undo}
-              disabled={isReadOnly || history.past.length === 0}
-              className="hover:bg-accent-foreground/10"
-            >
-              <Icon icon={Undo02Icon} size={16} strokeWidth={2} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Undo (Cmd+Z)</TooltipContent>
-        </Tooltip>
-
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              aria-label="Redo"
-              variant="outline"
-              size="icon-xs"
-              onClick={redo}
-              disabled={isReadOnly || history.future.length === 0}
-              className="hover:bg-accent-foreground/10"
-            >
-              <Icon icon={Redo02Icon} size={16} strokeWidth={2} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Redo (Cmd+Shift+Z)</TooltipContent>
-        </Tooltip>
-
-        <div className="flex-1" />
-
-        <InputGroup className="h-7 w-64 max-w-full min-w-48">
-          <InputGroupInput
-            aria-label="Search table"
-            placeholder="Search…"
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setActiveSearchKey(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                navigateSearch(e.shiftKey ? -1 : 1);
+          >
+            <WorkbookColorPopover
+              icon={PaintBucketIcon}
+              label="Fill color"
+              colors={fillColors}
+              currentColor={selectionFillState.color}
+              isMixed={selectionFillState.isMixed}
+              disabled={isReadOnly || !selectionKeys.length}
+              variant="fill"
+              onSelect={(color) =>
+                applyCellFormat(() => ({
+                  bgColor: color === NO_FILL_COLOR ? undefined : color,
+                }))
               }
+            />
+            <WorkbookColorPopover
+              icon={TextSquareIcon}
+              label="Text color"
+              colors={textColors}
+              currentColor={selectionTextState.color}
+              isMixed={selectionTextState.isMixed}
+              disabled={isReadOnly || !selectionKeys.length}
+              variant="text"
+              onSelect={(color) =>
+                applyCellFormat(() => ({
+                  textColor: isDefaultWorkbookTextColor(color)
+                    ? undefined
+                    : color,
+                }))
+              }
+            />
+          </WorkbookTextFormatToolbar>
+
+          <div className="mx-1 h-4 w-px shrink-0 bg-separator" />
+
+          <WorkbookConditionalFormatDialog
+            rules={conditionalRules}
+            scope={
+              selectionBounds
+                ? {
+                    rows: tableRows
+                      .slice(selectionBounds.top, selectionBounds.bottom + 1)
+                      .map((row) => row.original.rowIndex),
+                    columns: visibleColumns
+                      .slice(selectionBounds.left, selectionBounds.right + 1)
+                      .map((col) => Number(col.id.split("-")[1])),
+                  }
+                : null
+            }
+            rowOrder={rowOrder}
+            columnOrder={columnOrder}
+            fillColors={fillColors}
+            textColors={textColors}
+            disabled={isReadOnly || !!isSavePending?.()}
+            onChange={(next) => {
+              if (isReadOnly || isSavePending?.()) return;
+              record({ type: "conditionalRules", prev: conditionalRules, next });
+              setConditionalRules(next);
             }}
-            className=" text-xs"
           />
-          <InputGroupAddon className="pl-2">
-            <Icon icon={Search02Icon} size={14} strokeWidth={2} />
-          </InputGroupAddon>
-          {searchQuery && (
-            <InputGroupAddon align="inline-end">
-              <InputGroupButton
-                aria-label="Clear search"
-                size="icon-xs"
-                onClick={() => {
-                  setSearchQuery("");
-                  setDebouncedSearch("");
-                }}
-              >
-                <Icon icon={Cancel01Icon} size={14} strokeWidth={2} />
-              </InputGroupButton>
+
+          <div className="mx-1 h-4 w-px shrink-0 bg-separator" />
+
+          <div className="flex items-center gap-0.5" role="group" aria-label="History">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  aria-label="Undo"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={undo}
+                  disabled={isReadOnly || history.past.length === 0}
+                  className="size-7 rounded-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:opacity-35"
+                >
+                  <Icon icon={Undo02Icon} size={14} strokeWidth={1.9} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Undo (Cmd+Z)</TooltipContent>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  aria-label="Redo"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={redo}
+                  disabled={isReadOnly || history.future.length === 0}
+                  className="size-7 rounded-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:opacity-35"
+                >
+                  <Icon icon={Redo02Icon} size={14} strokeWidth={1.9} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Redo (Cmd+Shift+Z)</TooltipContent>
+            </Tooltip>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <InputGroup
+            className={cn(
+              "h-7 max-w-full rounded-sm border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[width,border-color,box-shadow] duration-150 has-[[data-slot=input-group-control]:focus-visible]:border-foreground has-[[data-slot=input-group-control]:focus-visible]:ring-[3px] has-[[data-slot=input-group-control]:focus-visible]:ring-foreground/[0.06] dark:border-edge-2 dark:bg-surface-2 dark:shadow-[0_1px_2px_rgb(0_0_0/0.35)] dark:has-[[data-slot=input-group-control]:focus-visible]:ring-foreground/10",
+              searchQuery ? "w-[264px]" : "w-[200px]",
+            )}
+          >
+            <InputGroupInput
+              aria-label="Search table"
+              placeholder="Search cells…"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setActiveSearchKey(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  navigateSearch(e.shiftKey ? -1 : 1);
+                }
+              }}
+              className="text-label placeholder:text-faint-foreground"
+            />
+            <InputGroupAddon className="pl-2 text-icon">
+              <Icon icon={Search02Icon} size={13} strokeWidth={2} />
             </InputGroupAddon>
-          )}
-          <InputGroupAddon align="inline-end" className="gap-0 pr-1">
-            <span
-              className="text-xs text-muted-foreground whitespace-nowrap"
-              role="status"
-              aria-live="polite"
-            >
-              {debouncedSearch
-                ? `${activeMatchIndex < 0 ? 0 : activeMatchIndex + 1} / ${searchMatches.length}`
-                : ""}
-            </span>
-            <InputGroupButton
-              variant="ghost"
-              size="icon-xs"
-              aria-label="Previous search match"
-              disabled={!searchMatches.length}
-              onClick={() => navigateSearch(-1)}
-            >
-              <Icon icon={ArrowUp01Icon} size={14} strokeWidth={2} />
-            </InputGroupButton>
-            <InputGroupButton
-              variant="ghost"
-              size="icon-xs"
-              aria-label="Next search match"
-              disabled={!searchMatches.length}
-              onClick={() => navigateSearch(1)}
-            >
-              <Icon icon={ArrowDown01Icon} size={14} strokeWidth={2} />
-            </InputGroupButton>
-          </InputGroupAddon>
-        </InputGroup>
+            {searchQuery && (
+              <InputGroupAddon align="inline-end" className="gap-0.5 pr-1">
+                <span
+                  className="px-1 font-mono text-[11px] text-muted-foreground whitespace-nowrap tabular-nums"
+                  role="status"
+                  aria-live="polite"
+                >
+                  {debouncedSearch
+                    ? `${activeMatchIndex < 0 ? 0 : activeMatchIndex + 1} / ${searchMatches.length}`
+                    : ""}
+                </span>
+                <InputGroupButton
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Previous search match"
+                  disabled={!searchMatches.length}
+                  onClick={() => navigateSearch(-1)}
+                  className="size-[22px] rounded-[5px] bg-muted/70 text-foreground hover:bg-surface-hover"
+                >
+                  <Icon icon={ArrowUp01Icon} size={12} strokeWidth={2} />
+                </InputGroupButton>
+                <InputGroupButton
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Next search match"
+                  disabled={!searchMatches.length}
+                  onClick={() => navigateSearch(1)}
+                  className="size-[22px] rounded-[5px] bg-muted/70 text-foreground hover:bg-surface-hover"
+                >
+                  <Icon icon={ArrowDown01Icon} size={12} strokeWidth={2} />
+                </InputGroupButton>
+                <InputGroupButton
+                  aria-label="Clear search"
+                  size="icon-xs"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setDebouncedSearch("");
+                  }}
+                  className="size-[22px] rounded-[5px] text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                >
+                  <Icon icon={Cancel01Icon} size={12} strokeWidth={2} />
+                </InputGroupButton>
+              </InputGroupAddon>
+            )}
+          </InputGroup>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon-xs"
-              aria-label="Find and replace"
-              onClick={() => setShowFindReplace(true)}
-              disabled={isReadOnly}
-            >
-              <Icon icon={SearchReplaceIcon} size={14} strokeWidth={2} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Find &amp; Replace</TooltipContent>
-        </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon-xs"
+                aria-label="Find and replace"
+                onClick={() => setShowFindReplace(true)}
+                disabled={isReadOnly}
+                className="size-7 rounded-sm border-border bg-card text-icon shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover hover:text-foreground dark:border-edge-2 dark:bg-surface-2 dark:shadow-[0_1px_2px_rgb(0_0_0/0.35)] dark:hover:bg-surface-3"
+              >
+                <Icon icon={SearchReplaceIcon} size={13} strokeWidth={1.9} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Find &amp; Replace</TooltipContent>
+          </Tooltip>
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".csv,.xlsx,.xls,.numbers"
-          onChange={handleFileSelect}
-          className="hidden"
-        />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon-xs"
-              aria-label="Import file"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isReadOnly}
-            >
-              <Icon icon={FileImportIcon} size={14} strokeWidth={2} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Import file</TooltipContent>
-        </Tooltip>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,.xlsx,.xls,.numbers"
+            onChange={handleFileSelect}
+            className="hidden"
+          />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon-xs"
+                aria-label="Import file"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isReadOnly}
+                className="size-7 rounded-sm border-border bg-card text-icon shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover hover:text-foreground dark:border-edge-2 dark:bg-surface-2 dark:shadow-[0_1px_2px_rgb(0_0_0/0.35)] dark:hover:bg-surface-3"
+              >
+                <Icon icon={Upload01Icon} size={14} strokeWidth={1.9} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Import workbook</TooltipContent>
+          </Tooltip>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon-xs"
-              aria-label="Export workbook as Excel"
-              onClick={handleExport}
-            >
-              <Icon icon={FileExportIcon} size={14} strokeWidth={2} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Export workbook as Excel</TooltipContent>
-        </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label="Export workbook as Excel"
+                onClick={handleExport}
+                className="relative flex h-7 w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring dark:border-edge-2 dark:bg-surface-2 dark:shadow-[0_1px_2px_rgb(0_0_0/0.35)] dark:hover:bg-surface-3"
+              >
+                <Icon
+                  icon={File01Icon}
+                  size={18}
+                  strokeWidth={1}
+                  className="size-[18px] text-faint-foreground"
+                />
+                <span className="absolute top-[13px] left-[4.5px] rounded-[2px] bg-[#16A34A] px-[2px] text-[5px] leading-[7px] font-bold tracking-[0.02em] text-white">
+                  XLS
+                </span>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Export workbook as Excel</TooltipContent>
+          </Tooltip>
+        </div>
       </div>
 
       <DndContext
@@ -2563,8 +2691,11 @@ export function WorkbookSheetGrid({
       >
         <div
           ref={parentRef}
-          className="relative flex-1 min-h-0 min-w-0 overflow-auto overscroll-contain [&::-webkit-scrollbar]:size-1.5 [&::-webkit-scrollbar-corner]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-foreground/15 hover:[&::-webkit-scrollbar-thumb]:bg-foreground/30"
-          style={{ scrollbarWidth: "auto", scrollbarColor: "auto" }}
+          className="relative flex-1 min-h-0 min-w-0 overflow-auto overscroll-contain bg-background"
+          style={{
+            scrollbarWidth: "thin",
+            scrollbarColor: "var(--stroke-strong) transparent",
+          }}
         >
           <div
             ref={tableRef}
@@ -2573,28 +2704,33 @@ export function WorkbookSheetGrid({
             aria-rowcount={tableRows.length + 2}
             aria-colcount={visibleColumns.length + 1}
             style={{
-              height: rowVirtualizer.getTotalSize() + ROW_HEIGHT * 2,
+              height: rowVirtualizer.getTotalSize() + TOTAL_HEADER_HEIGHT,
               width: totalColumnWidth + ROW_NUMBER_WIDTH,
               position: "relative",
             }}
           >
             <div
               role="rowgroup"
-              className="sticky top-0 z-20 bg-muted"
-              style={{ height: ROW_HEIGHT * 2 }}
+              className="sticky top-0 z-30 bg-muted dark:bg-surface-1"
+              style={{ height: TOTAL_HEADER_HEIGHT }}
             >
-              <div role="row" aria-rowindex={1} className="flex" style={{ height: ROW_HEIGHT }}>
+              <div
+                role="row"
+                aria-rowindex={1}
+                className="flex"
+                style={{ height: HEADER_ROW_HEIGHT }}
+              >
                 <div
                   role="rowheader"
                   aria-colindex={1}
-                  className="sticky left-0 z-30 bg-muted border-r border-b border-border flex items-center justify-center text-xs font-medium text-muted-foreground"
+                  className="sticky left-0 z-40 bg-muted dark:bg-surface-1 border-r border-b border-separator flex items-center justify-center font-mono text-[11px] text-faint-foreground select-none"
                   style={{
                     width: ROW_NUMBER_WIDTH,
-                    height: ROW_HEIGHT,
+                    height: HEADER_ROW_HEIGHT,
                     minWidth: ROW_NUMBER_WIDTH,
                   }}
                 >
-                  <span className="absolute start-0 w-8 text-center tabular-nums">1</span>
+                  #
                 </div>
                 <SortableContext
                   items={displayColumnOrder}
@@ -2602,7 +2738,7 @@ export function WorkbookSheetGrid({
                 >
                   <div
                     className="relative"
-                    style={{ width: totalColumnWidth, height: ROW_HEIGHT }}
+                    style={{ width: totalColumnWidth, height: HEADER_ROW_HEIGHT }}
                   >
                     {colVirtualizer.getVirtualItems().map((virtualCol) => {
                       const header = headerGroup?.headers[virtualCol.index];
@@ -2633,22 +2769,28 @@ export function WorkbookSheetGrid({
                 </SortableContext>
               </div>
 
-              <div role="row" aria-rowindex={2} className="flex" style={{ height: ROW_HEIGHT }}>
+              <div
+                role="row"
+                aria-rowindex={2}
+                className="flex bg-subtle"
+                style={{ height: SUBHEADER_ROW_HEIGHT }}
+              >
                 <div
                   role="rowheader"
                   aria-colindex={1}
-                  className="sticky left-0 z-30 bg-muted border-r border-b border-border flex items-center justify-center text-xs font-medium text-muted-foreground"
+                  className="sticky left-0 z-40 bg-subtle border-r border-b border-separator"
                   style={{
                     width: ROW_NUMBER_WIDTH,
-                    height: ROW_HEIGHT,
+                    height: SUBHEADER_ROW_HEIGHT,
                     minWidth: ROW_NUMBER_WIDTH,
                   }}
-                >
-                  <span className="absolute start-0 w-8 text-center tabular-nums">2</span>
-                </div>
+                />
                 <div
                   className="relative"
-                  style={{ width: totalColumnWidth, height: ROW_HEIGHT }}
+                  style={{
+                    width: totalColumnWidth,
+                    height: SUBHEADER_ROW_HEIGHT,
+                  }}
                 >
                   {colVirtualizer.getVirtualItems().map((virtualCol) => {
                     const column = visibleColumns[virtualCol.index];
@@ -2669,14 +2811,14 @@ export function WorkbookSheetGrid({
                         role="gridcell"
                         aria-colindex={virtualCol.index + 2}
                         className={cn(
-                          "border-r border-b border-border flex items-center bg-muted",
+                          "border-r border-b border-separator flex items-center bg-subtle",
                           showHighlightDiff && redlineHighlightRing,
                         )}
                         style={{
                           position: "absolute",
                           left: virtualCol.start,
                           width: virtualCol.size,
-                          height: ROW_HEIGHT,
+                          height: SUBHEADER_ROW_HEIGHT,
                           boxShadow: showHighlightDiff
                             ? getRedlineHighlightInsetShadow(workbookTheme)
                             : undefined,
@@ -2706,7 +2848,7 @@ export function WorkbookSheetGrid({
                           }}
                         />
                         {showInlineDiff && diff && (
-                          <div className="absolute inset-0 pointer-events-none bg-muted px-2 py-0.5 flex flex-col justify-center text-[10px] leading-tight">
+                          <div className="absolute inset-0 pointer-events-none bg-subtle px-2 py-0.5 flex flex-col justify-center text-[10px] leading-tight">
                             <DiffValueDisplay
                               diff={diff}
                               formatValue={formatColumnTypeDiffValue}
@@ -2738,6 +2880,8 @@ export function WorkbookSheetGrid({
               const row = tableRows[virtualRow.index];
               if (!row) return null;
               const rowIndex = row.original.rowIndex;
+              const currentRowHeight = rowHeights[rowIndex] ?? ROW_HEIGHT;
+              const isCustomRowHeight = rowHeights[rowIndex] !== undefined;
 
               return (
                 <div
@@ -2747,7 +2891,7 @@ export function WorkbookSheetGrid({
                   className="flex"
                   style={{
                     position: "absolute",
-                    top: virtualRow.start + ROW_HEIGHT * 2,
+                    top: virtualRow.start + TOTAL_HEADER_HEIGHT,
                     height: virtualRow.size,
                     width: totalColumnWidth + ROW_NUMBER_WIDTH,
                   }}
@@ -2755,7 +2899,7 @@ export function WorkbookSheetGrid({
                   <div
                     role="rowheader"
                     aria-colindex={1}
-                    className="sticky left-0 z-10 bg-muted border-r border-b border-border flex items-center justify-center text-xs font-medium text-muted-foreground"
+                    className="group/row-gutter sticky left-0 z-20 bg-background hover:bg-surface-hover border-r border-b border-separator flex items-center justify-center font-mono text-[11px] text-faint-foreground transition-colors select-none"
                     style={{
                       width: ROW_NUMBER_WIDTH,
                       minWidth: ROW_NUMBER_WIDTH,
@@ -2764,43 +2908,54 @@ export function WorkbookSheetGrid({
                   >
                     {isRedlineView &&
                       redlineDiffs.changedRows.has(rowIndex) && (
-                        <span className="absolute left-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-amber-500" />
+                        <span className="absolute left-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-warning" />
                       )}
-                    <span className="absolute start-0 w-8 text-center tabular-nums">{virtualRow.index + 3}</span>
+                    <span
+                      className={cn(
+                        "tabular-nums transition-opacity",
+                        !isReadOnly &&
+                          "group-hover/row-gutter:opacity-0 group-focus-within/row-gutter:opacity-0 group-has-[[data-state=open]]/row-gutter:opacity-0",
+                      )}
+                    >
+                      {virtualRow.index + 1}
+                    </span>
                     {!isReadOnly && (
                       <>
-                        <div className="absolute end-1 top-1/2 -translate-y-1/2">
-                        <WorkbookHeaderMenu
-                          label={`Row ${virtualRow.index + 3} options`}
-                          axis="row"
-                          onInsert={(after) =>
-                            changeStructure("row", rowIndex, after)
-                          }
-                          onDelete={() =>
-                            changeStructure("row", rowIndex, null)
-                          }
-                          onHeight={(reset) =>
-                            reset
-                              ? setRowHeight(rowIndex)
-                              : setHeightEditor({
-                                  row: rowIndex,
-                                  value: String(
-                                    rowHeights[rowIndex] ?? ROW_HEIGHT,
-                                  ),
-                                })
-                          }
-                        />
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <WorkbookHeaderMenu
+                            label={`Row ${virtualRow.index + 1} options`}
+                            axis="row"
+                            rowHeight={currentRowHeight}
+                            isCustomHeight={isCustomRowHeight}
+                            triggerClassName="opacity-0 transition-opacity group-hover/row-gutter:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+                            onInsert={(after) =>
+                              changeStructure("row", rowIndex, after)
+                            }
+                            onDelete={() =>
+                              changeStructure("row", rowIndex, null)
+                            }
+                            onHeight={(reset) =>
+                              reset
+                                ? setRowHeight(rowIndex)
+                                : setHeightEditor({
+                                    row: rowIndex,
+                                    value: String(currentRowHeight),
+                                  })
+                            }
+                          />
                         </div>
                         <div
                           role="separator"
                           aria-orientation="horizontal"
-                          aria-label={`Resize row ${virtualRow.index + 3}`}
-                          className="absolute -bottom-1 left-0 z-20 h-2 w-full cursor-row-resize touch-none hover:bg-primary/50"
+                          aria-label={`Resize row ${virtualRow.index + 1}`}
+                          className="group/row-resize absolute -bottom-1 left-0 z-20 flex h-2 w-full cursor-row-resize touch-none items-center"
                           onPointerDown={(event) =>
                             startRowResize(rowIndex, event)
                           }
                           onDoubleClick={() => setRowHeight(rowIndex)}
-                        />
+                        >
+                          <span className="h-[2px] w-full bg-transparent transition-colors group-hover/row-resize:bg-foreground/30" />
+                        </div>
                       </>
                     )}
                   </div>
@@ -2857,7 +3012,7 @@ export function WorkbookSheetGrid({
                           wrap="off"
                           data-cell-key={cellKey}
                           tabIndex={cellKey === tabStopKey ? 0 : -1}
-                          aria-label={`Row ${virtualRow.index + 3}, column ${virtualCol.index + 1}`}
+                          aria-label={`Row ${virtualRow.index + 1}, column ${virtualCol.index + 1}`}
                           readOnly={isReadOnly || editingCell !== cellKey}
                           onCompositionStart={() => {
                             composingRef.current = true;
@@ -2867,7 +3022,7 @@ export function WorkbookSheetGrid({
                             composingRef.current = false;
                           }}
                           className={cn(
-                            "w-full resize-none border-0 bg-transparent outline-none px-2 text-sm leading-[1.5]",
+                            "w-full resize-none border-0 bg-transparent outline-none px-3 text-[12.5px] leading-[1.45]",
                             showInlineDiff && "caret-transparent",
                             editingCell !== cellKey
                               ? "caret-transparent cursor-default select-none overflow-hidden"
@@ -2876,7 +3031,7 @@ export function WorkbookSheetGrid({
                           style={{
                             height: Math.min(
                               virtualRow.size - 4,
-                              Math.ceil((format.fontSize ?? 14) * 1.5) *
+                              Math.ceil((format.fontSize ?? 13) * 1.45) *
                                 cellValue.split("\n").length,
                             ),
                             flexShrink: 0,
@@ -3024,6 +3179,10 @@ export function WorkbookSheetGrid({
                         />
                       );
 
+                      const isActiveSearchMatch =
+                        activeSearchKey === cellKey &&
+                        searchMatchKeys.has(cellKey);
+
                       return (
                         <div
                           key={`${rowIndex}-${column.id}`}
@@ -3037,18 +3196,13 @@ export function WorkbookSheetGrid({
                             backgroundColor:
                               resolvedBg || "var(--background)",
                             backgroundImage: searchMatchKeys.has(cellKey)
-                              ? "linear-gradient(hsl(45 95% 55% / 0.35), hsl(45 95% 55% / 0.35))"
+                              ? "linear-gradient(rgb(250 204 21 / 0.24), rgb(250 204 21 / 0.24))"
                               : undefined,
-                            outline:
-                              activeSearchKey === cellKey &&
-                              searchMatchKeys.has(cellKey)
-                                ? "2px solid var(--primary)"
-                                : undefined,
-                            outlineOffset: -2,
-
                             boxShadow: showHighlightDiff
                               ? getRedlineHighlightInsetShadow(workbookTheme)
-                              : undefined,
+                              : isActiveSearchMatch
+                                ? "inset 0 0 0 1.5px var(--warning)"
+                                : undefined,
                             justifyContent:
                               format.verticalAlignment === "top"
                                 ? "flex-start"
@@ -3058,13 +3212,14 @@ export function WorkbookSheetGrid({
                             paddingBlock: 2,
                           }}
                           className={cn(
-                            "relative flex flex-col border border-border cursor-default focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary",
+                            "relative flex flex-col border-r border-b border-separator cursor-default",
                             editingCell === cellKey
                               ? "touch-auto"
                               : "touch-none",
                             showHighlightDiff && redlineHighlightBorder,
-                            isSelected &&
-                              "ring-1 ring-primary ring-inset border-foreground/60",
+                            !selectionBounds &&
+                              isSelected &&
+                              "after:pointer-events-none after:absolute after:-top-px after:-left-px after:right-0 after:bottom-0 after:z-[5] after:border-[1.5px] after:border-foreground after:bg-foreground/[0.04]",
                           )}
                           onPointerDown={(event) =>
                             handleCellPointerDown(
@@ -3090,60 +3245,19 @@ export function WorkbookSheetGrid({
                           )}
 
                           {editingCell !== cellKey && !showInlineDiff && (
-                            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 inset-y-0.5 flex flex-col overflow-hidden px-2 text-sm leading-[1.5]"
+                            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 inset-y-0.5 flex flex-col overflow-hidden px-3 text-[12.5px] leading-[1.45]"
                               style={{ color: resolvedText || "inherit", fontSize: format.fontSize, fontWeight: format.bold ? "bold" : undefined, fontStyle: format.italic ? "italic" : undefined,
                                 justifyContent: format.verticalAlignment === "top" ? "flex-start" : format.verticalAlignment === "bottom" ? "safe flex-end" : "safe center" }}>
                               <div className="shrink-0">
-                                {cellValue.split("\n").map((line, index) => <div key={index} className="flex whitespace-pre" style={{ minHeight: "1.5em", justifyContent: format.alignment === "right" ? "flex-end" : format.alignment === "center" ? "center" : "flex-start" }}>
+                                {cellValue.split("\n").map((line, index) => <div key={index} className="flex whitespace-pre" style={{ minHeight: "1.45em", justifyContent: format.alignment === "right" ? "flex-end" : format.alignment === "center" ? "center" : "flex-start" }}>
                                   <span className="shrink-0" style={{ textDecoration: format.underline ? "underline" : undefined }}>{line || "\u00a0"}</span>
                                 </div>)}
                               </div>
                             </div>
                           )}
 
-                          {fillPreview &&
-                            virtualRow.index >= fillPreview.top &&
-                            virtualRow.index <= fillPreview.bottom &&
-                            virtualCol.index >= fillPreview.left &&
-                            virtualCol.index <= fillPreview.right && (
-                              <div className="pointer-events-none absolute inset-0 border border-primary bg-primary/15" />
-                            )}
-                          {!isReadOnly &&
-                            !editingCell &&
-                            selectionBounds?.bottom === virtualRow.index &&
-                            selectionBounds.right === virtualCol.index && (
-                              <button
-                                type="button"
-                                tabIndex={-1}
-                                aria-label="Drag to autofill selected cells"
-                                title="Drag down or right to fill"
-                                className="absolute -bottom-0.5 -right-0.5 z-10 h-2.5 w-2.5 touch-none cursor-crosshair border border-background bg-primary"
-                                onDoubleClick={(e) => e.stopPropagation()}
-                                onPointerDown={(e) => {
-                                  if (e.button !== 0 || isSavePending?.())
-                                    return;
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  finishEdit();
-                                  fillContextRef.current = {
-                                    pointerId: e.pointerId,
-                                    rows: tableRows.map(
-                                      (row) => row.original.rowIndex,
-                                    ),
-                                    cols: visibleColumns.map((col) =>
-                                      Number(col.id.split("-")[1]),
-                                    ),
-                                    values: cellDataRef.current,
-                                    widths: columnSizes,
-                                    offsets: rowOffsets,
-                                  };
-                                  setFillSource(selectionBounds);
-                                  setFillPreview(selectionBounds);
-                                }}
-                              />
-                            )}
                           {showInlineDiff && diff && (
-                            <div className="absolute inset-0 pointer-events-none px-2 py-1 flex flex-col justify-center gap-0.5 text-[10px]">
+                            <div className="absolute inset-0 pointer-events-none px-3 py-1 flex flex-col justify-center gap-0.5 text-[10px]">
                               <DiffValueDisplay
                                 diff={diff}
                                 formatValue={formatDiffValue}
@@ -3157,6 +3271,68 @@ export function WorkbookSheetGrid({
                 </div>
               );
             })}
+
+            {fillPreviewRect && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute z-[10] border-[1.5px] border-dashed border-foreground/70 bg-foreground/[0.05] dark:bg-foreground/[0.08]"
+                style={{
+                  left: fillPreviewRect.left,
+                  top: fillPreviewRect.top,
+                  width: fillPreviewRect.width,
+                  height: fillPreviewRect.height,
+                }}
+              />
+            )}
+
+            {selectionRect && (
+              <div
+                aria-hidden="true"
+                className={cn(
+                  "pointer-events-none absolute z-[12] border-[1.5px] border-foreground",
+                  editingCell
+                    ? "bg-transparent shadow-[0_0_0_3px_rgb(23_23_23/0.06)] dark:shadow-[0_0_0_3px_rgb(255_255_255/0.08)]"
+                    : selectionRect.isSingle
+                      ? "bg-foreground/[0.03] dark:bg-foreground/[0.05]"
+                      : "bg-foreground/[0.045] dark:bg-foreground/[0.06]",
+                )}
+                style={{
+                  left: selectionRect.left,
+                  top: selectionRect.top,
+                  width: selectionRect.width,
+                  height: selectionRect.height,
+                }}
+              >
+                {!isReadOnly && !editingCell && selectionBounds && (
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-label="Drag to autofill selected cells"
+                    title="Drag down or right to fill"
+                    className="pointer-events-auto absolute -bottom-[4px] -right-[4px] z-[15] size-[7px] touch-none cursor-crosshair rounded-full border-[1.5px] border-background bg-foreground shadow-[0_1px_2px_rgb(0_0_0/0.18)] transition-transform duration-150 hover:scale-125"
+                    onDoubleClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => {
+                      if (e.button !== 0 || isSavePending?.()) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      finishEdit();
+                      fillContextRef.current = {
+                        pointerId: e.pointerId,
+                        rows: tableRows.map((row) => row.original.rowIndex),
+                        cols: visibleColumns.map((col) =>
+                          Number(col.id.split("-")[1]),
+                        ),
+                        values: cellDataRef.current,
+                        widths: columnSizes,
+                        offsets: rowOffsets,
+                      };
+                      setFillSource(selectionBounds);
+                      setFillPreview(selectionBounds);
+                    }}
+                  />
+                )}
+              </div>
+            )}
           </div>
         </div>
       </DndContext>
@@ -3167,9 +3343,28 @@ export function WorkbookSheetGrid({
           if (!open) setHeightEditor(null);
         }}
       >
-        <DialogContent className="sm:max-w-xs">
+        <AppDialogContent
+          title="Row height"
+          description="Set a height from 24 to 300 pixels. Default is 38."
+          size="sm"
+          secondaryAction={{
+            label: "Cancel",
+            onClick: () => setHeightEditor(null),
+          }}
+          primaryAction={{
+            label: "Set row height",
+            form: "workbook-row-height-form",
+            type: "submit",
+            disabled:
+              !heightEditor ||
+              !Number.isFinite(Number(heightEditor.value)) ||
+              Number(heightEditor.value) < 24 ||
+              Number(heightEditor.value) > 300,
+          }}
+        >
           <form
-            className="grid gap-4"
+            id="workbook-row-height-form"
+            className="grid gap-2 p-4"
             onSubmit={(event) => {
               event.preventDefault();
               if (heightEditor)
@@ -3177,12 +3372,6 @@ export function WorkbookSheetGrid({
               setHeightEditor(null);
             }}
           >
-            <DialogHeader>
-              <DialogTitle>Row height</DialogTitle>
-              <DialogDescription>
-                Set a height from 24 to 300 pixels. Default is 34.
-              </DialogDescription>
-            </DialogHeader>
             <Label htmlFor="workbook-row-height">Height in pixels</Label>
             <Input
               id="workbook-row-height"
@@ -3196,37 +3385,27 @@ export function WorkbookSheetGrid({
                 )
               }
             />
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setHeightEditor(null)}>Cancel</Button>
-              <Button
-                type="submit"
-                disabled={
-                  !heightEditor ||
-                  !Number.isFinite(Number(heightEditor.value)) ||
-                  Number(heightEditor.value) < 24 ||
-                  Number(heightEditor.value) > 300
-                }
-              >
-                Set row height
-              </Button>
-            </DialogFooter>
           </form>
-        </DialogContent>
+        </AppDialogContent>
       </Dialog>
 
       <Dialog open={!!importLayout} onOpenChange={(open) => { if (!open) setImportLayout(null); }}>
         <AppDialogContent title="Import sheet layouts" description="Choose how each sheet stores its headers." size="md"
           primaryAction={{ label: "Import workbook", onClick: () => { if (!importLayout) return; const { file, sheets } = importLayout; setImportLayout(null); void processImport(file, Object.fromEntries(sheets.map((sheet) => [sheet.name, sheet.offset]))); } }}
           secondaryAction={{ label: "Cancel", onClick: () => setImportLayout(null) }}>
-          <div className="space-y-4 p-4">
-            <p className="text-sm text-muted-foreground">Raw cells keeps every row. For older Uprevit exports, choose the header layout explicitly. Each sheet supports 5,000 data rows and 150 columns; the workbook supports 750,000 data cells and 5 MiB.</p>
-            {importLayout?.sheets.map((sheet, index) => <div key={sheet.name} className="space-y-2 rounded-md border p-3">
-              <Label htmlFor={`import-layout-${index}`}>{sheet.name}</Label>
+          <div className="space-y-4 p-5">
+            <p className="text-body-s text-muted-foreground">Raw cells keeps every row. For older Uprevit exports, choose the header layout explicitly. Each sheet supports 5,000 data rows and 150 columns; the workbook supports 750,000 data cells and 5 MiB.</p>
+            {importLayout?.sheets.map((sheet, index) => <div key={sheet.name} className="space-y-2 rounded-[10px] border border-stroke-primary bg-subtle p-3">
+              <Label htmlFor={`import-layout-${index}`} className="text-label font-medium">{sheet.name}</Label>
               <Select value={String(sheet.offset)} onValueChange={(value) => setImportLayout((current) => current && ({ ...current, sheets: current.sheets.map((item, at) => at === index ? { ...item, offset: Number(value) } : item) }))}>
-                <SelectTrigger id={`import-layout-${index}`}><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="0">Raw cells — keep all rows</SelectItem><SelectItem value="1">First row contains column names</SelectItem><SelectItem value="2">First two rows contain names and classifications</SelectItem></SelectContent>
+                <SelectTrigger id={`import-layout-${index}`} className="h-8 rounded-sm border-border bg-card text-body-s shadow-none dark:border-edge-2 dark:bg-surface-2"><SelectValue /></SelectTrigger>
+                <SelectContent className="rounded-xl border-0 p-1.5 shadow-[0_0_0_1px_var(--stroke-primary),0_12px_32px_rgb(0_0_0/0.1)] dark:shadow-[0_0_0_1px_var(--edge-2),0_12px_32px_rgb(0_0_0/0.5)]">
+                  <SelectItem value="0" className="rounded-md text-body-s focus:bg-surface-hover focus:text-foreground">Raw cells — keep all rows</SelectItem>
+                  <SelectItem value="1" className="rounded-md text-body-s focus:bg-surface-hover focus:text-foreground">First row contains column names</SelectItem>
+                  <SelectItem value="2" className="rounded-md text-body-s focus:bg-surface-hover focus:text-foreground">First two rows contain names and classifications</SelectItem>
+                </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">{sheet.rows.toLocaleString()} file rows; {Math.max(0, sheet.rows - sheet.offset).toLocaleString()} data rows. {sheet.known ? "Uprevit layout detected." : "Header styling and sizing are retained for export."}</p>
+              <p className="text-[11.5px] text-muted-foreground">{sheet.rows.toLocaleString()} file rows; {Math.max(0, sheet.rows - sheet.offset).toLocaleString()} data rows. {sheet.known ? "Uprevit layout detected." : "Header styling and sizing are retained for export."}</p>
             </div>)}
           </div>
         </AppDialogContent>

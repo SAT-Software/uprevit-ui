@@ -1044,21 +1044,16 @@ export default function ProductsPage() {
             </Table>
           </div>
 
-          {(isPending || (!isError && products.length > 0)) && (
-            <div className="border-t border-separator">
-              {isPending ? (
-                <div className="flex h-11 items-center px-4">
-                  <WorkspaceListPaginationSkeleton />
-                </div>
-              ) : (
-                <WorkspaceListPagination
-                  pagination={paginationInfo}
-                  onPageChange={listState.setPage}
-                  itemLabel={{ singular: "product", plural: "products" }}
-                />
-              )}
-            </div>
-          )}
+          {(isPending || (!isError && products.length > 0)) &&
+            (isPending ? (
+              <WorkspaceListPaginationSkeleton />
+            ) : (
+              <WorkspaceListPagination
+                pagination={paginationInfo}
+                onPageChange={listState.setPage}
+                itemLabel={{ singular: "product", plural: "products" }}
+              />
+            ))}
         </section>
       </div>
 

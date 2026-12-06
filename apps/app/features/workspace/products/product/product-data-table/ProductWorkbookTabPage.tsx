@@ -1,7 +1,6 @@
 "use client";
 
 import { ErrorState } from "@/components/common/ErrorState";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
 import { Button } from "@uprevit/ui/components/ui/button";
 import {
   Tooltip,
@@ -30,15 +29,14 @@ import { useRegisterProductWorkbookGuard } from "@/lib/product-workbook-unsaved-
 import { type ProductDataTableSchema } from "@/types/product-data-table";
 import { parseProductSpecDataFromDatabase } from "@/utils/product/product-spec";
 import { useMemo, useState } from "react";
-import {
-  Alert01Icon,
-  CloudAlertIcon,
-  CloudSavingDone01Icon,
-  SaveIcon,
-} from "@hugeicons/core-free-icons";
+import { Alert01Icon, Download04Icon, SaveIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
-import { redlineBannerText } from "@/utils/redlineStyles";
+import {
+  PRIMARY_CTA_CLASS,
+  SECONDARY_ACTION_CLASS,
+} from "@/features/workspace/common/WorkspaceListPrimitives";
+import { ProductPageHeader, ProductRedlineBanner } from "../ProductTabPrimitives";
 
 type ProductWorkbookAction = "add_product_data" | "add_operational_parameters";
 
@@ -48,7 +46,6 @@ interface ProductWorkbookTabPageProps {
   action: ProductWorkbookAction;
   title: string;
   subtitle: string;
-  redlineBannerLabel: string;
   errorTitle: string;
   isLoading: boolean;
   error: Error | null;
@@ -67,7 +64,6 @@ export function ProductWorkbookTabPage({
   action,
   title,
   subtitle,
-  redlineBannerLabel,
   errorTitle,
   isLoading,
   error,
@@ -139,180 +135,168 @@ export function ProductWorkbookTabPage({
     !isRedlineView && !isContentLocked,
   );
 
-  if (isLoading || (isRedlineView && isLoadingDiff)) {
+  const isTabLoading = isLoading || (isRedlineView && isLoadingDiff);
+
+  if (!isTabLoading && error && !workbookData) {
     return (
       <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-        <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-          <div className="flex items-center gap-2">
-            <div className="h-4 w-40 animate-pulse rounded bg-muted" />
-            <div className="size-3 animate-pulse rounded-full bg-muted" />
-          </div>
-          <div className="h-7 w-20 animate-pulse rounded-md bg-muted" />
-        </div>
-        <div className="min-h-0 flex-1 overflow-hidden">
-          <div className="h-full w-full animate-pulse bg-muted/40" />
+        <ProductPageHeader title={title} description={subtitle} />
+        <div className="px-5 pt-4 pb-6">
+          <ErrorState
+            variant="panel"
+            icon={Alert01Icon}
+            title={errorTitle}
+            onRetry={onRetry}
+            className="min-h-64 w-full"
+          />
         </div>
       </div>
     );
   }
 
-  if (error && !workbookData) {
-    return (
-      <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-        <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-          <p className="text-base font-medium">{title}</p>
-        </div>
-        <ErrorState
-          variant="panel"
-          icon={Alert01Icon}
-          title={errorTitle}
-          onRetry={onRetry}
-          fill
-        />
-      </div>
-    );
-  }
+  const saveStatus = isTabLoading
+    ? null
+    : !editor.isSaving && editor.hasEditableUnsavedChanges
+      ? { label: "Unsaved changes", dotClass: "bg-warning" }
+      : editor.lastSavedAt
+        ? { label: "Saved", dotClass: "bg-success" }
+        : null;
 
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
       {isRedlineView && (
-        <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 p-2 text-sm">
-          <span className={cn("font-medium", redlineBannerText)}>
-            {isLoadingDiff ? "Loading changes…" : redlineBannerLabel}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            (comparing with previous version)
-          </span>
-        </div>
+        <ProductRedlineBanner isLoading={isLoadingDiff} section={title} />
       )}
 
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium">{title}</p>
-          <InfoTooltip content={subtitle} />
-        </div>
+      <ProductPageHeader
+        title={title}
+        description={subtitle}
+        actions={
+          <>
+            {isRedlineView && (
+              <div className="flex items-center gap-0.5 rounded-md border border-stroke-primary bg-muted p-0.5">
+                {(["highlight", "inline"] as const).map((mode) => (
+                  <Button
+                    key={mode}
+                    size="sm"
+                    variant="ghost"
+                    disabled={isTabLoading}
+                    onClick={() => setRedlineMode(mode)}
+                    className={cn(
+                      "h-7 px-2.5 text-label capitalize text-muted-foreground",
+                      redlineMode === mode &&
+                        "bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.05)] hover:bg-card",
+                    )}
+                  >
+                    {mode}
+                  </Button>
+                ))}
+              </div>
+            )}
 
-        <div className="flex items-center gap-3">
-          {canExport && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" disabled={isExportPending}>
-                  Export
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="max-w-64">
-                {editor.hasEditableUnsavedChanges && (
-                  <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-                    Save your changes first. Tracked exports use the saved version.
-                  </DropdownMenuLabel>
-                )}
-                <DropdownMenuItem
-                  disabled={editor.hasEditableUnsavedChanges}
-                  onSelect={() => queueExport("excel")}
-                >
-                  Excel (saved version)
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={editor.hasEditableUnsavedChanges}
-                  onSelect={() => queueExport("pdf")}
-                >
-                  PDF (saved version)
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-
-          {isRedlineView && (
-            <div className="flex items-center gap-1 rounded-md bg-muted/60 p-1">
-              <Button
-                size="sm"
-                variant={redlineMode === "highlight" ? "secondary" : "ghost"}
-                onClick={() => setRedlineMode("highlight")}
-                className="h-7 px-2 text-xs"
-              >
-                Highlight
-              </Button>
-              <Button
-                size="sm"
-                variant={redlineMode === "inline" ? "secondary" : "ghost"}
-                onClick={() => setRedlineMode("inline")}
-                className="h-7 px-2 text-xs"
-              >
-                Inline
-              </Button>
-            </div>
-          )}
-
-          {!editor.isSaving && editor.hasEditableUnsavedChanges ? (
-            <span className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
-              <Icon
-                icon={CloudAlertIcon}
-                size={16}
-                strokeWidth={2}
-                className="text-amber-600 dark:text-amber-400"
-              />
-              Unsaved changes
-            </span>
-          ) : editor.lastSavedAt ? (
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-              <Icon
-                icon={CloudSavingDone01Icon}
-                size={16}
-                strokeWidth={2}
-                className="text-green-600"
-              />
-              <span className="text-xs text-emerald-600 dark:text-emerald-400">
-                Saved
+            {saveStatus ? (
+              <span className="inline-flex h-[34px] items-center gap-1.5 px-1 text-[12.5px] leading-4 text-muted-foreground">
+                <span className={cn("size-1.5 rounded-full", saveStatus.dotClass)} />
+                {saveStatus.label}
               </span>
-            </div>
-          ) : null}
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span
-                className="inline-flex"
-                tabIndex={isContentLocked ? 0 : undefined}
-              >
-              <Button
-                size="sm"
-                variant={editor.hasEditableUnsavedChanges ? "default" : "outline"}
-                onClick={editor.handleManualSave}
-                disabled={
-                  editor.isSaving ||
-                  !editor.hasEditableUnsavedChanges ||
-                  isContentLocked
-                }
-                className="gap-1.5"
-              >
-                {editor.isSaving ? (
-                  <Spinner className="w-4 h-4" />
-                ) : (
-                  <Icon icon={SaveIcon} size={14} strokeWidth={2} />
-                )}
-                {editor.isSaving ? "Saving" : "Save"}
-              </Button>
-              </span>
-            </TooltipTrigger>
-            {isContentLocked ? (
-              <TooltipContent side="bottom">{lockedMessage}</TooltipContent>
             ) : null}
-          </Tooltip>
-        </div>
-      </div>
+
+            {canExport && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    disabled={isExportPending || isTabLoading}
+                    className={cn(SECONDARY_ACTION_CLASS, "h-[34px] gap-1.5")}
+                  >
+                    <Icon icon={Download04Icon} size={14} strokeWidth={2} className="text-fg-secondary" />
+                    Export
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-[260px]">
+                  {editor.hasEditableUnsavedChanges && (
+                    <DropdownMenuLabel className="px-2.5 py-2 text-[11.5px] leading-[15px] font-normal text-warning-strong">
+                      Save your changes first. Tracked exports use the saved version.
+                    </DropdownMenuLabel>
+                  )}
+                  <DropdownMenuItem
+                    disabled={editor.hasEditableUnsavedChanges}
+                    onSelect={() => queueExport("excel")}
+                  >
+                    <span>Excel (saved version)</span>
+                    <span className="ml-auto font-mono text-[11px] text-faint-foreground">
+                      .xlsx
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={editor.hasEditableUnsavedChanges}
+                    onSelect={() => queueExport("pdf")}
+                  >
+                    <span>PDF (saved version)</span>
+                    <span className="ml-auto font-mono text-[11px] text-faint-foreground">
+                      .pdf
+                    </span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  className="inline-flex"
+                  tabIndex={isContentLocked ? 0 : undefined}
+                >
+                  <Button
+                    onClick={editor.handleManualSave}
+                    disabled={
+                      isTabLoading ||
+                      editor.isSaving ||
+                      !editor.hasEditableUnsavedChanges ||
+                      isContentLocked
+                    }
+                    className={cn(PRIMARY_CTA_CLASS, "h-[34px] gap-1.5")}
+                  >
+                    {editor.isSaving ? (
+                      <Spinner className="size-3.5" />
+                    ) : (
+                      <Icon icon={SaveIcon} size={14} strokeWidth={2} />
+                    )}
+                    {editor.isSaving ? "Saving" : "Save"}
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              {isContentLocked ? (
+                <TooltipContent side="bottom">{lockedMessage}</TooltipContent>
+              ) : null}
+            </Tooltip>
+          </>
+        }
+      />
 
       <ProductSpecificationDataTable
         resetKey={editor.tableResetKey}
-        sourceRevision={isRedlineView ? resolvedWorkbookData : productId + tab}
-        initialData={initialData}
+        sourceRevision={
+          isTabLoading
+            ? `${productId}-${tab}-loading`
+            : isRedlineView
+              ? resolvedWorkbookData
+              : productId + tab
+        }
+        initialData={isTabLoading ? undefined : initialData}
         onDataChange={
-          isContentLocked || isRedlineView ? undefined : editor.handleDataChange
+          isTabLoading || isContentLocked || isRedlineView
+            ? undefined
+            : editor.handleDataChange
         }
         onSaveSuccess={editor.registerClearHistoryOnSave}
         isRedlineView={isRedlineView}
-        isReadOnly={isContentLocked || isRedlineView || editor.isSaving}
+        isReadOnly={
+          isTabLoading || isContentLocked || isRedlineView || editor.isSaving
+        }
         isSavePending={editor.isSavePending}
         redlineMode={redlineMode}
-        redlineBaseData={redlineBaseData}
+        redlineBaseData={isTabLoading ? undefined : redlineBaseData}
       />
     </div>
   );

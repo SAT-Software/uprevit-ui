@@ -2,15 +2,23 @@
 
 import { ErrorState } from "@/components/common/ErrorState";
 import { Alert01Icon } from "@hugeicons/core-free-icons";
-import SchematicsSymbolsTabs from "@/features/workspace/products/product/graphics-other-components/SchematicsSymbolsTabs";
+import SchematicsSymbolsTabs, {
+  SYMBOLS_GRAPHICS_HEADER,
+} from "@/features/workspace/products/product/graphics-other-components/SchematicsSymbolsTabs";
+import {
+  PRODUCT_TABS_LIST_CLASS,
+  ProductPageHeader,
+  ProductRedlineBanner,
+} from "@/features/workspace/products/product/ProductTabPrimitives";
+import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
+import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
+import { cn } from "@uprevit/ui/lib/utils";
 import { useParams, useSearchParams } from "next/navigation";
 import { useGetProductTabData } from "@/hooks/product/useGetProductTabData";
 import { useGetProductDiffRedline } from "@/hooks/product/getProductDiffRedline";
 import type { DiffItem } from "@/utils/deepDiff";
 import { countChangedRedlineItems } from "@/utils/redlineCounts";
 import { buildRedlineArray, type RedlineStatus } from "@/utils/redlineArray";
-import { redlineBannerText } from "@/utils/redlineStyles";
-import { cn } from "@uprevit/ui/lib/utils";
 import { useProductAccess } from "@/hooks/product/useProductAccess";
 
 interface SymbolGraphicItem {
@@ -37,13 +45,11 @@ export default function Page() {
   const compareVersionId = searchParams.get("compareVersion");
   const isRedlineView = !!compareVersionId;
 
-  // Fetch all tabs to get both symbols-graphics data and product name
   const { data, isPending: isLoading, error, refetch } = useGetProductTabData(
     productId as string,
     "all-tabs",
   );
 
-  // Only fetch redline data when compareVersion is in URL
   const { data: diffData, isLoading: isLoadingDiff } = useGetProductDiffRedline(
     productId as string,
     compareVersionId,
@@ -54,13 +60,29 @@ export default function Page() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-        <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-          <div className="h-4 w-36 animate-pulse rounded bg-muted" />
-          <div className="h-7 w-36 animate-pulse rounded-md bg-muted" />
+      <div className="flex flex-col">
+        <ProductPageHeader {...SYMBOLS_GRAPHICS_HEADER} className="border-b-0" />
+        <div className={cn(PRODUCT_TABS_LIST_CLASS, "pb-2.5")}>
+          {[56, 72, 60, 112].map((width) => (
+            <Skeleton key={width} className="h-4" style={{ width }} />
+          ))}
         </div>
-        <div className="min-h-0 flex-1 overflow-hidden">
-          <div className="h-64 w-full animate-pulse bg-muted/40" />
+        <div className="px-5 pt-4 pb-6">
+          <div className={WORKSPACE_PANEL_CLASS}>
+            <div className="flex h-12 items-center gap-2 px-3">
+              <Skeleton className="h-7 w-[220px] rounded-sm" />
+              <Skeleton className="size-7 rounded-sm" />
+            </div>
+            <div className="h-9 border-y border-separator bg-muted/60" />
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex h-[60px] items-center gap-4 border-b border-separator px-4 last:border-b-0">
+                <Skeleton className="size-10 rounded-lg" />
+                <Skeleton className="h-4 flex-1" />
+                <Skeleton className="h-[22px] w-12 rounded-sm" />
+                <Skeleton className="h-4 w-40" />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -68,13 +90,18 @@ export default function Page() {
 
   if (error && !data) {
     return (
-      <ErrorState
-        variant="panel"
-        icon={Alert01Icon}
-        title="Failed to load symbols & graphics"
-        onRetry={() => refetch()}
-        fill
-      />
+      <div className="flex flex-col">
+        <ProductPageHeader {...SYMBOLS_GRAPHICS_HEADER} />
+        <div className="px-5 pt-4 pb-6">
+          <ErrorState
+            variant="panel"
+            icon={Alert01Icon}
+            title="Failed to load symbols & graphics"
+            onRetry={() => refetch()}
+            className="min-h-64 w-full"
+          />
+        </div>
+      </div>
     );
   }
 
@@ -135,7 +162,6 @@ export default function Page() {
     entityGroups[key].push(item);
   });
 
-  // Map grouped data to expected prop names for SchematicsSymbolsTabs
   const schematicsData = (entityGroups["schematics"] || []).map((item) => ({
     id: item._id,
     componentName: item.text,
@@ -178,7 +204,6 @@ export default function Page() {
     }),
   );
 
-  // Merge "symbol" and "graphics" entities into symbolsData
   const symbolsData = [...(entityGroups["symbols"] || [])].map((item) => ({
     id: item._id,
     componentName: item.text,
@@ -195,20 +220,14 @@ export default function Page() {
   }));
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
+    <div className="flex flex-col">
       {isRedlineView && (
-        <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 p-2 text-sm">
-          <span className={cn("font-medium", redlineBannerText)}>
-            {isLoadingDiff
-              ? "Loading changes…"
-              : `Redline View: ${symbolsGraphicsChangeCount} changes in Symbols & Graphics`}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            (comparing with previous version)
-          </span>
-        </div>
+        <ProductRedlineBanner
+          isLoading={isLoadingDiff}
+          changeCount={symbolsGraphicsChangeCount}
+          section="Symbols & Graphics"
+        />
       )}
-
       <SchematicsSymbolsTabs
         schematicsData={schematicsData}
         barcodesData={barcodesData}

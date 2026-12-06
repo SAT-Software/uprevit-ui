@@ -761,21 +761,16 @@ export default function DepartmentPageProjectsTable({
           )}
         </div>
 
-        {(isProjectsPending || (!isProjectsError && data.length > 0)) && (
-          <div className="border-t border-separator">
-            {isProjectsPending ? (
-              <div className="flex h-11 items-center px-4">
-                <WorkspaceListPaginationSkeleton />
-              </div>
-            ) : (
-              <WorkspaceListPagination
-                pagination={projectsPagination}
-                onPageChange={listState.setPage}
-                itemLabel={{ singular: "project", plural: "projects" }}
-              />
-            )}
-          </div>
-        )}
+        {(isProjectsPending || (!isProjectsError && data.length > 0)) &&
+          (isProjectsPending ? (
+            <WorkspaceListPaginationSkeleton />
+          ) : (
+            <WorkspaceListPagination
+              pagination={projectsPagination}
+              onPageChange={listState.setPage}
+              itemLabel={{ singular: "project", plural: "projects" }}
+            />
+          ))}
       </section>
 
       {activeOverlay?.type === "edit" && (

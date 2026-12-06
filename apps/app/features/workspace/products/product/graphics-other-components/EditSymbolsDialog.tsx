@@ -249,7 +249,7 @@ export default function EditSymbolsDialog({
             </Field>
 
             {standardCoreFieldsChanged ? (
-              <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+              <div className="rounded-md border border-warning/25 bg-warning-soft px-3 py-2 text-xs text-warning-strong">
                 Changing the symbol text or image will convert this
                 standard-library symbol into a custom product symbol and remove
                 its standard reference.

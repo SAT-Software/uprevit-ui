@@ -1,6 +1,5 @@
 "use client";
 
-import { InfoTooltip } from "@/components/common/InfoTooltip";
 import {
   Tabs,
   TabsContent,
@@ -11,7 +10,23 @@ import SymbolsGraphicsPageBarcodesTable from "@/features/workspace/products/prod
 import SymbolsGraphicsPageSchematicsTable from "@/features/workspace/products/product/graphics-other-components/SymbolsGraphicsPageSchematicsTable";
 import SymbolsGraphicsPageSymbolsTable from "@/features/workspace/products/product/graphics-other-components/SymbolsGraphicsPageSymbolsTable";
 import SymbolsGraphicsPageOtherComponentsTable from "./SymbolsGraphicsPageOtherComponentsTable";
+import AddSymbolsDialog from "./AddSymbolsDialog";
+import AddSchematicsDialog from "./AddSchematicsDialog";
+import AddBarcodesDialog from "./AddBarcodesDialog";
+import AddOtherCompsDialog from "./AddOtherCompsDialog";
+import {
+  PRODUCT_TABS_LIST_CLASS,
+  ProductTabLabel,
+  PRODUCT_TABS_TRIGGER_CLASS,
+  ProductPageHeader,
+} from "../ProductTabPrimitives";
 import { useState } from "react";
+
+export const SYMBOLS_GRAPHICS_HEADER = {
+  title: "Symbols & Graphics",
+  description:
+    "ISO 15223-1 regulatory symbols, schematics, barcodes, and graphic assets mapped to labels.",
+};
 
 interface SymbolData {
   id: string;
@@ -24,26 +39,7 @@ interface SymbolData {
   standard_ref_number?: string;
 }
 
-interface SchematicData {
-  id: string;
-  componentName: string;
-  componentDescription: string;
-  componentImage: string;
-  key?: string;
-  presentOnLabels: string[];
-}
-
-interface BarcodesData {
-  id: string;
-  componentName: string;
-  componentDescription: string;
-  componentImage: string;
-  key?: string;
-  presentOnLabels: string[];
-  count?: number;
-}
-
-interface OtherComponentData {
+interface GraphicData {
   id: string;
   componentName: string;
   componentDescription: string;
@@ -53,9 +49,9 @@ interface OtherComponentData {
 }
 
 interface SchematicsSymbolsTabsProps {
-  schematicsData: SchematicData[];
-  barcodesData: BarcodesData[];
-  otherComponentsData: OtherComponentData[];
+  schematicsData: GraphicData[];
+  barcodesData: (GraphicData & { count?: number })[];
+  otherComponentsData: GraphicData[];
   symbolsData: SymbolData[];
   productId: string;
   isContentLocked?: boolean;
@@ -71,73 +67,63 @@ export default function SchematicsSymbolsTabs({
   isContentLocked = false,
   isRedlineView = false,
 }: SchematicsSymbolsTabsProps) {
-  const [activeTab, setActiveTab] = useState("tab-1");
+  const [activeTab, setActiveTab] = useState("symbols");
+  const tableProps = { productId, isContentLocked, isRedlineView };
+
+  const tabs = [
+    {
+      value: "symbols",
+      label: "Symbols",
+      add: (
+        <AddSymbolsDialog
+          productId={productId}
+          isContentLocked={isContentLocked}
+          existingSymbols={symbolsData}
+        />
+      ),
+      content: <SymbolsGraphicsPageSymbolsTable data={symbolsData} {...tableProps} />,
+    },
+    {
+      value: "schematics",
+      label: "Schematics",
+      add: <AddSchematicsDialog productId={productId} isContentLocked={isContentLocked} />,
+      content: <SymbolsGraphicsPageSchematicsTable data={schematicsData} {...tableProps} />,
+    },
+    {
+      value: "barcodes",
+      label: "Barcodes",
+      add: <AddBarcodesDialog productId={productId} isContentLocked={isContentLocked} />,
+      content: <SymbolsGraphicsPageBarcodesTable data={barcodesData} {...tableProps} />,
+    },
+    {
+      value: "other-components",
+      label: "Other Components",
+      add: <AddOtherCompsDialog productId={productId} isContentLocked={isContentLocked} />,
+      content: (
+        <SymbolsGraphicsPageOtherComponentsTable data={otherComponentsData} {...tableProps} />
+      ),
+    },
+  ];
 
   return (
-    <Tabs
-      defaultValue="tab-1"
-      value={activeTab}
-      onValueChange={setActiveTab}
-      className="flex flex-1 min-h-0 flex-col gap-0"
-    >
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-        <p className="text-sm font-medium">Symbols & Graphics</p>
-        <InfoTooltip content="Add and manage product symbols, schematics, barcodes, and other graphical components." />
-      </div>
-
-      <div className="flex h-10 shrink-0 items-center border-b border-border px-2">
-        <TabsList variant="line">
-          <TabsTrigger value="tab-1">Symbols</TabsTrigger>
-          <TabsTrigger value="tab-2">Schematics</TabsTrigger>
-          <TabsTrigger value="tab-3">Barcodes</TabsTrigger>
-          <TabsTrigger value="tab-4">Other Components</TabsTrigger>
-        </TabsList>
-      </div>
-
-      <TabsContent
-        value="tab-1"
-        className="mt-0 flex flex-1 min-h-0 flex-col overflow-hidden"
-      >
-        <SymbolsGraphicsPageSymbolsTable
-          data={symbolsData}
-          productId={productId}
-          isContentLocked={isContentLocked}
-          isRedlineView={isRedlineView}
-        />
-      </TabsContent>
-      <TabsContent
-        value="tab-2"
-        className="mt-0 flex flex-1 min-h-0 flex-col overflow-hidden"
-      >
-        <SymbolsGraphicsPageSchematicsTable
-          data={schematicsData}
-          productId={productId}
-          isContentLocked={isContentLocked}
-          isRedlineView={isRedlineView}
-        />
-      </TabsContent>
-      <TabsContent
-        value="tab-3"
-        className="mt-0 flex flex-1 min-h-0 flex-col overflow-hidden"
-      >
-        <SymbolsGraphicsPageBarcodesTable
-          data={barcodesData}
-          productId={productId}
-          isContentLocked={isContentLocked}
-          isRedlineView={isRedlineView}
-        />
-      </TabsContent>
-      <TabsContent
-        value="tab-4"
-        className="mt-0 flex flex-1 min-h-0 flex-col overflow-hidden"
-      >
-        <SymbolsGraphicsPageOtherComponentsTable
-          data={otherComponentsData}
-          productId={productId}
-          isContentLocked={isContentLocked}
-          isRedlineView={isRedlineView}
-        />
-      </TabsContent>
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col gap-0">
+      <ProductPageHeader
+        {...SYMBOLS_GRAPHICS_HEADER}
+        actions={tabs.find((tab) => tab.value === activeTab)?.add}
+        className="border-b-0 pb-4"
+      />
+      <TabsList variant="line" className={PRODUCT_TABS_LIST_CLASS}>
+        {tabs.map((tab) => (
+          <TabsTrigger key={tab.value} value={tab.value} className={PRODUCT_TABS_TRIGGER_CLASS}>
+            <ProductTabLabel>{tab.label}</ProductTabLabel>
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {tabs.map((tab) => (
+        <TabsContent key={tab.value} value={tab.value} className="mt-0 px-5 pt-4 pb-6">
+          {tab.content}
+        </TabsContent>
+      ))}
     </Tabs>
   );
 }

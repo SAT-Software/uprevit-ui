@@ -38,6 +38,8 @@ export function ProductProgressHoverCard({
   showActions = false,
   actions,
   variant = "ghost",
+  trigger,
+  align = "start",
 }: {
   percentage: number;
   colorClass: string;
@@ -53,36 +55,40 @@ export function ProductProgressHoverCard({
   showActions?: boolean;
   actions?: ReactNode;
   variant?: "ghost" | "secondary";
+  trigger?: ReactNode;
+  align?: "start" | "center" | "end";
 }) {
   return (
     <div onClick={(e) => e.stopPropagation()}>
       <HoverCard openDelay={200} closeDelay={100}>
         <HoverCardTrigger asChild>
-          <Button
-            variant={variant}
-            className={cn(
-              "flex items-center gap-2",
-              variant === "ghost" &&
-                "-ml-2 h-8 px-2 hover:bg-surface-hover",
-            )}
-          >
-            <CircularProgress
-              percentage={percentage}
-              colorClass={colorClass}
-              size={size}
-              strokeWidth={strokeWidth}
-            />
-            <span className="text-body-s leading-4 font-medium text-foreground tabular-nums">
-              {progress}%
-            </span>
-          </Button>
+          {trigger ?? (
+            <Button
+              variant={variant}
+              className={cn(
+                "flex items-center gap-2",
+                variant === "ghost" &&
+                  "-ml-2 h-8 px-2 hover:bg-surface-hover",
+              )}
+            >
+              <CircularProgress
+                percentage={percentage}
+                colorClass={colorClass}
+                size={size}
+                strokeWidth={strokeWidth}
+              />
+              <span className="text-body-s leading-4 font-medium text-foreground tabular-nums">
+                {progress}%
+              </span>
+            </Button>
+          )}
         </HoverCardTrigger>
         <HoverCardContent
           className={cn(
             "overflow-hidden rounded-xl border border-border bg-popover p-0 shadow-lg",
             tabs?.length ? "w-[360px]" : "w-72",
           )}
-          align="start"
+          align={align}
           sideOffset={6}
           onClick={(e) => {
             e.stopPropagation();

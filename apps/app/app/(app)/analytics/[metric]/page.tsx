@@ -169,12 +169,11 @@ export default function AnalyticsDrillDownPage() {
         )}
       </div>
       {!isError && (
-        <div className="flex h-10 shrink-0 items-center border-t border-border">
-          <WorkspaceListPagination
-            pagination={data?.pagination}
-            onPageChange={setPage}
-          />
-        </div>
+        <WorkspaceListPagination
+          className="shrink-0"
+          pagination={data?.pagination}
+          onPageChange={setPage}
+        />
       )}
     </div>
   );

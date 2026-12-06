@@ -43,8 +43,7 @@ export default function Page() {
       tab="operational-parameters"
       action="add_operational_parameters"
       title="Operational Parameters"
-      subtitle="Manage operational parameters in the table below"
-      redlineBannerLabel="Redline View: Operational Parameters"
+      subtitle="Environmental limits, sterilization cycles, shelf-life conditions, and clinical operating ranges."
       errorTitle="Failed to load operational parameters"
       isLoading={isLoading}
       error={error}

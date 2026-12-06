@@ -3,7 +3,6 @@
 import { cn } from "@uprevit/ui/lib/utils";
 import { type UIEvent, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
 import { ActivityLogsTimeline } from "@/features/workspace/logs/ActivityLogsTimeline";
 import { useGetAuditLogsInfinite } from "@/hooks/audit-logs/useGetAuditLogs";
 import { AuditScopeType } from "@/types/audit-log";
@@ -27,15 +26,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@uprevit/ui/components/ui/tooltip";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@uprevit/ui/components/ui/input-group";
 import { useAuth } from "react-oidc-context";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
-  FilterVerticalIcon,
+  Cancel01Icon,
   Refresh04Icon,
   Search02Icon,
 } from "@hugeicons/core-free-icons";
@@ -69,7 +63,7 @@ export function ActivityLogsSheet({
   scopeId,
   title = "Activity Logs",
   entityName,
-  tooltip = "All the timeline logs for this scope. When it was created or updated. What was updated/created/deleted. The user/admin who took the action. Date and time",
+  tooltip,
   trigger,
   open,
   onOpenChange,
@@ -87,7 +81,7 @@ export function ActivityLogsSheet({
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(search);
-    }, 600);
+    }, 450);
 
     return () => window.clearTimeout(timer);
   }, [search]);
@@ -145,65 +139,69 @@ export function ActivityLogsSheet({
             </SheetTrigger>
           </TooltipTrigger>
           <TooltipContent>
-            Show Activity logs of this {scopeType}
+            {tooltip ?? `Show activity logs for this ${scopeType}`}
           </TooltipContent>
         </Tooltip>
       )}
       <SheetContent
-        className="flex flex-col gap-0 overflow-hidden p-0"
+        className="flex flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-[460px] dark:border-edge-2"
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
-        <SheetHeader className="flex flex-row items-center gap-2 border-b border-separator px-4 py-3">
-          <SheetTitle className="font-sans text-body-m font-medium text-foreground">
+        <SheetHeader className="static flex h-auto w-full shrink-0 flex-row items-center gap-2 border-b border-separator bg-card px-5 py-3.5 pr-12">
+          <SheetTitle className="font-sans text-[15px] leading-5 font-semibold text-foreground">
             {title}
           </SheetTitle>
           {entityName ? (
-            <span className="truncate rounded-sm bg-muted px-2 py-0.5 text-caption font-medium text-muted-foreground">
+            <span className="max-w-[200px] truncate rounded-[4px] border border-stroke-primary bg-muted px-2 py-0.5 text-caption leading-[14px] font-medium text-muted-foreground dark:border-edge-2 dark:bg-surface-3">
               {entityName}
             </span>
           ) : null}
-          <InfoTooltip
-            className="mt-0.5"
-            ContentClassName="z-105"
-            content={tooltip}
-          />
         </SheetHeader>
         <div
           ref={setPortalContainer}
-          className="flex min-h-0 flex-1 flex-col pt-10"
+          className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="flex h-11 shrink-0 items-center justify-start gap-1.5 border-b border-separator bg-background px-3">
-            <InputGroup size="sm" className="h-7 w-full rounded-sm bg-card">
-              <InputGroupAddon>
-                <Icon icon={Search02Icon} size={13} strokeWidth={2} className="text-icon" />
-              </InputGroupAddon>
-              <InputGroupInput
+          <div className="flex shrink-0 items-center gap-1.5 border-b border-separator bg-subtle px-5 py-2.5 dark:bg-surface-2">
+            <div className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-sm border border-border bg-card px-2 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 dark:border-edge-3 dark:bg-surface-3">
+              <Icon
+                icon={Search02Icon}
+                size={13}
+                strokeWidth={2}
+                className="shrink-0 text-icon"
+              />
+              <input
+                type="text"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search logs…"
-                className="w-full text-label"
+                aria-label="Search logs"
+                className="min-w-0 flex-1 bg-transparent text-label leading-4 text-foreground placeholder:text-faint-foreground focus:outline-none"
               />
-            </InputGroup>
+              {search ? (
+                <button
+                  type="button"
+                  aria-label="Clear log search"
+                  onClick={() => setSearch("")}
+                  className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-xs text-icon transition-colors hover:bg-surface-hover hover:text-foreground"
+                >
+                  <Icon icon={Cancel01Icon} size={11} strokeWidth={2.25} />
+                </button>
+              ) : null}
+            </div>
             <Select value={action} onValueChange={setAction}>
-              <SelectTrigger className="group h-7 w-auto shrink-0 rounded-sm border-border bg-card px-2 text-label truncate">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="flex min-w-0 items-center gap-1">
-                      <Icon
-                        icon={FilterVerticalIcon}
-                        size={13}
-                        strokeWidth={2}
-                        className="shrink-0 text-icon transition-colors duration-150 ease-out group-hover:text-foreground"
-                      />
-                      <SelectValue placeholder="Action" />
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent>Filter logs by action</TooltipContent>
-                </Tooltip>
+              <SelectTrigger
+                aria-label="Filter logs by action"
+                className="h-7 w-auto shrink-0 gap-1.5 rounded-sm border-border bg-card px-2.5 text-label font-medium text-foreground shadow-none dark:border-edge-3 dark:bg-surface-3"
+              >
+                <SelectValue placeholder="All actions" />
               </SelectTrigger>
               <SelectContent container={portalContainer} className="z-110">
                 {actionFilters.map((option) => (
-                  <SelectItem key={option.value} value={option.value} className="text-label">
+                  <SelectItem
+                    key={option.value}
+                    value={option.value}
+                    className="text-label"
+                  >
                     {option.label}
                   </SelectItem>
                 ))}
@@ -215,7 +213,7 @@ export function ActivityLogsSheet({
                   type="button"
                   variant="outline"
                   size="icon-xs"
-                  className="size-7 shrink-0 rounded-sm border-border bg-card text-icon hover:bg-surface-hover hover:text-foreground"
+                  className="size-7 shrink-0 rounded-sm border-border bg-card text-icon shadow-none hover:bg-surface-hover hover:text-foreground dark:border-edge-3 dark:bg-surface-3 dark:hover:bg-surface-4"
                   onClick={handleRefreshLogs}
                   disabled={isFetching}
                   aria-label="Refresh logs"
@@ -237,7 +235,6 @@ export function ActivityLogsSheet({
           >
             <ActivityLogsTimeline
               logs={logs}
-              className="w-auto py-3 pl-4 pr-3"
               isInitialLoading={isLoading}
               isFetchingNextPage={isFetchingNextPage}
               isError={isError && !data}
@@ -245,7 +242,7 @@ export function ActivityLogsSheet({
             />
           </div>
           {!isLoading && logs.length > 0 && (
-            <div className="flex h-9 shrink-0 items-center justify-between border-t border-separator px-4 text-caption text-muted-foreground">
+            <div className="flex h-10 shrink-0 items-center justify-between border-t border-separator bg-subtle px-5 text-[11.5px] leading-[14px] text-faint-foreground dark:bg-surface-2">
               <span className="tabular-nums">
                 Showing {logs.length}
                 {typeof totalCount === "number" ? ` of ${totalCount}` : ""} events

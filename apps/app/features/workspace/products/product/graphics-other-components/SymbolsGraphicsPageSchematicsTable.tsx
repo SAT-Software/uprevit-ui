@@ -1,7 +1,7 @@
 "use client";
 
+import { DrawingModeIcon } from "@hugeicons/core-free-icons";
 import type { ListFilterColumn } from "@/lib/workspace-list-query";
-import AddSchematicsDialog from "./AddSchematicsDialog";
 import EditSchematicsDialog from "./EditSchematicsDialog";
 import DeleteSymbolsSchematicsDialog from "./DeleteSymbolsSchematicsDialog";
 import SymbolsGraphicsTable, {
@@ -53,20 +53,15 @@ export default function SymbolsGraphicsPageSchematicsTable({
 }) {
   return (
     <SymbolsGraphicsTable
-      title="Schematics"
-      info="Add and manage product schematics and diagrams used on labels and documentation."
-      emptyMessage="No schematics found."
+      itemLabel={{ singular: "schematic", plural: "schematics" }}
+      emptyIcon={DrawingModeIcon}
+      emptyTitle="No schematics added"
+      emptyDescription="Add product schematics and diagrams used on labels and documentation."
       data={data}
       columns={columns}
       filterColumns={FILTER_COLUMNS}
       isContentLocked={isContentLocked}
       isRedlineView={isRedlineView}
-      addDialog={
-        <AddSchematicsDialog
-          productId={productId}
-          isContentLocked={isContentLocked}
-        />
-      }
       renderEditDialog={(item, open, onOpenChange) => (
         <EditSchematicsDialog
           key={`edit-${getPersistentItemId(item)}-${open}`}

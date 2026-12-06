@@ -311,7 +311,7 @@ export function ProductImportReview({
         )}
 
         {visible.length > shown.length && (
-          <div className="flex justify-center p-4">
+          <div className="flex justify-center border-t border-separator p-4">
             <Button type="button" variant="outline" size="sm" onClick={() => setLimit((value) => value + PAGE_SIZE)}>
               Show {Math.min(PAGE_SIZE, visible.length - shown.length)} more of {visible.length - shown.length}
             </Button>

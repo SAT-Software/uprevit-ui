@@ -539,9 +539,9 @@ function DepartmentImageUpload({
           {currentImage ? (
             <Button
               type="button"
-              variant="ghost"
+              variant="destructive"
               size="sm"
-              className="h-7 gap-1 rounded-sm bg-destructive-soft px-2.5 text-label font-medium text-destructive hover:bg-destructive-soft/80 hover:text-destructive"
+              className="gap-1 rounded-sm px-2.5 text-label font-medium"
               onClick={handleRemove}
             >
               <Icon icon={Delete02Icon} size={13} strokeWidth={2} />

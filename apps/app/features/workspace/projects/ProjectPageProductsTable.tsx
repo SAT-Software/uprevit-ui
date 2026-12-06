@@ -767,21 +767,16 @@ export default function ProjectPageProductsTable({
           )}
         </div>
 
-        {(isProductsPending || (!isProductsError && data.length > 0)) && (
-          <div className="border-t border-separator">
-            {isProductsPending ? (
-              <div className="flex h-11 items-center px-4">
-                <WorkspaceListPaginationSkeleton />
-              </div>
-            ) : (
-              <WorkspaceListPagination
-                pagination={productsPagination}
-                onPageChange={listState.setPage}
-                itemLabel={{ singular: "product", plural: "products" }}
-              />
-            )}
-          </div>
-        )}
+        {(isProductsPending || (!isProductsError && data.length > 0)) &&
+          (isProductsPending ? (
+            <WorkspaceListPaginationSkeleton />
+          ) : (
+            <WorkspaceListPagination
+              pagination={productsPagination}
+              onPageChange={listState.setPage}
+              itemLabel={{ singular: "product", plural: "products" }}
+            />
+          ))}
       </section>
 
       {activeOverlay?.type === "share" && (

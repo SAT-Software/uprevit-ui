@@ -15,7 +15,6 @@ import {
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Cancel01Icon,
-  FloppyDiskIcon,
   PlusSignSquareIcon,
 } from "@hugeicons/core-free-icons";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
@@ -237,9 +236,8 @@ export function UpdateWorkflowDialog({
           type: "submit",
           loading: isPending,
           disabled: isPending,
-          icon: FloppyDiskIcon,
         }}
-        secondaryAction={{ label: "Cancel", icon: Cancel01Icon }}
+        secondaryAction={{ label: "Cancel" }}
       >
         <form
           id={`update-workflow-form-${id}`}

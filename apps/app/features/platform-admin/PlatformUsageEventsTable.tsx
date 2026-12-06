@@ -237,7 +237,7 @@ export function PlatformUsageEventsTable({
         </div>
       </div>
 
-      <div className="w-full overflow-hidden border-b border-border">
+      <div className="w-full overflow-hidden">
         <Table className="table-fixed w-full">
           <TableHeader className="bg-muted">
             {table.getHeaderGroups().map((headerGroup) => (
@@ -293,12 +293,10 @@ export function PlatformUsageEventsTable({
         </Table>
       </div>
 
-      <div className="flex h-10 w-full items-center">
-        <WorkspaceListPagination
-          pagination={paginationInfo}
-          onPageChange={listState.setPage}
-        />
-      </div>
+      <WorkspaceListPagination
+        pagination={paginationInfo}
+        onPageChange={listState.setPage}
+      />
     </div>
   );
 }

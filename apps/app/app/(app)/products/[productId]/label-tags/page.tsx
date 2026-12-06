@@ -1,7 +1,9 @@
 "use client";
 
 import { ErrorState } from "@/components/common/ErrorState";
-import LabelTagsTabs from "@/features/workspace/products/product/label-tags/labelTagsTabs";
+import LabelTagsTabs, {
+  LABEL_TAGS_HEADER,
+} from "@/features/workspace/products/product/label-tags/labelTagsTabs";
 import { useParams, useSearchParams } from "next/navigation";
 import { useGetProductTabData } from "@/hooks/product/useGetProductTabData";
 import { useGetProductDiffRedline } from "@/hooks/product/getProductDiffRedline";
@@ -10,8 +12,11 @@ import type { DiffItem } from "@/utils/deepDiff";
 import { countChangedRedlineItems } from "@/utils/redlineCounts";
 import type { GetSingleTabResponse } from "@/types/product";
 import { buildRedlineArray, type RedlineStatus } from "@/utils/redlineArray";
-import { cn } from "@uprevit/ui/lib/utils";
-import { redlineBannerText } from "@/utils/redlineStyles";
+import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
+import {
+  ProductPageHeader,
+  ProductRedlineBanner,
+} from "@/features/workspace/products/product/ProductTabPrimitives";
 import { Alert01Icon } from "@hugeicons/core-free-icons";
 import { useProductAccess } from "@/hooks/product/useProductAccess";
 
@@ -57,25 +62,25 @@ export default function Page() {
   if (isLoading) {
     return (
       <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-        <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-          <div className="flex items-center gap-2">
-            <div className="h-4 w-24 animate-pulse rounded bg-muted" />
-            <div className="size-3 animate-pulse rounded-full bg-muted" />
-          </div>
-          <div className="h-7 w-28 animate-pulse rounded-md bg-muted" />
-        </div>
-        <div className="flex h-10 shrink-0 items-center border-b border-border px-2">
-          <div className="flex gap-1">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="h-7 w-20 animate-pulse rounded-lg bg-muted"
-              />
+        <ProductPageHeader {...LABEL_TAGS_HEADER} className="pt-4 pb-3.5" />
+        <div className="flex h-[44px] shrink-0 items-center justify-between gap-4 border-b border-separator bg-background px-5">
+          <div className="flex items-center gap-5">
+            {[48, 52, 64].map((width) => (
+              <Skeleton key={width} className="h-4" style={{ width }} />
             ))}
           </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-7 w-16 rounded-sm" />
+            <Skeleton className="size-7 rounded-sm" />
+          </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-hidden p-2">
-          <div className="h-full min-h-96 animate-pulse rounded-2xl border border-border bg-muted/30" />
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <div className="flex-1 animate-pulse bg-muted/30" />
+          <div className="hidden w-[272px] flex-col gap-2 border-l border-separator p-2.5 lg:flex">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-[46px] rounded-lg" />
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -84,16 +89,16 @@ export default function Page() {
   if (error && !data) {
     return (
       <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-        <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-          <p className="text-sm font-medium">Label Tags</p>
+        <ProductPageHeader {...LABEL_TAGS_HEADER} className="pt-4 pb-3.5" />
+        <div className="px-5 pt-4 pb-6">
+          <ErrorState
+            variant="panel"
+            icon={Alert01Icon}
+            title="Failed to load label tags"
+            onRetry={() => refetch()}
+            className="min-h-64 w-full"
+          />
         </div>
-        <ErrorState
-          variant="panel"
-          icon={Alert01Icon}
-          title="Failed to load label tags"
-          onRetry={() => refetch()}
-          fill
-        />
       </div>
     );
   }
@@ -146,18 +151,12 @@ export default function Page() {
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
       {isRedlineView && (
-        <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 p-2 text-sm">
-          <span className={cn("font-medium", redlineBannerText)}>
-            {isLoadingDiff
-              ? "Loading changes…"
-              : `Redline View: ${labelTagsChangeCount} changes in Label Tags`}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            (comparing with previous version)
-          </span>
-        </div>
+        <ProductRedlineBanner
+          isLoading={isLoadingDiff}
+          changeCount={labelTagsChangeCount}
+          section="Label Tags"
+        />
       )}
-
       <LabelTagsTabs
         labelTagsData={labelTagsData}
         productId={productId}
