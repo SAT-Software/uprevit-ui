@@ -1,7 +1,7 @@
 "use client";
 
+import { BarCode01Icon } from "@hugeicons/core-free-icons";
 import type { ListFilterColumn } from "@/lib/workspace-list-query";
-import AddBarcodesDialog from "./AddBarcodesDialog";
 import EditBarcodesDialog from "./EditBarcodesDialog";
 import DeleteSymbolsSchematicsDialog from "./DeleteSymbolsSchematicsDialog";
 import SymbolsGraphicsTable, {
@@ -59,20 +59,15 @@ export default function SymbolsGraphicsPageBarcodesTable({
 }) {
   return (
     <SymbolsGraphicsTable
-      title="Barcodes"
-      info="Add and manage barcodes used on product labels and packaging."
-      emptyMessage="No barcodes found."
+      itemLabel={{ singular: "barcode", plural: "barcodes" }}
+      emptyIcon={BarCode01Icon}
+      emptyTitle="No barcodes added"
+      emptyDescription="Add barcodes with their data and count for labels and packaging."
       data={data}
       columns={columns}
       filterColumns={FILTER_COLUMNS}
       isContentLocked={isContentLocked}
       isRedlineView={isRedlineView}
-      addDialog={
-        <AddBarcodesDialog
-          productId={productId}
-          isContentLocked={isContentLocked}
-        />
-      }
       renderEditDialog={(item, open, onOpenChange) => (
         <EditBarcodesDialog
           key={`edit-${getPersistentItemId(item)}`}

@@ -291,7 +291,7 @@ export function ResultsTable({
         </div>
       </div>
 
-      <div className="w-full overflow-x-auto border-y border-border">
+      <div className="w-full overflow-x-auto">
         <Table
           className="table-fixed"
           style={{ width: "100%", minWidth: `${tableWidth}px` }}
@@ -320,21 +320,20 @@ export function ResultsTable({
         </Table>
       </div>
 
-      <div className="flex h-10 w-full shrink-0 items-center">
-        <WorkspaceListPagination
-          pagination={
-            pagination && {
-              currentPage: pagination.page,
-              totalPages: pagination.totalPages,
-              totalCount: pagination.total,
-              limit: pagination.limit,
-              hasNextPage: pagination.page < pagination.totalPages,
-              hasPrevPage: pagination.page > 1,
-            }
+      <WorkspaceListPagination
+        className="shrink-0"
+        pagination={
+          pagination && {
+            currentPage: pagination.page,
+            totalPages: pagination.totalPages,
+            totalCount: pagination.total,
+            limit: pagination.limit,
+            hasNextPage: pagination.page < pagination.totalPages,
+            hasPrevPage: pagination.page > 1,
           }
-          onPageChange={onPageChange}
-        />
-      </div>
+        }
+        onPageChange={onPageChange}
+      />
     </div>
   );
 }

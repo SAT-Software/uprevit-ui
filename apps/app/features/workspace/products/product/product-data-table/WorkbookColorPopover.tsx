@@ -7,6 +7,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@uprevit/ui/components/ui/popover";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@uprevit/ui/components/ui/tooltip";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
 import {
@@ -44,16 +49,17 @@ function ColorSwatch({
       type="button"
       onClick={onClick}
       className={cn(
-        "size-6 rounded border border-border transition-all hover:ring-2 hover:ring-primary/50",
-        isSelected && "ring-2 ring-primary",
-        variant === "text" && "flex items-center justify-center",
+        "size-7 rounded-sm border border-stroke-primary transition-all duration-150 hover:scale-105 hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        isSelected &&
+          "border-foreground ring-1 ring-foreground ring-offset-1 ring-offset-popover",
+        variant === "text" && "flex items-center justify-center bg-card dark:bg-surface-2",
       )}
       style={
         isNoFill
           ? {
-              backgroundColor: "var(--background)",
+              backgroundColor: "var(--card)",
               backgroundImage:
-                "linear-gradient(135deg, transparent 44%, rgba(248, 113, 113, 0.9) 44%, rgba(248, 113, 113, 0.9) 56%, transparent 56%)",
+                "linear-gradient(135deg, transparent 45%, var(--destructive) 45%, var(--destructive) 55%, transparent 55%)",
             }
           : variant === "fill"
             ? { backgroundColor: color }
@@ -66,7 +72,7 @@ function ColorSwatch({
       title={isNoFill ? "No fill" : isDefaultText ? "Default" : color}
     >
       {variant === "text" && (
-        <span className="text-xs font-bold" style={{ color }}>
+        <span className="text-label font-semibold leading-none" style={{ color }}>
           A
         </span>
       )}
@@ -86,10 +92,10 @@ function ColorIndicatorBar({
   if (isMixed) {
     return (
       <span
-        className="absolute bottom-0.5 left-1 right-1 h-0.5 rounded-full"
+        className="h-[2.5px] w-3.5 shrink-0 rounded-[1px]"
         style={{
           backgroundImage:
-            "linear-gradient(90deg, #a1a1aa 0%, #a1a1aa 40%, transparent 40%, transparent 60%, #a1a1aa 60%, #a1a1aa 100%)",
+            "linear-gradient(90deg, var(--muted-foreground) 0%, var(--muted-foreground) 40%, transparent 40%, transparent 60%, var(--muted-foreground) 60%, var(--muted-foreground) 100%)",
         }}
       />
     );
@@ -99,15 +105,18 @@ function ColorIndicatorBar({
 
   return (
     <span
-      className="absolute bottom-0.5 left-1 right-1 h-0.5 rounded-full border border-border/50"
+      className="h-[2.5px] w-3.5 shrink-0 rounded-[1px] border border-stroke-primary/60"
       style={
         isNoFill
           ? {
-              backgroundColor: "var(--background)",
+              backgroundColor: "transparent",
               backgroundImage:
-                "linear-gradient(135deg, transparent 44%, rgba(248, 113, 113, 0.9) 44%, rgba(248, 113, 113, 0.9) 56%, transparent 56%)",
+                "linear-gradient(135deg, transparent 42%, var(--destructive) 42%, var(--destructive) 58%, transparent 58%)",
             }
-          : { backgroundColor: color ?? "currentColor" }
+          : {
+              backgroundColor: color ?? "var(--foreground)",
+              borderColor: "transparent",
+            }
       }
     />
   );
@@ -142,36 +151,58 @@ export function WorkbookColorPopover({
     return color === currentColor;
   };
 
+  const resetColor = variant === "fill" ? NO_FILL_COLOR : colors[0];
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          disabled={disabled}
-          className={cn("relative hover:bg-muted-foreground/20")}
-          aria-label={label}
-          title={label}
-        >
-          <Icon icon={icon} size={16} strokeWidth={2} />
-          <ColorIndicatorBar
-            color={currentColor}
-            isMixed={isMixed}
-            variant={variant}
-          />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-2" align="start">
-        <div className="grid grid-cols-4 gap-1.5">
-          {colors.map((color) => (
-            <ColorSwatch
-              key={`${variant}-${color}`}
-              color={color}
-              variant={variant}
-              isSelected={isSelected(color)}
-              onClick={() => handleSelect(color)}
-            />
-          ))}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              disabled={disabled}
+              className="size-7 flex-col gap-[1px] rounded-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground data-[state=open]:bg-surface-selected data-[state=open]:text-foreground"
+              aria-label={label}
+            >
+              {variant === "text" ? (
+                <span className="text-label font-semibold leading-3">A</span>
+              ) : (
+                <Icon icon={icon} size={13} strokeWidth={1.9} />
+              )}
+              <ColorIndicatorBar
+                color={currentColor}
+                isMixed={isMixed}
+                variant={variant}
+              />
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{label}</TooltipContent>
+      </Tooltip>
+      <PopoverContent className="w-[156px] p-2.5" align="start">
+        <div className="flex flex-col gap-2.5">
+          <span className="text-[11px] font-medium text-muted-foreground">
+            {label}
+          </span>
+          <div className="grid grid-cols-4 gap-1.5">
+            {colors.map((color) => (
+              <ColorSwatch
+                key={`${variant}-${color}`}
+                color={color}
+                variant={variant}
+                isSelected={isSelected(color)}
+                onClick={() => handleSelect(color)}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => handleSelect(resetColor)}
+            className="border-t border-separator pt-2 text-left text-label font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Reset to default
+          </button>
         </div>
       </PopoverContent>
     </Popover>

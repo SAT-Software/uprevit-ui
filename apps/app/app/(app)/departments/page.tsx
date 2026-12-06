@@ -830,21 +830,16 @@ function DepartmentsPage() {
             )}
           </div>
 
-          {(isLoading || (!isError && departments.length > 0)) && (
-            <div className="border-t border-separator">
-              {isLoading ? (
-                <div className="flex h-11 items-center px-4">
-                  <WorkspaceListPaginationSkeleton />
-                </div>
-              ) : (
-                <WorkspaceListPagination
-                  pagination={pagination}
-                  onPageChange={listState.setPage}
-                  itemLabel={{ singular: "department", plural: "departments" }}
-                />
-              )}
-            </div>
-          )}
+          {(isLoading || (!isError && departments.length > 0)) &&
+            (isLoading ? (
+              <WorkspaceListPaginationSkeleton />
+            ) : (
+              <WorkspaceListPagination
+                pagination={pagination}
+                onPageChange={listState.setPage}
+                itemLabel={{ singular: "department", plural: "departments" }}
+              />
+            ))}
         </section>
       </div>
 

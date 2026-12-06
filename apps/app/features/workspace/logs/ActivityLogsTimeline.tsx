@@ -1,12 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { EmptyState } from "@/components/common/EmptyState";
 import {
-  AddSquareIcon,
-  ArrowRight01Icon,
+  Add01Icon,
+  ArrowDown01Icon,
+  ArrowUp01Icon,
   Clock01Icon,
   Delete02Icon,
-  PropertyEditIcon,
+  PencilEdit02Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { ErrorState } from "@/components/common/ErrorState";
@@ -15,26 +17,12 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@uprevit/ui/components/ui/avatar";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@uprevit/ui/components/ui/collapsible";
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-} from "@uprevit/ui/components/ui/frame";
 import { Spinner } from "@uprevit/ui/components/ui/spinner";
 import {
-  Timeline,
-  TimelineContent,
-  TimelineHeader,
-  TimelineIndicator,
-  TimelineItem,
-  TimelineSeparator,
-  TimelineTitle,
-} from "@uprevit/ui/components/ui/timeline";
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@uprevit/ui/components/ui/tooltip";
 import { cn } from "@uprevit/ui/lib/utils";
 
 import { AuditLogV2, AuditLogV2Change } from "@/types/audit-log";
@@ -57,14 +45,39 @@ type ActivityLogsTimelineProps = {
 };
 
 const formatChangeValue = (value: unknown): string => {
-  if (value === null || value === undefined) return "-";
+  if (value === null || value === undefined) return "—";
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") {
     return String(value);
   }
 
   if (Array.isArray(value)) {
-    return value.length ? value.map(formatChangeValue).join(", ") : "-";
+    if (!value.length) return "—";
+    if (value.every((item) => typeof item !== "object" || item === null)) {
+      return value.map(formatChangeValue).join(", ");
+    }
+    const labels = value
+      .slice(0, 3)
+      .map((item) => {
+        if (item && typeof item === "object") {
+          const rec = item as Record<string, unknown>;
+          const picked =
+            rec.label ??
+            rec.name ??
+            rec.standard ??
+            rec.component_number ??
+            rec.text ??
+            rec.code;
+          if (typeof picked === "string" && picked.trim()) return picked;
+        }
+        return null;
+      })
+      .filter((v): v is string => Boolean(v));
+    if (labels.length > 0) {
+      const extra = value.length > labels.length ? ` (+${value.length - labels.length} more)` : "";
+      return `${value.length} items: ${labels.join(", ")}${extra}`;
+    }
+    return `${value.length} ${value.length === 1 ? "item" : "items"}`;
   }
 
   if (typeof value === "object" && "label" in value) {
@@ -76,10 +89,36 @@ const formatChangeValue = (value: unknown): string => {
   }
 
   try {
-    return JSON.stringify(value);
+    const serialized = JSON.stringify(value);
+    return serialized.length > 180 ? `${serialized.slice(0, 177)}…` : serialized;
   } catch {
     return String(value);
   }
+};
+
+const formatShortRelativeTime = (isoDate: string): string => {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "";
+  const diffMs = Date.now() - date.getTime();
+  if (diffMs < 0) {
+    return new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+    }).format(date);
+  }
+  const mins = Math.floor(diffMs / 60_000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d`;
+  const weeks = Math.floor(days / 7);
+  if (weeks < 4) return `${weeks}w`;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+  }).format(date);
 };
 
 const hasChangeValue = hasAuditChangeValue;
@@ -88,56 +127,60 @@ type ChangeValueVariant = "old" | "new" | "added" | "deleted";
 
 const changeValueStyles: Record<
   ChangeValueVariant,
-  { circle: string; text: string }
+  { dot: string; text: string }
 > = {
   old: {
-    circle:
-      "border-warning-strong bg-warning-strong/25",
-    text: "text-warning-strong",
+    dot: "border-diff-previous bg-diff-previous-soft",
+    text: "text-diff-previous",
   },
   new: {
-    circle: "border-success bg-success/25",
-    text: "text-success",
+    dot: "border-diff-updated bg-diff-updated-soft",
+    text: "text-diff-updated",
   },
   added: {
-    circle:
-      "border-info-strong bg-info-strong/25",
-    text: "text-info-strong",
+    dot: "border-diff-added bg-diff-added-soft",
+    text: "text-diff-added",
   },
   deleted: {
-    circle: "border-destructive bg-destructive/25",
-    text: "text-destructive",
+    dot: "border-diff-removed bg-diff-removed-soft",
+    text: "text-diff-removed",
   },
 };
 
-function ChangeValueCircle({ variant }: { variant: ChangeValueVariant }) {
+function ChangeDot({ variant }: { variant: ChangeValueVariant }) {
   return (
-    <div
+    <span
+      aria-hidden="true"
       className={cn(
-        "size-2.5 shrink-0 rounded-full border-2",
-        changeValueStyles[variant].circle,
+        "mt-1 size-[7px] shrink-0 rounded-full border-[1.5px]",
+        changeValueStyles[variant].dot,
       )}
     />
   );
 }
 
-function ChangeValueRow({
+function ChangeLine({
   variant,
+  prefix,
   value,
+  raw,
 }: {
   variant: ChangeValueVariant;
+  prefix?: string;
   value: unknown;
+  raw?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2.5">
-      <ChangeValueCircle variant={variant} />
+    <div className="flex min-w-0 items-start gap-[7px]">
+      <ChangeDot variant={variant} />
       <p
         className={cn(
-          "min-w-0 flex-1 text-xs leading-snug break-all",
+          "min-w-0 flex-1 text-label leading-4 break-words",
           changeValueStyles[variant].text,
         )}
       >
-        {formatChangeValue(value)}
+        {prefix ? `${prefix} ` : ""}
+        {raw ? JSON.stringify(value) : formatChangeValue(value)}
       </p>
     </div>
   );
@@ -149,59 +192,69 @@ function ActivityLogChangeItem({ change }: { change: AuditLogV2Change }) {
 
   if (!hasFrom && !hasTo) return null;
 
+  const raw =
+    hasFrom &&
+    hasTo &&
+    formatChangeValue(change.from) === formatChangeValue(change.to);
+
   return (
-    <div className="space-y-2">
-      <p className="text-xs font-medium text-foreground/80">
+    <div className="flex flex-col gap-[5px] py-2.5 first:pt-0 last:pb-0">
+      <p className="text-caption leading-[14px] font-semibold text-muted-foreground">
         {formatAuditChangePath(change.path)}
       </p>
       {hasFrom && hasTo ? (
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2">
-          <div className="flex items-center justify-center self-center">
-            <ChangeValueCircle variant="old" />
-          </div>
-          <p
-            className={cn(
-              "flex min-h-2 min-w-0 items-center text-xs leading-snug break-all",
-              changeValueStyles.old.text,
-            )}
-          >
-            {formatChangeValue(change.from)}
-          </p>
-
-          <div className="flex justify-center">
-            <div className="h-2 w-0.5 rounded-full bg-border" />
-          </div>
-          <div aria-hidden="true" />
-
-          <div className="flex items-center justify-center self-center">
-            <ChangeValueCircle variant="new" />
-          </div>
-          <p
-            className={cn(
-              "flex min-h-2 min-w-0 items-center text-xs leading-snug break-all",
-              changeValueStyles.new.text,
-            )}
-          >
-            {formatChangeValue(change.to)}
-          </p>
+        <div className="flex flex-col gap-1">
+          <ChangeLine variant="old" value={change.from} raw={raw} />
+          <ChangeLine variant="new" value={change.to} raw={raw} />
         </div>
       ) : hasTo ? (
-        <ChangeValueRow variant="added" value={change.to} />
+        <ChangeLine variant="added" prefix="Added" value={change.to} />
       ) : hasFrom ? (
-        <ChangeValueRow variant="deleted" value={change.from} />
+        <ChangeLine variant="deleted" prefix="Removed" value={change.from} />
       ) : null}
     </div>
   );
 }
 
-function ActionIcon({ action }: { action: AuditLogV2["action"] }) {
-  if (action === "create") {
-    return <Icon icon={AddSquareIcon} size={14} strokeWidth={2} />;
+function ActionBadge({ action }: { action: AuditLogV2["action"] }) {
+  if (action === "create" || action === "restore" || action === "link") {
+    return (
+      <span
+        aria-hidden="true"
+        className="absolute -right-0.5 -bottom-0.5 flex size-[15px] items-center justify-center rounded-full border border-success/25 bg-success-soft text-success ring-2 ring-card"
+      >
+        <Icon icon={Add01Icon} size={8} strokeWidth={3} />
+      </span>
+    );
   }
-  if (action === "update") {
-    return <Icon icon={PropertyEditIcon} size={14} strokeWidth={2} />;
+  if (action === "delete" || action === "archive" || action === "unlink") {
+    return (
+      <span
+        aria-hidden="true"
+        className="absolute -right-0.5 -bottom-0.5 flex size-[15px] items-center justify-center rounded-full border border-destructive/25 bg-destructive-soft text-destructive ring-2 ring-card"
+      >
+        <Icon icon={Delete02Icon} size={8} strokeWidth={2.5} />
+      </span>
+    );
   }
-  return <Icon icon={Delete02Icon} size={14} strokeWidth={2} />;
+  if (action === "submit" || action === "move") {
+    return (
+      <span
+        aria-hidden="true"
+        className="absolute -right-0.5 -bottom-0.5 flex size-[15px] items-center justify-center rounded-full border border-warning/25 bg-warning-soft text-warning ring-2 ring-card"
+      >
+        <Icon icon={PencilEdit02Icon} size={8} strokeWidth={2.5} />
+      </span>
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute -right-0.5 -bottom-0.5 flex size-[15px] items-center justify-center rounded-full border border-info/25 bg-info-soft text-info ring-2 ring-card"
+    >
+      <Icon icon={PencilEdit02Icon} size={8} strokeWidth={2.5} />
+    </span>
+  );
 }
 
 function getActorInitials(name: string) {
@@ -209,6 +262,103 @@ function getActorInitials(name: string) {
   if (!parts.length) return "?";
   if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
   return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
+
+function ActivityLogRow({
+  log,
+  defaultExpanded,
+}: {
+  log: AuditLogV2;
+  defaultExpanded: boolean;
+}) {
+  const visibleChanges = getVisibleAuditChanges(log.changes ?? []);
+  const hasChanges = visibleChanges.length > 0;
+  const [expanded, setExpanded] = useState(defaultExpanded && hasChanges);
+  const actorName = log.actor?.name || "Unknown";
+
+  const changePreview = hasChanges
+    ? `${visibleChanges.length} ${visibleChanges.length === 1 ? "change" : "changes"} — ${visibleChanges
+        .slice(0, 2)
+        .map((c) => formatAuditChangePath(c.path))
+        .join(", ")}${visibleChanges.length > 2 ? ` +${visibleChanges.length - 2}` : ""}`
+    : null;
+
+  return (
+    <div className="flex flex-col gap-2.5 px-5 py-3.5">
+      <div className="flex items-start gap-3">
+        <div className="relative size-8 shrink-0">
+          <Avatar className="size-8 border border-stroke-primary dark:border-edge-2">
+            {log.actor?.profileAvatar ? (
+              <AvatarImage src={log.actor.profileAvatar} alt={actorName} />
+            ) : null}
+            <AvatarFallback className="bg-muted text-caption font-semibold text-muted-foreground dark:bg-surface-3">
+              {getActorInitials(actorName)}
+            </AvatarFallback>
+          </Avatar>
+          <ActionBadge action={log.action} />
+        </div>
+
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex items-start justify-between gap-2">
+            <p className="min-w-0 text-body-s leading-[18px] text-foreground">
+              <span className="font-semibold">{actorName}</span>{" "}
+              <span className="text-muted-foreground">{log.summary}</span>
+            </p>
+            <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="text-[11.5px] leading-[14px] text-faint-foreground tabular-nums">
+                    {formatShortRelativeTime(log.occurredAt)}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="left">
+                  {formatToLocalDateTime(log.occurredAt)}
+                </TooltipContent>
+              </Tooltip>
+              {hasChanges ? (
+                <button
+                  type="button"
+                  onClick={() => setExpanded((prev) => !prev)}
+                  aria-expanded={expanded}
+                  aria-label={expanded ? "Collapse changes" : "Expand changes"}
+                  className={cn(
+                    "flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-[5px] text-icon transition-colors duration-150 ease-out hover:bg-muted hover:text-foreground",
+                    expanded && "bg-muted text-foreground",
+                  )}
+                >
+                  <Icon
+                    icon={expanded ? ArrowUp01Icon : ArrowDown01Icon}
+                    size={11}
+                    strokeWidth={2.2}
+                  />
+                </button>
+              ) : null}
+            </div>
+          </div>
+          {changePreview ? (
+            <p className="truncate text-label leading-4 text-muted-foreground">
+              {changePreview}
+            </p>
+          ) : (
+            <p className="text-label leading-4 text-muted-foreground">
+              {formatToLocalDateTime(log.occurredAt)}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {hasChanges && expanded ? (
+        <div className="divide-y divide-separator rounded-md border border-stroke-primary bg-subtle px-3 py-2.5 dark:border-edge-2 dark:bg-surface-2">
+          {visibleChanges.map((change, index) => (
+            <ActivityLogChangeItem
+              key={`${log._id}-${change.path}-${index}`}
+              change={change}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 export function ActivityLogsTimeline({
@@ -247,112 +397,15 @@ export function ActivityLogsTimeline({
     );
   }
 
-
   return (
-    <div className={cn("", className)}>
-      <Timeline defaultValue={logs.length}>
-        {logs.map((log) => {
-          const visibleChanges = getVisibleAuditChanges(log.changes ?? []);
-          const actorName = log.actor?.name || "Unknown";
-
-          return (
-            <TimelineItem key={log._id} className=" ms-10 pb-10">
-              <TimelineHeader>
-                <TimelineSeparator className="group-data-[orientation=vertical]/timeline:-left-7 group-data-[orientation=vertical]/timeline:h-[calc(100%-1.5rem-0.5rem)] group-data-[orientation=vertical]/timeline:translate-y-7" />
-                <div className="flex items-center gap-2">
-                  <TimelineTitle className="text-sm font-medium">
-                    {log.summary}
-                  </TimelineTitle>
-                </div>
-                <TimelineIndicator
-                  className={cn(
-                    "bg-muted/80 text-muted-foreground group-data-completed/timeline-item:bg-muted group-data-completed/timeline-item:text-muted-foreground flex size-6 items-center justify-center border-none group-data-[orientation=vertical]/timeline:-left-7 ring-border ring-2",
-                  )}
-                >
-                  <ActionIcon action={log.action} />
-                </TimelineIndicator>
-              </TimelineHeader>
-              <TimelineContent className="mt-2">
-                <Frame stacked dense spacing="sm">
-                  {visibleChanges.length > 0 ? (
-                    <Collapsible defaultOpen className="group/collapsible">
-                      <CollapsibleTrigger className="flex w-full">
-                        <FrameHeader className="flex grow flex-row items-center justify-between gap-2">
-                          <div className="flex w-full items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <Avatar className="size-5">
-                                {log.actor?.profileAvatar ? (
-                                  <AvatarImage
-                                    src={log.actor.profileAvatar}
-                                    alt={actorName}
-                                  />
-                                ) : null}
-                                <AvatarFallback className="text-[10px]">
-                                  {getActorInitials(actorName)}
-                                </AvatarFallback>
-                              </Avatar>
-                              <span className="text-muted-foreground text-xs font-medium">
-                                {actorName}
-                              </span>
-                            </div>
-
-                            <span className="text-xs">
-                              {formatToLocalDateTime(log.occurredAt)}
-                            </span>
-                          </div>
-                          <Icon
-                            icon={ArrowRight01Icon}
-                            size={16}
-                            strokeWidth={2}
-                            className="text-muted-foreground transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
-                          />
-                        </FrameHeader>
-                      </CollapsibleTrigger>
-                      <CollapsibleContent>
-                        <FramePanel>
-                          <div className="space-y-4">
-                            {visibleChanges.map((change, index) => (
-                              <ActivityLogChangeItem
-                                key={`${log._id}-${change.path}-${index}`}
-                                change={change}
-                              />
-                            ))}
-                          </div>
-                        </FramePanel>
-                      </CollapsibleContent>
-                    </Collapsible>
-                  ) : (
-                    <FrameHeader className="flex flex-row items-center justify-between gap-2">
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <Avatar className="size-5">
-                            {log.actor?.profileAvatar ? (
-                              <AvatarImage
-                                src={log.actor.profileAvatar}
-                                alt={actorName}
-                              />
-                            ) : null}
-                            <AvatarFallback className="text-[10px]">
-                              {getActorInitials(actorName)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="text-muted-foreground text-xs font-medium">
-                            {actorName}
-                          </span>
-                        </div>
-
-                        <span className="text-xs">
-                          {formatToLocalDateTime(log.occurredAt)}
-                        </span>
-                      </div>
-                    </FrameHeader>
-                  )}
-                </Frame>
-              </TimelineContent>
-            </TimelineItem>
-          );
-        })}
-      </Timeline>
+    <div className={cn("divide-y divide-separator", className)}>
+      {logs.map((log, index) => (
+        <ActivityLogRow
+          key={log._id}
+          log={log}
+          defaultExpanded={index === 0}
+        />
+      ))}
       {isFetchingNextPage ? (
         <div className="flex items-center justify-center py-4 text-muted-foreground">
           <Spinner className="size-4" />

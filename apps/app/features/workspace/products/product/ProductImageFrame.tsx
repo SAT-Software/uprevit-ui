@@ -1,5 +1,7 @@
+"use client";
+
 import Image from "next/image";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Image01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 
@@ -47,7 +49,8 @@ export function ProductImageFrame({
   sizes,
 }: ProductImageFrameProps) {
   const imageSrc = getNextImageSrc(src);
-  const hasImage = Boolean(imageSrc);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const hasImage = Boolean(imageSrc) && failedSrc !== imageSrc;
 
   return (
     <div className={cn(frameVariants[variant], frameClassName)}>
@@ -65,6 +68,7 @@ export function ProductImageFrame({
               : "(max-width: 768px) 100vw, 280px")
           }
           priority={priority}
+          onError={() => setFailedSrc(imageSrc ?? null)}
         />
       ) : (
         <Icon

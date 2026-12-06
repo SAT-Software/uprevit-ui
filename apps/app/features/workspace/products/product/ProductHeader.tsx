@@ -18,7 +18,6 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@uprevit/ui/components/ui/command";
 import {
   Popover,
@@ -51,16 +50,23 @@ import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import DialogExportProductPDF from "../DialogExportProductPDF";
 import ToggleTabCompletionDialog from "./ToggleTabCompletionDialog";
 import { ProductProgressHoverCard } from "@/components/common/ProductProgressHoverCard";
+import CircularProgress from "@/components/common/CircularProgressComponent";
+import { UserNav } from "@/components/common/UserNav";
+import { useGetProductDiffRedline } from "@/hooks/product/getProductDiffRedline";
+import DialogCreateVersion from "../DialogCreateVersion";
 import { toast } from "sonner";
 import { useProductWorkbookUnsavedGuardOptional } from "@/lib/product-workbook-unsaved-guard";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   ArrowDown01Icon,
+  ArrowUpRight01Icon,
+  Cancel01Icon,
   CancelCircleIcon,
   CheckmarkCircle02Icon,
   GitBranchIcon,
+  File01Icon,
   GitCompareIcon,
-  Pdf01Icon,
+  PlusSignIcon,
   SentIcon,
   Tick02Icon,
   Undo02Icon,
@@ -94,6 +100,21 @@ export type Item = {
 };
 
 type ProductVersion = Product & { _id: string };
+
+const SEGMENT_CLASS =
+  "flex h-7 shrink-0 items-stretch overflow-hidden rounded-sm border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)]";
+
+const SEGMENT_ITEM_CLASS =
+  "flex h-full cursor-pointer items-center gap-[5px] px-[9px] text-label leading-4 font-medium whitespace-nowrap text-foreground outline-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:bg-surface-hover disabled:pointer-events-none disabled:opacity-50";
+
+const SEGMENT_STATUS_CLASS =
+  "flex h-full items-center gap-1.5 px-2.5 text-label leading-4 font-medium whitespace-nowrap";
+
+const INVERT_ACTION_CLASS =
+  "flex h-7 cursor-pointer items-center gap-[5px] bg-invert bg-[linear-gradient(180deg,rgb(255_255_255/0.1),transparent)] px-2.5 text-label leading-4 font-medium whitespace-nowrap text-invert-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] outline-none transition-colors duration-150 ease-out hover:bg-invert/90 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none";
+
+const DIFF_PILL_CLASS =
+  "flex h-6 items-center rounded-sm border px-2 text-caption leading-[14px] whitespace-nowrap tabular-nums";
 
 const getVersionLifecycleNote = (version: ProductVersion) =>
   [
@@ -221,6 +242,7 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
   const [versionPopoverOpen, setVersionPopoverOpen] = useState(false);
   const [comparePopoverOpen, setComparePopoverOpen] = useState(false);
   const [showExportPDFDialog, setShowExportPDFDialog] = useState(false);
+  const [createVersionOpen, setCreateVersionOpen] = useState(false);
   const { canEdit: canExport } = useWorkspaceAccess();
 
   const { data: productData } = useGetProductTabData(productId, "all-tabs");
@@ -240,6 +262,7 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
   const searchParams = useSearchParams();
   const compareVersionId = searchParams.get("compareVersion");
   const isRedlineView = !!compareVersionId;
+  const { data: diffData } = useGetProductDiffRedline(productId, compareVersionId);
   const workbookGuard = useProductWorkbookUnsavedGuardOptional();
   const { canEdit, canManageTeam, capabilities, lockedMessage } =
     useProductAccess();
@@ -268,11 +291,6 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
   const isSubmittable = !isStatusLoading && status === "draft";
   const canSubmit = !!capabilities?.canSubmit && !isExportLocked;
   const submitLabel = "Submit for approval";
-  const releasedVersion =
-    productCoreData?.released_version &&
-    productCoreData.released_version.id !== productId
-      ? productCoreData.released_version
-      : null;
 
   const canReturnToDraft =
     !!capabilities?.canReturnToDraft && !isExportLocked && !isUpdatingProduct;
@@ -365,11 +383,17 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
           ? "Mark Incomplete"
           : "Mark Complete";
 
-  const toggleButtonClasses = cn(
-    "group text-left text-xs flex items-center gap-2 font-semibold leading-tight transition-all disabled:text-muted-foreground rounded-lg border bg-accent",
-    isEditLocked ? "cursor-not-allowed opacity-70" : "cursor-pointer",
-    isCurrentTabCompleted ? "text-foreground" : "text-foreground",
-  );
+  const isToggleDisabled =
+    !product || isSyncingStatus || isEditLocked || isCompletionLocked;
+  const toggleDisabledReason = isExportLocked
+    ? "Editing is disabled while export is in progress"
+    : !canEdit
+      ? lockedMessage
+      : isCompletionLocked
+        ? status === "in_review"
+          ? "Tabs can't be marked incomplete while in review"
+          : "Return to draft to mark a tab incomplete"
+        : undefined;
 
   const handleToggleTab = async () => {
     if (
@@ -470,25 +494,250 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
     onLoadMore: loadOlderVersions,
   };
 
+  const diffCounts = useMemo(() => {
+    const counts = { added: 0, modified: 0, removed: 0 };
+    for (const diff of diffData?.result.diffs ?? []) counts[diff.status] += 1;
+    return counts;
+  }, [diffData]);
+
+  const submitTooltip = !isSubmittable
+    ? `This version is ${statusLabel.toLowerCase()}`
+    : !canEdit
+      ? lockedMessage
+      : isExportLocked
+        ? "Cannot submit while an export is in progress"
+        : !isProductComplete
+          ? "Complete all tabs to enable submission"
+          : "An approval workflow will release this version";
+
+  const progressTrigger = (
+    <button
+      type="button"
+      className={cn(SEGMENT_ITEM_CLASS, "gap-1.5 border-r border-stroke-primary")}
+    >
+      {clampedPercentage === 100 ? (
+        <Icon
+          icon={CheckmarkCircle02Icon}
+          size={15}
+          strokeWidth={2}
+          className="text-success"
+        />
+      ) : (
+        <CircularProgress
+          percentage={clampedPercentage}
+          colorClass={progressBar}
+          size={15}
+          strokeWidth={2}
+        />
+      )}
+      <span className="tabular-nums">{clampedPercentage}%</span>
+    </button>
+  );
+
+  const renderStatusControls = () => {
+    if (isRedlineView) {
+      return (
+        <div className="flex items-center gap-1.5">
+          <span className={cn(DIFF_PILL_CLASS, "border-diff-added/15 bg-diff-added-soft text-diff-added")}>
+            +{diffCounts.added} added
+          </span>
+          <span className={cn(DIFF_PILL_CLASS, "border-diff-updated/15 bg-diff-updated-soft text-diff-updated")}>
+            ~{diffCounts.modified} updated
+          </span>
+          <span className={cn(DIFF_PILL_CLASS, "border-diff-removed/15 bg-diff-removed-soft text-diff-removed")}>
+            -{diffCounts.removed} removed
+          </span>
+        </div>
+      );
+    }
+
+    if (activeWorkflow) {
+      return (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <GuardedLink
+              href={`/workflows/${activeWorkflow.id}`}
+              className={cn(INVERT_ACTION_CLASS, "rounded-sm border border-invert")}
+            >
+              <span
+                aria-hidden
+                className="size-1.5 shrink-0 rounded-full bg-stage-review ring-2 ring-stage-review/25"
+              />
+              {statusLabel}
+              <span className="text-caption text-invert-foreground/30">·</span>
+              <span className="text-caption text-invert-foreground/80 tabular-nums">
+                {activeWorkflow.numberLabel}
+              </span>
+              <Icon
+                icon={ArrowUpRight01Icon}
+                size={12}
+                strokeWidth={2}
+                className="text-invert-foreground/60"
+              />
+            </GuardedLink>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" align="end">
+            {getProductInReviewMessage(productCoreData)}
+          </TooltipContent>
+        </Tooltip>
+      );
+    }
+
+    if (status === "submitted") {
+      return (
+        <div className={SEGMENT_CLASS}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex" tabIndex={canReturnToDraft ? undefined : 0}>
+                <button
+                  type="button"
+                  disabled={!canReturnToDraft}
+                  onClick={handleReturnToDraft}
+                  className={cn(SEGMENT_ITEM_CLASS, "border-r border-stroke-primary")}
+                >
+                  <Icon icon={Undo02Icon} size={12.5} strokeWidth={2} className="text-muted-foreground" />
+                  Return to draft
+                </button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" align="end">
+              {!canEdit
+                ? lockedMessage
+                : isExportLocked
+                  ? "Cannot change status while an export is in progress"
+                  : "Move this version back to Draft"}
+            </TooltipContent>
+          </Tooltip>
+          <span className={cn(SEGMENT_STATUS_CLASS, "bg-info-soft text-info-strong")}>
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-stage-submitted" />
+            {statusLabel}
+          </span>
+        </div>
+      );
+    }
+
+    if (status === "released") {
+      return (
+        <div className={SEGMENT_CLASS}>
+          <span className={cn(SEGMENT_STATUS_CLASS, "border-r border-success/15 bg-success-soft text-success-strong")}>
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-stage-released" />
+            {statusLabel}
+          </span>
+          {capabilities?.canCreateVersion ? (
+            <button
+              type="button"
+              onClick={() => setCreateVersionOpen(true)}
+              disabled={isExportLocked}
+              className={INVERT_ACTION_CLASS}
+            >
+              <Icon icon={PlusSignIcon} size={12.5} strokeWidth={2.2} />
+              New version
+            </button>
+          ) : null}
+        </div>
+      );
+    }
+
+    if (status === "obsolete") {
+      return <ProductStatusBadge status={status} className="h-7" />;
+    }
+
+    return (
+      <div className={SEGMENT_CLASS}>
+        {product ? (
+          <ProductProgressHoverCard
+            percentage={clampedPercentage}
+            colorClass={progressBar}
+            progress={clampedPercentage}
+            product_name={product.productName}
+            tabsCompleted={completedTabsCount}
+            totalTabs={PRODUCT_TABS.length}
+            tabs={PRODUCT_TABS.map((tab) => ({
+              slug: tab.slug,
+              label: tab.label,
+              completed: tabsCompleted.includes(tab.slug),
+            }))}
+            align="end"
+            trigger={progressTrigger}
+            showActions={isTabCompletionEnabled}
+            actions={
+              isTabCompletionEnabled ? (
+                <ToggleTabCompletionDialog
+                  tabName={currentTab}
+                  isCompleted={isCurrentTabCompleted}
+                  onConfirm={handleToggleTab}
+                  disabled={isToggleDisabled}
+                >
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 w-full gap-1.5 rounded-sm text-label font-medium"
+                    disabled={isToggleDisabled}
+                    title={toggleDisabledReason}
+                  >
+                    <Icon
+                      icon={isCurrentTabCompleted ? CancelCircleIcon : CheckmarkCircle02Icon}
+                      size={13}
+                      strokeWidth={2}
+                      className="text-icon"
+                    />
+                    {toggleButtonTitle}
+                  </Button>
+                </ToggleTabCompletionDialog>
+              ) : undefined
+            }
+          />
+        ) : (
+          <Skeleton className="h-full w-14 rounded-none" />
+        )}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex" tabIndex={canSubmit ? undefined : 0}>
+              <ConfirmSubmitProductDialog
+                productName={product?.productName}
+                title={submitLabel}
+                onConfirm={handleSubmit}
+                disabled={!canSubmit}
+              >
+                <button
+                  type="button"
+                  disabled={!canSubmit}
+                  className={cn(
+                    INVERT_ACTION_CLASS,
+                    "disabled:bg-none disabled:bg-muted disabled:text-faint-foreground disabled:shadow-none dark:disabled:bg-surface-3 dark:disabled:text-faint-foreground",
+                  )}
+                >
+                  <Icon icon={SentIcon} size={12.5} strokeWidth={2} />
+                  Submit
+                </button>
+              </ConfirmSubmitProductDialog>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" align="end">
+            {submitTooltip}
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    );
+  };
+
   return (
     <header
       className={cn(
-        "relative z-50 bg-background flex w-full shrink-0 flex-wrap md:fixed md:top-0 items-center justify-between gap-3 border-b border-sidebar-border px-2 py-2 transition-[width,height,left] ease-linear duration-200 md:flex-nowrap md:py-0",
-        // Width and positioning that accounts for sidebar
+        "relative z-50 flex w-full shrink-0 flex-wrap items-center justify-between gap-3 border-b border-separator bg-background px-5 py-2 transition-[width,height,left] duration-200 ease-linear md:fixed md:top-0 md:h-[52px] md:flex-nowrap md:py-0",
         "left-0 right-0",
         "md:left-[var(--sidebar-width)] md:w-[calc(100%-var(--sidebar-width))]",
         "md:group-has-[[data-collapsible=icon]]/sidebar-wrapper:left-[var(--sidebar-width-icon)] md:group-has-[[data-collapsible=icon]]/sidebar-wrapper:w-[calc(100%-var(--sidebar-width-icon))]",
         "md:group-has-[[data-collapsible=offcanvas]]/sidebar-wrapper:left-0 md:group-has-[[data-collapsible=offcanvas]]/sidebar-wrapper:w-full",
-        // Height
-        "md:h-12 group-has-data-[collapsible=icon]/sidebar-wrapper:h-12",
       )}
     >
-      <div className="flex items-center gap-2">
-        <SidebarTrigger className="bg-sidebar text-muted-foreground hover:text-muted-foreground" />
+      <div className="flex min-w-0 items-center gap-2.5">
+        <SidebarTrigger />
+        <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
         {product ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <h1 className="max-w-40 truncate text-sm font-semibold text-foreground">
+              <h1 className="max-w-56 truncate text-[13.5px] leading-[18px] font-semibold text-foreground">
                 {product.productName}
               </h1>
             </TooltipTrigger>
@@ -500,55 +749,21 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
           <Skeleton className="h-4 w-28" />
         )}
 
-        <div className="flex items-center gap-2 ml-2">
-          {canExport ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  <Button
-                    aria-label="Export product as PDF"
-                    size="icon-xs"
-                    variant="outline"
-                    onClick={() => setShowExportPDFDialog(true)}
-                    disabled={isExportLocked}
-                  >
-                    <Icon icon={Pdf01Icon} size={14} />
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                {isExportLocked
-                  ? "An export is already in progress"
-                  : "Export product as PDF"}
-              </TooltipContent>
-            </Tooltip>
-          ) : null}
-
-          <Popover
-            open={versionPopoverOpen}
-            onOpenChange={setVersionPopoverOpen}
-          >
+        <div className={SEGMENT_CLASS}>
+          <Popover open={versionPopoverOpen} onOpenChange={setVersionPopoverOpen}>
             <Tooltip>
               <TooltipTrigger asChild>
                 <PopoverTrigger asChild>
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
-                    role="combobox"
                     aria-label="Switch version"
-                    aria-expanded={versionPopoverOpen}
                     disabled={!product}
-                    className="h-7 gap-1.5 px-2 font-normal whitespace-nowrap"
+                    className={cn(SEGMENT_ITEM_CLASS, "border-r border-stroke-primary font-normal")}
                   >
-                    <Icon icon={GitBranchIcon} size={14} className="shrink-0" />
-                    v{currentVersion}
-                    <Icon
-                      icon={ArrowDown01Icon}
-                      size={12}
-                      className="shrink-0 opacity-50"
-                    />
-                  </Button>
+                    <Icon icon={GitBranchIcon} size={13} strokeWidth={2} className="text-icon" />
+                    <span className="tabular-nums">v{currentVersion}</span>
+                    <Icon icon={ArrowDown01Icon} size={11} strokeWidth={2} className="text-placeholder" />
+                  </button>
                 </PopoverTrigger>
               </TooltipTrigger>
               <TooltipContent side="bottom">Switch version</TooltipContent>
@@ -571,25 +786,18 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
                         value={versionSearchValue(v)}
                         onSelect={() => handleVersionChange(v._id)}
                       >
-                        <VersionRow
-                          version={v}
-                          selected={v._id === productId}
-                        />
+                        <VersionRow version={v} selected={v._id === productId} />
                       </CommandItem>
                       {releasedBy ? (
                         <CommandItem
                           value={`${versionSearchValue(v)} released by ${releasedBy.numberLabel}`}
-                          onSelect={() =>
-                            navigateTo(`/workflows/${releasedBy.id}`)
-                          }
+                          onSelect={() => navigateTo(`/workflows/${releasedBy.id}`)}
                           className="gap-2 pl-6 text-xs text-muted-foreground"
                         >
                           <Icon icon={WorkflowIcon} size={14} />
                           <span className="truncate">
                             Open release workflow{" "}
-                            <span className="font-mono">
-                              {releasedBy.numberLabel}
-                            </span>
+                            <span className="tabular-nums">{releasedBy.numberLabel}</span>
                           </span>
                         </CommandItem>
                       ) : null}
@@ -600,119 +808,72 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
             </PopoverContent>
           </Popover>
 
-          <Popover
-            open={comparePopoverOpen}
-            onOpenChange={setComparePopoverOpen}
-          >
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  <PopoverTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      role="combobox"
-                      aria-expanded={comparePopoverOpen}
-                      disabled={!product || !canCompare}
-                      className={cn(
-                        "group h-7 gap-1.5 px-2 font-normal whitespace-nowrap",
-                        isRedlineView &&
-                          "bg-amber-500/10 text-amber-700 border-amber-500/30 hover:bg-amber-500/20 dark:text-amber-300",
-                      )}
-                    >
-                      <Icon
-                        icon={GitCompareIcon}
-                        size={14}
-                        className={cn(
-                          "shrink-0",
-                          isRedlineView &&
-                            "text-amber-700/60! group-hover:text-amber-700! dark:text-amber-300/60! group-hover:dark:text-amber-300!",
-                        )}
-                      />
-                      {isRedlineView
-                        ? `Comparing with v${selectedCompareVersion?.version ?? "…"}`
-                        : "Compare"}
-                      <Icon
-                        icon={ArrowDown01Icon}
-                        size={12}
-                        className="shrink-0 opacity-50"
-                      />
-                    </Button>
-                  </PopoverTrigger>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                {canCompare
-                  ? `Highlight changes in v${currentVersion} against an earlier version`
-                  : "There are no earlier versions to compare with"}
-              </TooltipContent>
-            </Tooltip>
-            <PopoverContent
-              className="w-80 p-0"
-              align="start"
-              onWheel={(event) => event.stopPropagation()}
+          {isRedlineView ? (
+            <button
+              type="button"
+              onClick={() => handleRedlineVersionChange("clear")}
+              aria-label="Clear comparison"
+              className={cn(
+                SEGMENT_ITEM_CLASS,
+                "gap-1.5 bg-warning-soft text-warning-strong hover:bg-warning-soft/70",
+              )}
             >
-              <VersionCommand
-                {...versionListState}
-                heading={`Compare v${currentVersion} with`}
-                empty="No earlier version found."
-                before={
-                  isRedlineView ? (
-                    <>
-                      <CommandGroup>
-                        <CommandItem
-                          value="clear comparison"
-                          onSelect={() => handleRedlineVersionChange("clear")}
-                        >
-                          <Icon icon={CancelCircleIcon} size={14} />
-                          Clear comparison
-                        </CommandItem>
-                      </CommandGroup>
-                      <CommandSeparator />
-                    </>
-                  ) : null
-                }
+              <Icon icon={GitCompareIcon} size={13} strokeWidth={1.9} />
+              vs v{selectedCompareVersion?.version ?? "…"}
+              <Icon icon={Cancel01Icon} size={11} strokeWidth={2.1} />
+            </button>
+          ) : (
+            <Popover open={comparePopoverOpen} onOpenChange={setComparePopoverOpen}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex">
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        disabled={!product || !canCompare}
+                        className={cn(SEGMENT_ITEM_CLASS, "text-fg-secondary")}
+                      >
+                        <Icon icon={GitCompareIcon} size={13} strokeWidth={1.9} className="text-icon" />
+                        Compare
+                        <Icon icon={ArrowDown01Icon} size={11} strokeWidth={2} className="text-placeholder" />
+                      </button>
+                    </PopoverTrigger>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  {canCompare
+                    ? `Highlight changes in v${currentVersion} against an earlier version`
+                    : "There are no earlier versions to compare with"}
+                </TooltipContent>
+              </Tooltip>
+              <PopoverContent
+                className="w-80 p-0"
+                align="start"
+                onWheel={(event) => event.stopPropagation()}
               >
-                {previousVersions.map((v) => (
-                  <CommandItem
-                    key={v._id}
-                    value={versionSearchValue(v)}
-                    onSelect={() => handleRedlineVersionChange(v._id)}
-                  >
-                    <VersionRow
-                      version={v}
-                      selected={compareVersionId === v._id}
-                    />
-                  </CommandItem>
-                ))}
-              </VersionCommand>
-            </PopoverContent>
-          </Popover>
-          {releasedVersion ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 px-2 text-xs font-normal text-muted-foreground"
-                  asChild
+                <VersionCommand
+                  {...versionListState}
+                  heading={`Compare v${currentVersion} with`}
+                  empty="No earlier version found."
                 >
-                  <GuardedLink
-                    href={`/products/${releasedVersion.id}/${currentTab}`}
-                  >
-                    Released v{releasedVersion.version}
-                  </GuardedLink>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                Open the released version
-              </TooltipContent>
-            </Tooltip>
-          ) : null}
+                  {previousVersions.map((v) => (
+                    <CommandItem
+                      key={v._id}
+                      value={versionSearchValue(v)}
+                      onSelect={() => handleRedlineVersionChange(v._id)}
+                    >
+                      <VersionRow version={v} selected={compareVersionId === v._id} />
+                    </CommandItem>
+                  ))}
+                </VersionCommand>
+              </PopoverContent>
+            </Popover>
+          )}
         </div>
+
       </div>
-      <div className="flex flex-wrap items-center gap-3 md:flex-nowrap">
+
+      <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
         {productCoreData ? (
           <ProductTeamMenu
             productId={productId}
@@ -720,146 +881,38 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
             canManageTeam={canManageTeam}
           />
         ) : null}
-        <ProductProgressHoverCard
-          // variant="secondary"
-          percentage={clampedPercentage}
-          colorClass={progressBar}
-          progress={clampedPercentage}
-          product_name={product?.productName ?? ""}
-          tabsCompleted={completedTabsCount}
-          totalTabs={PRODUCT_TABS.length}
-          showActions={isTabCompletionEnabled}
-          actions={
-            isTabCompletionEnabled ? (
-              <ToggleTabCompletionDialog
-                tabName={currentTab}
-                isCompleted={isCurrentTabCompleted}
-                onConfirm={handleToggleTab}
-                disabled={
-                  !product ||
-                  isSyncingStatus ||
-                  isEditLocked ||
-                  isCompletionLocked
-                }
-              >
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className={cn(
-                    toggleButtonClasses,
-                    "[&_svg]:text-muted-foreground/60 hover:[&_svg]:text-foreground ",
-                  )}
-                  disabled={
-                    !product ||
-                    isSyncingStatus ||
-                    isEditLocked ||
-                    isCompletionLocked
-                  }
-                  title={
-                    isExportLocked
-                      ? "Editing is disabled while export is in progress"
-                      : !canEdit
-                        ? lockedMessage
-                        : isCompletionLocked
-                            ? status === "in_review"
-                              ? "Tabs can't be marked incomplete while in review"
-                              : "Return to draft to mark a tab incomplete"
-                            : undefined
-                  }
+
+        {canExport ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex">
+                <button
+                  type="button"
+                  aria-label="Export product as PDF"
+                  onClick={() => setShowExportPDFDialog(true)}
+                  disabled={isExportLocked}
+                  className="relative flex h-7 w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
                 >
-                  {isCurrentTabCompleted ? (
-                    <Icon icon={CancelCircleIcon} />
-                  ) : (
-                    <Icon icon={CheckmarkCircle02Icon} />
-                  )}
-                  {toggleButtonTitle}
-                </Button>
-              </ToggleTabCompletionDialog>
-            ) : undefined
-          }
-        />
-        <div className="flex items-center gap-4">
-          <div className="flex gap-2">
-            {status === "submitted" ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span
-                    className="inline-flex rounded-lg"
-                    tabIndex={canReturnToDraft ? undefined : 0}
-                  >
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={!canReturnToDraft}
-                      onClick={handleReturnToDraft}
-                    >
-                      <Icon icon={Undo02Icon} size={14} />
-                      Return to draft
-                    </Button>
+                  <Icon icon={File01Icon} size={18} strokeWidth={1} className="text-faint-foreground" />
+                  <span className="absolute top-[13px] left-[6px] rounded-[2px] bg-[#EA580C] px-0.5 text-[5px] leading-[7px] font-bold text-white">
+                    PDF
                   </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" align="end">
-                  {!canEdit
-                    ? lockedMessage
-                    : isExportLocked
-                      ? "Cannot change status while an export is in progress"
-                      : "Move this version back to Draft"}
-                </TooltipContent>
-              </Tooltip>
-            ) : null}
-            {activeWorkflow ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button size="sm" variant="outline" asChild>
-                    <GuardedLink href={`/workflows/${activeWorkflow.id}`}>
-                      <Icon icon={WorkflowIcon} size={14} />
-                      {statusLabel} ·{" "}
-                      <span className="font-mono">
-                        {activeWorkflow.numberLabel}
-                      </span>
-                    </GuardedLink>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" align="end">
-                  {getProductInReviewMessage(productCoreData)}
-                </TooltipContent>
-              </Tooltip>
-            ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span
-                    className="inline-flex rounded-lg"
-                    tabIndex={canSubmit ? undefined : 0}
-                  >
-                    <ConfirmSubmitProductDialog
-                      productName={product?.productName}
-                      title={submitLabel}
-                      onConfirm={handleSubmit}
-                      disabled={!canSubmit}
-                    >
-                      <Button size="sm" disabled={!canSubmit}>
-                        <Icon icon={SentIcon} size={14} />
-                        {isSubmittable ? submitLabel : statusLabel}
-                      </Button>
-                    </ConfirmSubmitProductDialog>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" align="end">
-                  {!isSubmittable
-                    ? `This version is ${statusLabel.toLowerCase()}`
-                    : !canEdit
-                      ? lockedMessage
-                      : isExportLocked
-                        ? "Cannot submit while an export is in progress"
-                        : !isProductComplete
-                          ? "Complete all tabs to enable submission"
-                          : "An approval workflow will release this version"}
-                </TooltipContent>
-              </Tooltip>
-            )}
-          </div>
+                </button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {isExportLocked ? "An export is already in progress" : "Export product as PDF"}
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
+
+        {renderStatusControls()}
+
+        <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
+        <div className="flex items-center gap-1.5">
+          <NotificationsBell />
+          <UserNav />
         </div>
-        <NotificationsBell />
       </div>
       <DialogExportProductPDF
         open={showExportPDFDialog}
@@ -871,6 +924,18 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
           version: product?.version,
         }}
       />
+      {capabilities?.canCreateVersion ? (
+        <DialogCreateVersion
+          open={createVersionOpen}
+          onOpenChange={setCreateVersionOpen}
+          product={{
+            _id: productId,
+            product_name: product?.productName,
+            version: product?.version,
+            capabilities,
+          }}
+        />
+      ) : null}
     </header>
   );
 }

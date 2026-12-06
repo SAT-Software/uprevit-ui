@@ -202,7 +202,7 @@ export function AdminsTable() {
         </div>
       </div>
 
-      <div className="w-full overflow-hidden border-b border-border">
+      <div className="w-full overflow-hidden">
         <Table className="table-fixed w-full">
           <colgroup>
             {table.getHeaderGroups()[0]?.headers.map((header) => (
@@ -298,16 +298,14 @@ export function AdminsTable() {
         </Table>
       </div>
 
-      <div className="flex h-10 w-full items-center">
-        {isLoading ? (
-          <WorkspaceListPaginationSkeleton />
-        ) : (
-          <WorkspaceListPagination
-            pagination={pagination}
-            onPageChange={listState.setPage}
-          />
-        )}
-      </div>
+      {isLoading ? (
+        <WorkspaceListPaginationSkeleton />
+      ) : (
+        <WorkspaceListPagination
+          pagination={pagination}
+          onPageChange={listState.setPage}
+        />
+      )}
     </div>
   );
 }

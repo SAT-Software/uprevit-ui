@@ -26,6 +26,7 @@ type WorkspaceListPaginationProps = {
   pagination?: PaginationInfo;
   onPageChange: (page: number) => void;
   itemLabel?: { singular: string; plural: string };
+  className?: string;
 };
 
 function getPageItems(
@@ -52,6 +53,7 @@ export function WorkspaceListPagination({
   pagination,
   onPageChange,
   itemLabel = { singular: "item", plural: "items" },
+  className,
 }: WorkspaceListPaginationProps) {
   const currentPage = pagination?.currentPage ?? 1;
   const totalPages = Math.max(pagination?.totalPages ?? 1, 1);
@@ -63,7 +65,12 @@ export function WorkspaceListPagination({
   const canNext = currentPage < totalPages;
 
   return (
-    <div className="flex h-11 w-full items-center justify-between gap-3 px-4">
+    <div
+      className={cn(
+        "flex h-11 w-full items-center justify-between gap-3 border-t border-separator px-4",
+        className,
+      )}
+    >
       <p
         className="text-label whitespace-nowrap text-muted-foreground"
         aria-live="polite"

@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { Button } from "@uprevit/ui/components/ui/button";
-import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
+import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { Field, FieldError, FieldGroup } from "@uprevit/ui/components/ui/field";
 import {
@@ -11,18 +11,12 @@ import {
   InputGroupInput,
   InputGroupTextarea,
 } from "@uprevit/ui/components/ui/input-group";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@uprevit/ui/components/ui/tooltip";
 import { useUpdateProductTabData } from "@/hooks/product/useUpdateProductTabData";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Cancel01Icon,
   CheckmarkCircle01Icon,
-  PropertyEditIcon,
   Tick01Icon,
   UnfoldMoreIcon,
 } from "@hugeicons/core-free-icons";
@@ -41,7 +35,6 @@ import {
 } from "@uprevit/ui/components/ui/command";
 import { cn } from "@uprevit/ui/lib/utils";
 import { COMPLIANCE_STANDARDS } from "@/data/compliance-standards";
-import { useProductAccess } from "@/hooks/product/useProductAccess";
 
 interface FormValues {
   standardSelect: string;
@@ -59,15 +52,17 @@ export default function EditStandardDialog({
   productId,
   standards,
   isContentLocked = false,
+  open,
+  onOpenChange,
 }: {
   productId: string;
   standards: Standards;
   isContentLocked?: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
-  const { lockedMessage } = useProductAccess();
   const id = useId();
   const { mutate: updateStandard, isPending } = useUpdateProductTabData();
-  const [open, setOpen] = useState(false);
   const [comboboxOpen, setComboboxOpen] = useState(false);
 
   const isExistingStandard = COMPLIANCE_STANDARDS.some(
@@ -117,7 +112,7 @@ export default function EditStandardDialog({
 
       updateStandard(updateStandardData, {
         onSuccess: () => {
-          setOpen(false);
+          onOpenChange(false);
           reset();
         },
         onError: (error) => {
@@ -143,39 +138,8 @@ export default function EditStandardDialog({
     reset(initialValues);
   };
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    setOpen(nextOpen);
-    if (nextOpen) {
-      reset(initialValues);
-    }
-  };
-
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span
-            className="inline-flex"
-            tabIndex={isContentLocked ? 0 : undefined}
-          >
-            <DialogTrigger asChild>
-              <Button
-                size="icon-xs"
-                variant="outline"
-                disabled={isContentLocked}
-                aria-label="Edit standard"
-              >
-                <Icon icon={PropertyEditIcon} size={14} strokeWidth={2} />
-              </Button>
-            </DialogTrigger>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="bottom">
-          {isContentLocked
-            ? lockedMessage
-            : "Edit standard details"}
-        </TooltipContent>
-      </Tooltip>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <AppDialogContent
         title="Update Standard Details"
         description="Update this compliance standard by providing standard details."
@@ -349,24 +313,24 @@ export default function EditStandardDialog({
               />
 
               {standardSelect && selectedStandardData && (
-                <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs dark:border-blue-800/30 dark:bg-blue-950/30">
-                  <h4 className="mb-2 font-medium text-blue-900 dark:text-blue-200">
+                <div className="rounded-lg border border-info/20 bg-info-soft p-3 text-xs">
+                  <h4 className="mb-1.5 font-medium text-info-strong">
                     Selected Details
                   </h4>
-                  <div className="space-y-1 text-blue-800 dark:text-blue-300">
+                  <div className="space-y-1 text-foreground/85">
                     <p>
-                      <span className="font-medium">Type:</span>{" "}
+                      <span className="font-medium text-muted-foreground">Type:</span>{" "}
                       {selectedStandardData.type}
                     </p>
                     <p>
-                      <span className="font-medium">Category:</span>{" "}
+                      <span className="font-medium text-muted-foreground">Category:</span>{" "}
                       {selectedStandardData.category}
                     </p>
                     <p>
-                      <span className="font-medium">Scope:</span>{" "}
+                      <span className="font-medium text-muted-foreground">Scope:</span>{" "}
                       {selectedStandardData.scope}
                     </p>
-                    <p className="mt-2 italic leading-relaxed text-foreground/80">
+                    <p className="mt-2 leading-relaxed text-muted-foreground">
                       {selectedStandardData.description}
                     </p>
                   </div>

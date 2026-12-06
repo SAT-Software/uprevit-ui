@@ -37,7 +37,7 @@ const EditorToolbar = ({
 }: Props) => {
   return (
     <div
-      className="flex items-center justify-between border-b border-border h-10 px-2"
+      className="flex h-10 shrink-0 items-center justify-between border-b border-separator bg-background px-3"
       {...props}
     >
       <ButtonGroup>

@@ -10,9 +10,11 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground hover:bg-primary/90 [&_svg]:text-primary-foreground/60 dark:[&_svg]:text-foreground/60 hover:[&_svg]:text-primary-foreground dark:hover:[&_svg]:text-foreground",
+          "bg-primary text-primary-foreground hover:bg-primary-hover [&_svg]:text-primary-foreground/90 hover:[&_svg]:text-primary-foreground",
+        invert:
+          "bg-invert text-invert-foreground shadow-[0_1px_2px_rgb(0_0_0/0.12)] hover:bg-invert/90 [&_svg]:text-invert-foreground/85 hover:[&_svg]:text-invert-foreground dark:shadow-[0_1px_2px_rgb(0_0_0/0.35)]",
         destructive:
-          "bg-destructive/5 text-destructive dark:text-foreground border border-destructive/80 hover:bg-destructive/10 focus-visible:ring-destructive dark:focus-visible:ring-ring dark:bg-destructive/60 [&_svg]:text-destructive/60 dark:[&_svg]:text-foreground/60 hover:[&_svg]:text-destructive dark:hover:[&_svg]:text-foreground",
+          "bg-destructive text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18)] hover:bg-destructive-strong focus-visible:ring-destructive dark:bg-[#EF4444] dark:text-white dark:hover:bg-[#F87171] [&_svg]:text-white/90 hover:[&_svg]:text-white",
         outline:
           "border bg-background hover:bg-accent/60 hover:text-accent-foreground dark:bg-background dark:border-input dark:hover:bg-accent/60 [&_svg]:text-muted-foreground/60 hover:[&_svg]:text-foreground",
         secondary:

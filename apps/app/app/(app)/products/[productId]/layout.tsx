@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import ExportJobsSheet from "@/features/workspace/exports/ExportJobsSheet";
 import { ProductHeader } from "@/features/workspace/products/product/ProductHeader";
-import { ProductInReviewBanner } from "@/features/workspace/products/product/ProductInReviewBanner";
 import {
   ACTIVE_EXPORT_JOB_STATUSES,
   hasActiveExportJobs,
@@ -42,7 +41,6 @@ export default function ProductLayout({
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <ProductHeader isExportLocked={hasActiveExport} />
-      <ProductInReviewBanner />
       <ExportJobsSheet
         resource="products"
         open={exportsOpen}

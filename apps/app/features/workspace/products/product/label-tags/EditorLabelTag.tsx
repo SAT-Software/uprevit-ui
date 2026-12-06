@@ -10,7 +10,7 @@ import {
 import {
   ArrowUpRight01Icon,
   Delete02Icon,
-  FloppyDiskIcon,
+  Tick02Icon,
   SquareIcon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
@@ -70,7 +70,7 @@ export default function EditorLabelTag({ targetImage, onSave }: Props) {
           }}
           variant="secondary"
         >
-          <Icon icon={FloppyDiskIcon} size={16} strokeWidth={2} />
+          <Icon icon={Tick02Icon} size={16} strokeWidth={2} />
         </Button>
         <Button
           onClick={() => {

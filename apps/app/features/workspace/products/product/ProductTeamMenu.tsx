@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useProductWorkbookUnsavedGuardOptional } from "@/lib/product-workbook-unsaved-guard";
-import { Button } from "@uprevit/ui/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,8 +17,7 @@ import { ArrowDown01Icon, UserSettings01Icon } from "@hugeicons/core-free-icons"
 import type { ProductTeam, ProductTeamMember } from "@/types/product";
 import { ProductMemberAvatar, RemovedMemberIcon } from "../ProductMemberAvatar";
 import ProductTeamDialog from "../ProductTeamDialog";
-
-const MAX_CONTRIBUTOR_AVATARS = 3;
+import { formatShortName } from "@/features/workspace/common/WorkspaceListPrimitives";
 
 function ProductTeamMenuMember({ member }: { member: ProductTeamMember }) {
   return (
@@ -48,44 +46,35 @@ export default function ProductTeamMenu({
   const [teamDialogOpen, setTeamDialogOpen] = useState(false);
   const workbookGuard = useProductWorkbookUnsavedGuardOptional();
   const contributors = team.contributors ?? [];
-  const hiddenContributors = contributors.length - MAX_CONTRIBUTOR_AVATARS;
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7 max-w-56 gap-2 px-1.5 font-normal"
+            className="inline-flex h-7 max-w-56 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-card pr-2 pl-1 shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Product team"
           >
             {team.owner ? (
               <ProductMemberAvatar member={team.owner} className="size-5" />
             ) : null}
-            <span className="truncate text-xs">
-              {team.owner?.name ?? "No owner"}
+            <span className="truncate text-label leading-4 font-medium text-foreground">
+              {team.owner ? formatShortName(team.owner.name) : "No owner"}
             </span>
             {team.owner ? <RemovedMemberIcon member={team.owner} /> : null}
             {contributors.length > 0 ? (
-              <span className="flex -space-x-1.5">
-                {contributors.slice(0, MAX_CONTRIBUTOR_AVATARS).map((member) => (
-                  <ProductMemberAvatar
-                    key={member._id}
-                    member={member}
-                    className="size-5"
-                  />
-                ))}
-                {hiddenContributors > 0 ? (
-                  <span className="flex size-5 items-center justify-center rounded-full border border-background bg-muted text-[10px] text-muted-foreground">
-                    +{hiddenContributors}
-                  </span>
-                ) : null}
+              <span className="text-caption leading-[14px] text-muted-foreground tabular-nums">
+                +{contributors.length}
               </span>
             ) : null}
-            <Icon icon={ArrowDown01Icon} size={12} className="shrink-0 opacity-50" />
-          </Button>
+            <Icon
+              icon={ArrowDown01Icon}
+              size={11}
+              strokeWidth={2}
+              className="shrink-0 text-placeholder"
+            />
+          </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuGroup>

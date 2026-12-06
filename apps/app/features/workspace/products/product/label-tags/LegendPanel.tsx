@@ -5,21 +5,20 @@ import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Label } from "@uprevit/ui/components/ui/label";
 import { Switch } from "@uprevit/ui/components/ui/switch";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@uprevit/ui/components/ui/tooltip";
 import { useUpdateProductTabData } from "@/hooks/product/useUpdateProductTabData";
 import {
   Add01Icon,
-  Alert01Icon,
-  Cancel01Icon,
   Delete02Icon,
   Layers01Icon,
-  PropertyEditIcon,
+  PencilEdit02Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import { cn } from "@uprevit/ui/lib/utils";
+import {
+  PRODUCT_CARD_ACTION_CLASS,
+  PRODUCT_ICON_ACTION_CLASS,
+  ProductCardEmptyState,
+} from "../ProductTabPrimitives";
 import { ScrollArea } from "@uprevit/ui/components/ui/scroll-area";
 import { useState } from "react";
 import { LegendDialog } from "./LegendDialog";
@@ -108,7 +107,7 @@ export function LegendPanel({
   }`;
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-muted/10">
+    <div className="flex h-full min-h-0 flex-col bg-card">
       <LegendDialog
         key={dialogKey}
         open={dialogOpen}
@@ -119,99 +118,66 @@ export function LegendPanel({
         disabled={!canEdit}
       />
 
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 px-3">
-        <div className="flex items-center gap-2">
-          <Icon
-            icon={Layers01Icon}
-            size={14}
-            strokeWidth={2}
-            className="text-muted-foreground"
-          />
-          <span className="text-sm font-medium">Legend</span>
+      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-separator px-3.5">
+        <div className="flex items-center gap-1.5">
+          <Icon icon={Layers01Icon} size={14} strokeWidth={1.8} className="text-fg-secondary" />
+          <span className="font-sans text-[13.5px] leading-5 font-medium text-foreground">Legend</span>
+          <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-sm bg-muted px-1 text-[11px] leading-none font-medium text-muted-foreground tabular-nums">
+            {legendItems.length}
+          </span>
         </div>
-
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5">
-            <Switch
-              id={`legend-overlay-${labelTagId}`}
-              checked={overlayEnabled}
-              onCheckedChange={onOverlayToggle}
-              className="scale-90"
-            />
-            <Label
-              htmlFor={`legend-overlay-${labelTagId}`}
-              className="text-[11px] font-normal text-muted-foreground"
-            >
-              Overlay
-            </Label>
-          </div>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="secondary"
-                size="icon-2xs"
-                onClick={openAddDialog}
-                disabled={!canEdit}
-                aria-label="Add legend item"
-              >
-                <Icon icon={Add01Icon} size={14} strokeWidth={2} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Add legend item</TooltipContent>
-          </Tooltip>
-        </div>
+        <Button
+          variant="outline"
+          onClick={openAddDialog}
+          disabled={!canEdit}
+          className={cn(PRODUCT_CARD_ACTION_CLASS, "h-[26px] rounded-sm px-2 text-label")}
+        >
+          <Icon icon={Add01Icon} size={12} strokeWidth={2} />
+          Add
+        </Button>
       </div>
 
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <ScrollArea className="size-full" scrollFade={10}>
-          <div className="p-2">
+          <div className="p-2.5">
           {legendItems.length === 0 ? (
-            <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background/60 px-4 py-8 text-center">
-              <Icon
-                icon={Layers01Icon}
-                size={24}
-                strokeWidth={1.5}
-                className="text-muted-foreground/40"
-              />
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-foreground">
-                  No legend items yet
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  Add shapes and notes to explain annotations.
-                </p>
-              </div>
-            </div>
+            <ProductCardEmptyState
+              icon={Layers01Icon}
+              title="No legend items yet"
+              description="Add shapes and notes to explain annotations."
+            />
           ) : (
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               {legendItems.map((item) => (
                 <div
                   key={item.id}
-                  className="group flex items-center gap-2.5 rounded-lg border border-border/60 bg-background px-2.5 py-2 transition-colors hover:border-border hover:bg-muted/30"
+                  className="group flex min-h-[46px] items-center gap-2.5 rounded-lg border border-separator bg-card px-2.5 py-1.5 transition-colors duration-150 ease-out hover:bg-surface-hover"
                 >
-                  <LegendSwatch item={item} size={18} />
+                  <span className="flex h-6 w-8 shrink-0 items-center justify-center rounded-sm border border-stroke-primary bg-muted">
+                    <LegendSwatch item={item} size={16} />
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium text-foreground">
+                    <p className="truncate text-[12.5px] leading-4 font-medium text-foreground">
                       {item.text}
                     </p>
-                    <p className="truncate text-[10px] capitalize text-muted-foreground">
+                    <p className="truncate text-[11px] leading-[14px] text-muted-foreground capitalize">
                       {item.shape}
                     </p>
                   </div>
                   {isEditable && (
-                    <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                    <div className="flex items-center gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                       <Button
-                        variant="ghost"
-                        size="icon-xs"
+                        variant="outline"
+                        size="icon"
                         onClick={() => openEditDialog(item)}
                         disabled={!canEdit}
                         aria-label={`Edit ${item.text}`}
+                        className={PRODUCT_ICON_ACTION_CLASS}
                       >
                         <Icon
-                          icon={PropertyEditIcon}
-                          size={14}
-                          strokeWidth={2}
+                          icon={PencilEdit02Icon}
+                          size={12}
+                          strokeWidth={1.9}
                         />
                       </Button>
 
@@ -224,44 +190,33 @@ export function LegendPanel({
                       >
                         <DialogTrigger asChild>
                           <Button
-                            variant="ghost"
+                            variant="destructive"
                             size="icon-xs"
                             disabled={!canEdit}
-                            className="text-destructive hover:text-destructive"
                             aria-label={`Delete ${item.text}`}
                           >
                             <Icon
                               icon={Delete02Icon}
-                              size={14}
-                              strokeWidth={2}
+                              size={13}
+                              strokeWidth={1.9}
                             />
                           </Button>
                         </DialogTrigger>
                         <AppDialogContent
-                          title="Delete Legend Item"
-                          description="Delete this legend item. This action cannot be undone."
+                          title="Delete legend item?"
                           variant="confirm-destructive"
                           size="sm"
                           confirmContent={{
-                            heading: "Are you sure?",
-                            message: (
-                              <>
-                                You are about to permanently delete
-                                <span className="font-semibold text-foreground">
-                                  {" "}
-                                  &quot;{item.text}&quot;{" "}
-                                </span>
-                                from this legend. This action cannot be undone.
-                              </>
-                            ),
-                            icon: Alert01Icon,
+                            heading: `Delete “${item.text}”?`,
+                            message:
+                              "Deleting this legend item permanently removes it from this label's legend. This action cannot be undone.",
+                            icon: Delete02Icon,
                           }}
                           primaryAction={{
-                            label: "Delete Legend",
+                            label: "Delete legend",
                             loadingLabel: "Deleting…",
                             loading: isDeleting,
                             disabled: isDeleting,
-                            icon: Delete02Icon,
                             variant: "destructive",
                             onClick: async () => {
                               setIsDeleting(true);
@@ -275,7 +230,6 @@ export function LegendPanel({
                           secondaryAction={{
                             label: "Cancel",
                             disabled: isDeleting,
-                            icon: Cancel01Icon,
                           }}
                         />
                       </Dialog>
@@ -287,6 +241,25 @@ export function LegendPanel({
           )}
           </div>
         </ScrollArea>
+      </div>
+
+      <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-separator bg-subtle px-3.5 py-2.5">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <Label
+            htmlFor={`legend-overlay-${labelTagId}`}
+            className="text-[12.5px] leading-4 font-medium text-foreground"
+          >
+            Show on canvas
+          </Label>
+          <span className="text-[11px] leading-[14px] text-muted-foreground">
+            Pin legend onto artwork
+          </span>
+        </div>
+        <Switch
+          id={`legend-overlay-${labelTagId}`}
+          checked={overlayEnabled}
+          onCheckedChange={onOverlayToggle}
+        />
       </div>
     </div>
   );

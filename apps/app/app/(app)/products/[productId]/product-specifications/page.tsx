@@ -42,8 +42,7 @@ export default function Page() {
       tab="product-specifications"
       action="add_product_data"
       title="Product Specifications"
-      subtitle="Manage product data in the table below"
-      redlineBannerLabel="Redline View: Product Specifications"
+      subtitle="Structured specification workbook for physical dimensions, tolerances, and materials."
       errorTitle="Failed to load product specifications"
       isLoading={isLoading}
       error={error}

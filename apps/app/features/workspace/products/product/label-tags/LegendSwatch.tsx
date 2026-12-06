@@ -1,11 +1,14 @@
 "use client";
 
+import { useTheme } from "next-themes";
 import { LegendItem, LegendStrokeStyle } from "./legendTypes";
+import { LegendColorTheme, resolveLegendColor } from "./legendColors";
 import { cn } from "@uprevit/ui/lib/utils";
 
 type Props = {
   item: LegendItem;
   size?: number;
+  theme?: LegendColorTheme;
   className?: string;
 };
 
@@ -15,13 +18,23 @@ const getDashArray = (style?: LegendStrokeStyle) => {
   return undefined;
 };
 
-export function LegendSwatch({ item, size = 22, className }: Props) {
-  const strokeColor = item.strokeColor || "#000000";
+export function LegendSwatch({ item, size = 22, theme, className }: Props) {
+  const { resolvedTheme } = useTheme();
+  const activeTheme: LegendColorTheme =
+    theme ?? (resolvedTheme === "dark" ? "dark" : "light");
+
+  const strokeColor = resolveLegendColor(
+    item.strokeColor || "#000000",
+    activeTheme,
+    "stroke",
+  );
   const strokeWidth = item.strokeWidth ?? 2;
   const dashArray = getDashArray(item.strokeStyle);
 
-  const fillColor =
-    item.fillColor && item.fillColor !== "transparent" ? item.fillColor : "none";
+  const hasFill = Boolean(item.fillColor && item.fillColor !== "transparent");
+  const fillColor = hasFill
+    ? resolveLegendColor(item.fillColor, activeTheme, "fill")
+    : "none";
   const fillOpacity = fillColor === "none" ? 0 : item.fillOpacity ?? 0.2;
 
   return (

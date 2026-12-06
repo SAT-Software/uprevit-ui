@@ -24,6 +24,7 @@ const appDialogVariants = cva("", {
     variant: {
       form: "",
       "confirm-destructive": "",
+      "confirm-warning": "",
       confirm: "",
       inform: "",
       custom: "",
@@ -42,14 +43,16 @@ const appDialogVariants = cva("", {
 });
 
 const confirmIconVariants = cva(
-  "flex size-10 shrink-0 items-center justify-center rounded-full",
+  "flex size-9 shrink-0 items-center justify-center rounded-lg",
   {
     variants: {
       variant: {
         "confirm-destructive":
-          "bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-500",
+          "border border-destructive/20 bg-destructive-soft text-destructive",
+        "confirm-warning":
+          "border border-warning/25 bg-warning-soft text-warning",
         confirm:
-          "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400",
+          "border border-stroke-primary bg-muted text-foreground dark:border-edge-2 dark:bg-surface-3",
         form: "bg-muted text-muted-foreground",
         inform: "bg-muted text-muted-foreground",
         custom: "bg-muted text-muted-foreground",
@@ -102,6 +105,7 @@ type AppDialogContentProps = Omit<
     secondaryAction?: AppDialogAction;
     wrapBodyInFieldGroup?: boolean;
     bodyClassName?: string;
+    footerClassName?: string;
     headerExtra?: React.ReactNode;
   };
 
@@ -115,6 +119,7 @@ function AppDialogContent({
   secondaryAction,
   wrapBodyInFieldGroup = false,
   bodyClassName,
+  footerClassName,
   headerExtra,
   variant = "form",
   size = "lg",
@@ -123,7 +128,9 @@ function AppDialogContent({
   ...props
 }: AppDialogContentProps) {
   const resolvedConfirmVariant =
-    variant === "confirm-destructive" || variant === "confirm"
+    variant === "confirm-destructive" ||
+    variant === "confirm-warning" ||
+    variant === "confirm"
       ? variant
       : "confirm-destructive";
 
@@ -200,7 +207,12 @@ function AppDialogContent({
       ) : null}
 
       {showDefaultFooter ? (
-        <DialogFooter className="flex shrink-0 flex-row items-center justify-end gap-2 border-t border-separator bg-card px-5 py-3.5">
+        <DialogFooter
+          className={cn(
+            "flex shrink-0 flex-row items-center justify-end gap-2 border-t border-separator bg-card px-5 py-3.5",
+            footerClassName,
+          )}
+        >
           {footer ?? (
             <AppDialogFooterActions
               primaryAction={primaryAction}
@@ -219,19 +231,23 @@ function AppDialogConfirmBody({
   icon,
   variant = "confirm-destructive",
 }: AppDialogConfirmContent & {
-  variant?: "confirm-destructive" | "confirm";
+  variant?: "confirm-destructive" | "confirm-warning" | "confirm";
 }) {
   return (
-    <div className="space-y-4 p-4">
+    <div className="space-y-4 px-5 py-[18px]">
       <div className="flex items-start gap-3">
         {icon ? (
           <div className={confirmIconVariants({ variant })} aria-hidden="true">
-            <Icon icon={icon} size={20} strokeWidth={2} />
+            <Icon icon={icon} size={18} strokeWidth={1.9} />
           </div>
         ) : null}
-        <div className="space-y-1">
-          <h4 className="text-sm font-medium">{heading}</h4>
-          <div className="text-sm text-muted-foreground">{message}</div>
+        <div className="min-w-0 space-y-1">
+          <h4 className="text-body-m leading-[18px] font-semibold text-foreground">
+            {heading}
+          </h4>
+          <div className="text-[12.5px] leading-[18px] text-muted-foreground">
+            {message}
+          </div>
         </div>
       </div>
     </div>

@@ -1,24 +1,46 @@
 "use client";
 
-import { InfoTooltip } from "@/components/common/InfoTooltip";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@uprevit/ui/components/ui/tabs";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@uprevit/ui/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@uprevit/ui/components/ui/tooltip";
 import { cn } from "@uprevit/ui/lib/utils";
 import { AnnotationState } from "@markerjs/markerjs3";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
+  ArrowDown01Icon,
   ArrowRight01Icon,
-  CloudAlertIcon,
-  CloudSavingDone01Icon,
+  ArrowUp01Icon,
+  Delete02Icon,
   Image01Icon,
+  MoreHorizontalIcon,
+  PencilEdit02Icon,
   SaveIcon,
   Tag01Icon,
 } from "@hugeicons/core-free-icons";
+import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
+import {
+  ProductTabLabel,
+  PRODUCT_TABS_TRIGGER_CLASS,
+  ProductCardEmptyState,
+  ProductPageHeader,
+} from "../ProductTabPrimitives";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Spinner } from "@uprevit/ui/components/ui/spinner";
@@ -32,6 +54,7 @@ import { UnsavedWorkbookChangesDialog } from "@/features/workspace/products/prod
 import { useUpdateLabelTaggedImage } from "@/hooks/product/useUpdateLabelTaggedImage";
 import { useUploadFilesToS3 } from "@/hooks/s3-storage/useUploadFilesToS3";
 import { useRegisterProductWorkbookGuard } from "@/lib/product-workbook-unsaved-guard";
+import { useProductAccess } from "@/hooks/product/useProductAccess";
 import { LegendPanel } from "./LegendPanel";
 import { LegendItem } from "./legendTypes";
 import type { DiffItem } from "@/utils/deepDiff";
@@ -44,6 +67,12 @@ import {
   redlineNewValue,
   redlineOldValue,
 } from "@/utils/redlineStyles";
+
+export const LABEL_TAGS_HEADER = {
+  title: "Label Tags",
+  description:
+    "Annotate label artwork zones and link fixed or variable data callouts to the legend.",
+};
 
 interface LabelTagItem {
   _id: string;
@@ -76,13 +105,39 @@ type PendingSaveCompletion = {
   reject: (error: Error) => void;
 };
 
+function dataUrlToBlob(dataUrl: string): Blob {
+  const commaIndex = dataUrl.indexOf(",");
+  if (commaIndex === -1) {
+    throw new Error("Invalid rendered image data URL");
+  }
+  const header = dataUrl.slice(0, commaIndex);
+  const payload = dataUrl.slice(commaIndex + 1);
+  const mimeMatch = /^data:([^;,]+)/i.exec(header);
+  const mimeType = mimeMatch?.[1] || "image/png";
+
+  if (/;base64$/i.test(header)) {
+    const binary = atob(payload);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mimeType });
+  }
+
+  return new Blob([decodeURIComponent(payload)], { type: mimeType });
+}
+
 export default function LabelTagsTabs({
   labelTagsData,
   productId,
   isContentLocked = false,
   isRedlineView = false,
 }: LabelTagsTabsProps) {
+  const { lockedMessage } = useProductAccess();
   const [activeTab, setActiveTab] = useState("");
+  const [activeLabelIndexByTab, setActiveLabelIndexByTab] = useState<
+    Record<string, number>
+  >({});
   const [annotations, setAnnotations] = useState<
     Record<string, AnnotationState>
   >({});
@@ -98,13 +153,17 @@ export default function LabelTagsTabs({
     annotation: AnnotationState;
   } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+  const [lastSavedItemId, setLastSavedItemId] = useState<string | null>(null);
 
   const [legendOverlayById, setLegendOverlayById] = useState<
     Record<string, boolean>
   >({});
 
-  // Dirty state tracking
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [dialogTargetId, setDialogTargetId] = useState<string | null>(null);
+  const pendingMenuActionRef = useRef<"edit" | "delete" | null>(null);
+
   const [currentEditorState, setCurrentEditorState] = useState<
     Record<string, AnnotationState>
   >({});
@@ -119,6 +178,11 @@ export default function LabelTagsTabs({
   const [unsavedDialogOpen, setUnsavedDialogOpen] = useState(false);
   const [pendingTabChange, setPendingTabChange] = useState<string | null>(null);
 
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const programmaticScrollRef = useRef<{
+    targetTop: number;
+    timeoutId: ReturnType<typeof setTimeout>;
+  } | null>(null);
   const pendingSaveRef = useRef(pendingSave);
   const pendingSaveFlowRef = useRef<PendingSaveCompletion | null>(null);
   const isRenderingRef = useRef(false);
@@ -164,51 +228,95 @@ export default function LabelTagsTabs({
     }
   }, []);
 
+  const handleRenderError = useCallback(
+    (error: Error) => {
+      console.error("Failed to render tagged image:", error);
+      toast.error(error.message || "Failed to render tagged image");
+      completePendingSaveFlow(error);
+      setPendingSave(null);
+      setSaveDialogOpen(false);
+      setIsSaving(false);
+      setRenderItem(null);
+    },
+    [completePendingSaveFlow],
+  );
+
   const handleRendered = useCallback(
     async (dataUrl: string) => {
       const save = pendingSaveRef.current;
       if (!save || isRenderingRef.current) return;
       isRenderingRef.current = true;
 
+      let mutationFailed = false;
       try {
-        const response = await fetch(dataUrl);
-        const blob = await response.blob();
+        const blob = dataUrlToBlob(dataUrl);
         const file = new File([blob], "tagged-image.png", {
-          type: "image/png",
+          type: blob.type || "image/png",
         });
 
-        const s3UploadResult = await uploadFileToS3({
-          file,
-          contentType: file.type || "application/octet-stream",
-          uploadScope: "product-assets",
-          productId,
-        });
+        let s3UploadResult;
+        try {
+          s3UploadResult = await uploadFileToS3({
+            file,
+            contentType: file.type || "application/octet-stream",
+            uploadScope: "product-assets",
+            productId,
+          });
+        } catch (uploadError) {
+          mutationFailed = true;
+          throw uploadError;
+        }
         const uploadedKey = s3UploadResult.key;
 
         if (!uploadedKey) {
           throw new Error("Failed to get uploaded image key");
         }
 
-        await updateLabelTaggedImage({
-          productId,
-          labelTagId: save.itemId,
-          taggedImage: "",
-          taggedImageKey: uploadedKey,
-          taggedImageSizeBytes: s3UploadResult.size,
-          annotationState: save.annotation,
-        });
+        try {
+          await updateLabelTaggedImage({
+            productId,
+            labelTagId: save.itemId,
+            taggedImage: "",
+            taggedImageKey: uploadedKey,
+            taggedImageSizeBytes: s3UploadResult.size,
+            annotationState: save.annotation,
+          });
+        } catch (updateError) {
+          mutationFailed = true;
+          throw updateError;
+        }
 
         setSavedAnnotations((prev) => ({
           ...prev,
           [save.itemId]: save.annotation,
         }));
-        setLastSavedAt(new Date());
+        setCurrentEditorState((prev) => {
+          const current = prev[save.itemId];
+          if (
+            !current ||
+            annotationsMatchForComparison(current, save.annotation)
+          ) {
+            if (!(save.itemId in prev)) return prev;
+            const next = { ...prev };
+            delete next[save.itemId];
+            return next;
+          }
+          return prev;
+        });
+        setLastSavedItemId(save.itemId);
 
         setPendingSave(null);
         setSaveDialogOpen(false);
         completePendingSaveFlow();
       } catch (error) {
         console.error("Failed to upload tagged image:", error);
+        if (!mutationFailed) {
+          toast.error(
+            error instanceof Error
+              ? error.message
+              : "Failed to save tagged image",
+          );
+        }
         completePendingSaveFlow(error);
         setPendingSave(null);
         setSaveDialogOpen(false);
@@ -289,7 +397,20 @@ export default function LabelTagsTabs({
   }, [labelTagsData]);
 
   const effectiveActiveTab =
-    activeTab || filteredLabelTypesForTabs[0] || "tab-1";
+    (activeTab && filteredLabelTypesForTabs.includes(activeTab)
+      ? activeTab
+      : filteredLabelTypesForTabs[0]) || "tab-1";
+
+  const activeTabItems = useMemo(
+    () => labelTagsData.filter((item) => item.type === effectiveActiveTab),
+    [labelTagsData, effectiveActiveTab],
+  );
+
+  const activeLabelIndex = Math.min(
+    activeLabelIndexByTab[effectiveActiveTab] ?? 0,
+    Math.max(0, activeTabItems.length - 1),
+  );
+  const activeLabel = activeTabItems[activeLabelIndex] ?? activeTabItems[0];
 
   const getAnnotationBaseline = useCallback(
     (itemId: string): AnnotationState | undefined => {
@@ -509,6 +630,86 @@ export default function LabelTagsTabs({
     setPendingTabChange(null);
   }, []);
 
+  const clearProgrammaticScroll = useCallback(() => {
+    if (programmaticScrollRef.current) {
+      clearTimeout(programmaticScrollRef.current.timeoutId);
+      programmaticScrollRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    clearProgrammaticScroll();
+    return () => clearProgrammaticScroll();
+  }, [clearProgrammaticScroll, effectiveActiveTab]);
+
+  const scrollToLabel = useCallback(
+    (targetIndex: number) => {
+      const container = scrollContainerRef.current;
+      if (!container) return;
+      const clamped = Math.max(
+        0,
+        Math.min(targetIndex, activeTabItems.length - 1),
+      );
+      const section = container.querySelector<HTMLElement>(
+        `section[data-label-index="${clamped}"]`,
+      );
+      if (!section) return;
+
+      const maxScrollTop = Math.max(
+        0,
+        container.scrollHeight - container.clientHeight,
+      );
+      const targetTop = Math.min(section.offsetTop, maxScrollTop);
+
+      clearProgrammaticScroll();
+      const timeoutId = setTimeout(() => {
+        programmaticScrollRef.current = null;
+      }, 750);
+      programmaticScrollRef.current = { targetTop, timeoutId };
+
+      setActiveLabelIndexByTab((prev) =>
+        prev[effectiveActiveTab] === clamped
+          ? prev
+          : { ...prev, [effectiveActiveTab]: clamped },
+      );
+
+      container.scrollTo({
+        top: targetTop,
+        behavior: "smooth",
+      });
+    },
+    [activeTabItems.length, clearProgrammaticScroll, effectiveActiveTab],
+  );
+
+  const handleLabelsScroll = useCallback(
+    (tabType: string, container: HTMLDivElement) => {
+      const pending = programmaticScrollRef.current;
+      if (pending) {
+        if (Math.abs(container.scrollTop - pending.targetTop) <= 2) {
+          clearProgrammaticScroll();
+        } else {
+          return;
+        }
+      }
+
+      const sections = container.querySelectorAll<HTMLElement>(
+        "section[data-label-index]",
+      );
+      if (!sections.length) return;
+      const threshold = container.scrollTop + container.clientHeight * 0.4;
+      let nextIndex = 0;
+      sections.forEach((section, index) => {
+        if (section.offsetTop <= threshold) {
+          nextIndex = index;
+        }
+      });
+      setActiveLabelIndexByTab((prev) =>
+        prev[tabType] === nextIndex ? prev : { ...prev, [tabType]: nextIndex },
+      );
+    },
+    [clearProgrammaticScroll],
+  );
+
   const labelTagsGuardRegistration = useMemo(
     () => ({
       tabLabel: "Label Tags",
@@ -637,7 +838,7 @@ export default function LabelTagsTabs({
                 OLD
               </span>
               {oldValue ? (
-                <div className="aspect-square relative overflow-hidden rounded-lg border-2 border-red-300 bg-red-50/30 opacity-60 dark:border-red-700/50 dark:bg-red-950/20">
+                <div className="aspect-square relative overflow-hidden rounded-lg border-2 border-diff-removed/40 bg-diff-removed-soft/40 opacity-70">
                   <Image
                     src={oldValue}
                     alt="Previous image"
@@ -647,7 +848,7 @@ export default function LabelTagsTabs({
                   />
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-red-300 bg-red-50/30 p-6 text-muted-foreground opacity-60 dark:border-red-700/50 dark:bg-red-950/20">
+                <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-diff-removed/40 bg-diff-removed-soft/40 p-6 text-muted-foreground opacity-70">
                   <Icon
                     icon={Image01Icon}
                     size={32}
@@ -680,7 +881,7 @@ export default function LabelTagsTabs({
                 NEW
               </span>
               {newValue ? (
-                <div className="aspect-square relative overflow-hidden rounded-lg border-2 border-blue-300 bg-blue-50/30 dark:border-blue-700/50 dark:bg-blue-950/20">
+                <div className="aspect-square relative overflow-hidden rounded-lg border-2 border-diff-added/40 bg-diff-added-soft/40">
                   <Image
                     src={newValue}
                     alt="New image"
@@ -690,7 +891,7 @@ export default function LabelTagsTabs({
                   />
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-blue-300 bg-blue-50/30 p-6 text-muted-foreground dark:border-blue-700/50 dark:bg-blue-950/20">
+                <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-diff-added/40 bg-diff-added-soft/40 p-6 text-muted-foreground">
                   <Icon
                     icon={Image01Icon}
                     size={32}
@@ -710,9 +911,6 @@ export default function LabelTagsTabs({
       <span className="inline-flex flex-wrap items-center gap-2">
         {(diff.old_value != null || isRemoved) && (
           <span className="inline-flex items-center gap-1">
-            {/* <span className="text-[9px] font-bold tracking-wider text-red-700 bg-red-100 border border-red-200 px-1.5 py-0.5 rounded-full shadow-sm">
-              OLD
-            </span> */}
             <span className={redlineOldValue}>
               {format(diff.old_value) || ""}
             </span>
@@ -733,9 +931,6 @@ export default function LabelTagsTabs({
 
         {(diff.new_value != null || isAdded) && !isRemoved && (
           <span className="inline-flex items-center gap-1">
-            {/* <span className="text-[9px] font-bold tracking-wider text-blue-700 bg-blue-100 border border-blue-200 px-1.5 py-0.5 rounded-full shadow-sm">
-              NEW
-            </span> */}
             <span className={redlineNewValue}>
               {format(diff.new_value) ||
                 (emptyLabel ? (
@@ -752,220 +947,223 @@ export default function LabelTagsTabs({
     );
   };
 
+  const header = (
+    <ProductPageHeader
+      {...LABEL_TAGS_HEADER}
+      actions={
+        <DialogAddLabelTag
+          productId={productId}
+          isContentLocked={isContentLocked}
+        />
+      }
+      className="pt-4 pb-3.5"
+    />
+  );
+
   if (!labelTagsData || labelTagsData.length === 0) {
     return (
-      <div className="flex h-full w-full flex-col overflow-y-auto">
-        <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 px-3 pr-2">
-          <div className="flex items-center gap-2">
-            <p className="text-sm font-medium">Label Tags</p>
-            <InfoTooltip content="Add and organize label tags with annotations to highlight specific areas on label images." />
+      <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
+        {header}
+        <div className="px-5 pt-4 pb-6">
+          <div className={WORKSPACE_PANEL_CLASS}>
+            <ProductCardEmptyState
+              icon={Tag01Icon}
+              title="No label tags added"
+              description="Add label artwork to annotate zones and link callouts to the legend."
+            />
           </div>
-          <DialogAddLabelTag productId={productId} isContentLocked={isContentLocked} />
-        </div>
-
-        <div className="flex flex-col items-center justify-center gap-4 px-4 py-16">
-          <Icon
-            icon={Tag01Icon}
-            size={40}
-            strokeWidth={1.5}
-            className="text-muted-foreground/50"
-          />
-          <div className="space-y-1 text-center">
-            <h3 className="text-sm font-medium text-foreground">
-              No Label Tags Added
-            </h3>
-            <p className="max-w-md text-sm text-muted-foreground">
-              Add label tags to organize and visualize different labels for this
-              product.
-            </p>
-          </div>
-          <DialogAddLabelTag productId={productId} isContentLocked={isContentLocked} />
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="flex h-full w-full flex-col overflow-hidden">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 px-3 pr-2">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium">Label Tags</p>
-          <InfoTooltip content="Add and organize label tags with annotations to highlight specific areas on label images." />
-        </div>
-        <div className="flex items-center gap-3">
-          {showEditStatus &&
-            (isPersisting ? (
-              <div className="flex items-center gap-1.5 text-muted-foreground">
-                <Spinner className="size-4" />
-                <span className="text-xs">Saving</span>
-              </div>
-            ) : hasEditableDirtyItems ? (
-              <span className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
-                <Icon
-                  icon={CloudAlertIcon}
-                  size={16}
-                  strokeWidth={2}
-                  className="text-amber-600 dark:text-amber-400"
-                />
-                Unsaved changes
-              </span>
-            ) : lastSavedAt ? (
-              <div className="flex items-center gap-1.5 text-muted-foreground">
-                <Icon
-                  icon={CloudSavingDone01Icon}
-                  size={16}
-                  strokeWidth={2}
-                  className="text-green-600"
-                />
-                <span className="text-xs text-emerald-600 dark:text-emerald-400">
-                  Saved
-                </span>
-              </div>
-            ) : null)}
-          <DialogAddLabelTag productId={productId} isContentLocked={isContentLocked} />
-        </div>
-      </div>
+  const dialogTargetLabel =
+    labelTagsData.find((label) => label._id === dialogTargetId) ?? activeLabel;
 
+  const redlineBadge = (status: "added" | "removed" | "modified" | null) =>
+    isRedlineView && status ? (
+      <span
+        className={cn(
+          "rounded-sm px-1.5 py-0.5 text-[9px] font-medium",
+          cnRedlineBadge(status),
+        )}
+      >
+        {status === "added" ? "NEW" : status === "removed" ? "DEL" : "MOD"}
+      </span>
+    ) : null;
+
+  return (
+    <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
+      {header}
       <Tabs
         defaultValue="tab-1"
         value={effectiveActiveTab}
         onValueChange={handleTabChange}
-        className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden"
+        className="flex flex-1 min-h-0 flex-col gap-0 overflow-hidden"
       >
-        <div className="flex h-10 shrink-0 items-center overflow-x-auto border-b border-border px-2">
-          <TabsList variant="line">
+        <div className="flex h-[44px] shrink-0 items-center justify-between gap-4 border-b border-separator bg-background px-5">
+          <TabsList
+            variant="line"
+            className="flex h-full min-w-0 justify-start gap-[22px] overflow-x-auto bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-full"
+          >
             {filteredLabelTypesForTabs?.map((type, i) => {
-              const typeStatus = typeStatusMap[type]?.status;
+              const typeStatus = isRedlineView
+                ? typeStatusMap[type]?.status
+                : undefined;
               const typeDiff = typeStatusMap[type]?.typeDiff;
-              const isTypeAdded = isRedlineView && typeStatus === "added";
-              const isTypeRemoved = isRedlineView && typeStatus === "removed";
-              const isTypeModified = isRedlineView && typeStatus === "modified";
+              const tabCount = labelTagsData.filter(
+                (item) => item.type === type,
+              ).length;
               return (
                 <TabsTrigger
                   key={`${i}-${type}`}
                   value={type}
                   className={cn(
-                    "gap-2",
-                    isTypeAdded &&
-                      "text-blue-700 data-[state=active]:!bg-blue-50 data-[state=active]:!text-blue-800 dark:text-blue-400 dark:data-[state=active]:!bg-blue-950/30 dark:data-[state=active]:!text-blue-300",
-                    isTypeRemoved &&
-                      "text-red-700 data-[state=active]:!bg-red-50 data-[state=active]:!text-red-800 dark:text-red-400 dark:data-[state=active]:!bg-red-950/30 dark:data-[state=active]:!text-red-300",
-                    isTypeModified &&
-                      "text-amber-700 data-[state=active]:!bg-amber-50 data-[state=active]:!text-amber-800 dark:text-amber-400 dark:data-[state=active]:!bg-amber-950/30 dark:data-[state=active]:!text-amber-300",
+                    PRODUCT_TABS_TRIGGER_CLASS,
+                    "h-full gap-1.5 group-data-[variant=line]/tabs-list:h-full group-data-[variant=line]/tabs-list:pb-0",
                   )}
                 >
-                  {isTypeModified && typeDiff ? (
+                  {typeStatus === "modified" && typeDiff ? (
                     <RedlineValue value={type} diff={typeDiff} />
                   ) : (
-                    <span>{type}</span>
+                    <ProductTabLabel>{type}</ProductTabLabel>
                   )}
-                  {isTypeAdded && (
-                    <span
-                      className={cn(
-                        "rounded-full px-2 py-0.5 text-[9px]",
-                        cnRedlineBadge("added"),
-                      )}
-                    >
-                      NEW
+                  {tabCount > 1 && (
+                    <span className="inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-sm bg-muted px-1 font-mono text-[10.5px] leading-none font-medium text-muted-foreground tabular-nums">
+                      {tabCount}
                     </span>
                   )}
-                  {isTypeRemoved && (
-                    <span
-                      className={cn(
-                        "rounded-full px-2 py-0.5 text-[9px]",
-                        cnRedlineBadge("removed"),
-                      )}
-                    >
-                      DEL
-                    </span>
-                  )}
-                  {isTypeModified && (
-                    <span
-                      className={cn(
-                        "rounded-full px-2 py-0.5 text-[9px]",
-                        cnRedlineBadge("modified"),
-                      )}
-                    >
-                      MOD
-                    </span>
-                  )}
+                  {redlineBadge(typeStatus ?? null)}
                 </TabsTrigger>
               );
             })}
           </TabsList>
+
+          {activeTabItems.length > 1 && (
+            <div
+              className="inline-flex h-7 shrink-0 items-center overflow-hidden rounded-sm border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-edge-2 dark:bg-surface-2 dark:shadow-[0_1px_2px_rgb(0_0_0/0.35)]"
+              role="group"
+              aria-label="Navigate labels in this category"
+            >
+              <span className="flex items-center gap-0.5 px-2.5 font-mono text-[11px] leading-none text-muted-foreground tabular-nums select-none">
+                <span className="font-medium text-foreground">
+                  {activeLabelIndex + 1}
+                </span>
+                <span className="text-faint-foreground">/</span>
+                <span>{activeTabItems.length}</span>
+              </span>
+              <span aria-hidden="true" className="w-px self-stretch bg-separator" />
+              <Tooltip open={activeLabelIndex <= 0 ? false : undefined}>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Previous label"
+                    disabled={activeLabelIndex <= 0}
+                    onClick={() => scrollToLabel(activeLabelIndex - 1)}
+                    className="inline-flex h-full w-7 items-center justify-center text-fg-secondary transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30"
+                  >
+                    <Icon icon={ArrowUp01Icon} size={13} strokeWidth={2} />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Previous label</TooltipContent>
+              </Tooltip>
+              <span aria-hidden="true" className="w-px self-stretch bg-separator" />
+              <Tooltip
+                open={
+                  activeLabelIndex >= activeTabItems.length - 1
+                    ? false
+                    : undefined
+                }
+              >
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Next label"
+                    disabled={activeLabelIndex >= activeTabItems.length - 1}
+                    onClick={() => scrollToLabel(activeLabelIndex + 1)}
+                    className="inline-flex h-full w-7 items-center justify-center text-fg-secondary transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30"
+                  >
+                    <Icon icon={ArrowDown01Icon} size={13} strokeWidth={2} />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Next label</TooltipContent>
+              </Tooltip>
+            </div>
+          )}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-2">
-          <div className="flex flex-col gap-2">
-            {filteredLabelTypesForTabs.map((type) => {
-              const currentTabData = labelTagsData.filter(
-                (item: LabelTagItem) => item.type === type,
-              );
-              return currentTabData.map((item: LabelTagItem, i) => {
-                const itemStatus = getItemStatus(item);
-                const isRemoved = itemStatus === "removed";
-                const isAdded = itemStatus === "added";
-                const isModified = itemStatus === "modified";
+        {filteredLabelTypesForTabs.map((type) => {
+          const currentTabData = labelTagsData.filter(
+            (item: LabelTagItem) => item.type === type,
+          );
+          if (!currentTabData.length) return null;
 
-                const nameDiff = getFieldDiff(item, "name");
-                const descriptionDiff = getFieldDiff(item, "description");
-                const imageDiff = getImageDiff(item);
+          return (
+            <TabsContent
+              key={type}
+              value={type}
+              className="relative mt-0 flex-1 min-h-0 overflow-hidden data-[state=inactive]:hidden"
+            >
+              <div
+                ref={(el) => {
+                  if (type === effectiveActiveTab) {
+                    scrollContainerRef.current = el;
+                  }
+                }}
+                onWheel={clearProgrammaticScroll}
+                onTouchStart={clearProgrammaticScroll}
+                onScroll={(event) =>
+                  handleLabelsScroll(type, event.currentTarget)
+                }
+                className="h-full overflow-y-auto scroll-smooth"
+              >
+                {currentTabData.map((item, idx) => {
+                  const itemStatus = getItemStatus(item);
+                  const isRemoved = itemStatus === "removed";
+                  const isAdded = itemStatus === "added";
+                  const isModified = itemStatus === "modified";
+                  const nameDiff = getFieldDiff(item, "name");
+                  const descriptionDiff = getFieldDiff(item, "description");
+                  const imageDiff = getImageDiff(item);
+                  const itemDirty = isDirty(item._id);
+                  const isItemSaving =
+                    isPersisting && pendingSave?.itemId === item._id;
+                  const canSaveItem =
+                    itemDirty && !!item.image && !isRemoved && !isPersisting;
+                  const itemSaveStatus = !showEditStatus
+                    ? null
+                    : isItemSaving
+                      ? { label: "Saving", dotClass: "bg-info" }
+                      : itemDirty
+                        ? { label: "Unsaved", dotClass: "bg-warning" }
+                        : lastSavedItemId === item._id
+                          ? { label: "Saved", dotClass: "bg-success" }
+                          : null;
 
-                return (
-                  <TabsContent
-                    key={`${i}-${type}`}
-                    value={type}
-                    className="mt-0"
-                  >
-                    <div
+                  return (
+                    <section
+                      key={item._id}
+                      data-label-index={idx}
                       className={cn(
-                        "flex flex-col overflow-hidden rounded-2xl border border-border bg-background transition-all duration-200",
+                        "flex h-full min-h-[500px] flex-col border-b border-separator last:border-b-0",
                         isRedlineView && isRemoved && redlineCardRemoved,
                         isRedlineView && isAdded && redlineCardAdded,
                         isRedlineView && isModified && redlineCardModified,
                       )}
                     >
-                      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
+                      <div className="flex h-[44px] shrink-0 items-center justify-between gap-3 border-b border-separator bg-subtle px-5">
                         <div className="flex min-w-0 items-center gap-2">
-                          {isRedlineView && isAdded && (
-                            <span
-                              className={cn(
-                                "rounded-full px-2 py-0.5 text-[10px]",
-                                cnRedlineBadge("added"),
-                              )}
-                            >
-                              NEW
+                          {currentTabData.length > 1 && (
+                            <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[4px] border border-stroke-primary bg-card px-1 font-mono text-[10.5px] font-medium text-muted-foreground tabular-nums dark:border-edge-2 dark:bg-surface-2">
+                              {idx + 1}
                             </span>
                           )}
-                          {isRedlineView && isRemoved && (
-                            <span
-                              className={cn(
-                                "rounded-full px-2 py-0.5 text-[10px]",
-                                cnRedlineBadge("removed"),
-                              )}
-                            >
-                              DEL
-                            </span>
-                          )}
-                          {isRedlineView && isModified && (
-                            <span
-                              className={cn(
-                                "rounded-full px-2 py-0.5 text-[10px]",
-                                cnRedlineBadge("modified"),
-                              )}
-                            >
-                              MOD
-                            </span>
-                          )}
-                          <span className="shrink-0 rounded-full border border-border/60 bg-muted/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                            Label {i + 1}
-                          </span>
-                          <div
+                          <span
                             className={cn(
-                              "flex min-w-0 items-center gap-2 text-sm font-medium",
+                              "truncate text-[13px] leading-4 font-medium text-foreground",
                               isRedlineView &&
                                 isRemoved &&
-                                "line-through text-red-500/70 dark:text-red-400/80",
+                                "text-diff-removed line-through",
                             )}
                           >
                             {isRedlineView && nameDiff ? (
@@ -974,96 +1172,176 @@ export default function LabelTagsTabs({
                                 diff={nameDiff}
                               />
                             ) : (
-                              <span className="truncate">
-                                {item.name || "Untitled Label"}
-                              </span>
+                              item.name || "Untitled Label"
                             )}
-                            {(item.description ||
-                              (isRedlineView && descriptionDiff)) && (
-                              <>
-                                <span className="text-muted-foreground">·</span>
+                          </span>
+                          {redlineBadge(itemStatus)}
+                          {(item.description ||
+                            (isRedlineView && descriptionDiff)) && (
+                            <>
+                              <span
+                                aria-hidden="true"
+                                className="text-faint-foreground"
+                              >
+                                ·
+                              </span>
+                              <span className="truncate text-label text-muted-foreground">
+                                {isRedlineView && descriptionDiff ? (
+                                  <RedlineValue
+                                    value={item.description || ""}
+                                    diff={descriptionDiff}
+                                    emptyLabel="Blank"
+                                  />
+                                ) : (
+                                  item.description
+                                )}
+                              </span>
+                            </>
+                          )}
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          {itemSaveStatus ? (
+                            <span className="hidden items-center gap-1.5 pr-0.5 text-label leading-4 font-medium text-muted-foreground sm:inline-flex">
+                              {isItemSaving ? (
+                                <Spinner className="size-3" />
+                              ) : (
                                 <span
                                   className={cn(
-                                    "truncate text-sm font-normal text-muted-foreground",
-                                    isRedlineView &&
-                                      isRemoved &&
-                                      "line-through text-red-500/70 dark:text-red-400/80",
+                                    "size-1.5 rounded-full",
+                                    itemSaveStatus.dotClass,
                                   )}
-                                >
-                                  {isRedlineView && descriptionDiff ? (
-                                    <RedlineValue
-                                      value={item.description || ""}
-                                      diff={descriptionDiff}
-                                      emptyLabel="Blank"
-                                    />
-                                  ) : (
-                                    item.description
-                                  )}
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <DialogEditLabelTag
-                            productId={productId}
-                            labelTag={item}
-                            isContentLocked={isContentLocked}
-                          />
-                          <DialogDeleteLabelTag
-                            productId={productId}
-                            labelTag={item}
-                            isContentLocked={isContentLocked}
-                          />
-                          {!isContentLocked &&
-                            !isRedlineView &&
-                            item.image &&
-                            !isRemoved && (
-                              <Button
-                                size="sm"
-                                variant={
-                                  isDirty(item._id) ? "default" : "secondary"
-                                }
-                                disabled={!isDirty(item._id) || isPersisting}
-                                aria-busy={
-                                  isPersisting &&
-                                  pendingSave?.itemId === item._id
-                                }
-                                onClick={() => {
-                                  const annotation =
-                                    currentEditorState[item._id];
-                                  if (!annotation || !item.image) return;
-                                  handleSave(item._id, item.image, annotation);
+                                />
+                              )}
+                              {itemSaveStatus.label}
+                            </span>
+                          ) : null}
+
+                          {!isContentLocked && !isRedlineView && !isRemoved && (
+                            <Button
+                              type="button"
+                              variant="invert"
+                              size="sm"
+                              disabled={!canSaveItem}
+                              aria-busy={isItemSaving}
+                              onClick={() => {
+                                if (!item.image) return;
+                                const annotation = currentEditorState[item._id];
+                                if (!annotation) return;
+                                handleSave(item._id, item.image, annotation);
+                              }}
+                              className="h-7 gap-1.5 rounded-sm px-2.5 has-[>svg]:px-2.5 text-label font-medium disabled:opacity-45"
+                            >
+                              {isItemSaving ? (
+                                <Spinner className="size-3.5" />
+                              ) : (
+                                <Icon
+                                  icon={SaveIcon}
+                                  size={14}
+                                  strokeWidth={1.9}
+                                  className="size-3.5"
+                                />
+                              )}
+                              Save
+                            </Button>
+                          )}
+
+                          {!isRedlineView && !isRemoved && (
+                            <DropdownMenu>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span
+                                    className="inline-flex"
+                                    tabIndex={isContentLocked ? 0 : undefined}
+                                  >
+                                    <DropdownMenuTrigger asChild>
+                                      <Button
+                                        type="button"
+                                        size="icon-xs"
+                                        variant="outline"
+                                        disabled={isContentLocked}
+                                        aria-label={`Options for ${item.name || "label"}`}
+                                        className="size-7 rounded-sm border-border bg-card text-fg-secondary shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover hover:text-foreground dark:border-edge-2 dark:bg-surface-2 dark:shadow-[0_1px_2px_rgb(0_0_0/0.35)]"
+                                      >
+                                        <Icon
+                                          icon={MoreHorizontalIcon}
+                                          size={14}
+                                          strokeWidth={2}
+                                        />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent side="bottom">
+                                  {isContentLocked
+                                    ? lockedMessage
+                                    : "Label options"}
+                                </TooltipContent>
+                              </Tooltip>
+                              <DropdownMenuContent
+                                align="end"
+                                className="min-w-[176px]"
+                                onCloseAutoFocus={(event) => {
+                                  if (pendingMenuActionRef.current) {
+                                    event.preventDefault();
+                                    const action = pendingMenuActionRef.current;
+                                    pendingMenuActionRef.current = null;
+                                    if (action === "edit")
+                                      setEditDialogOpen(true);
+                                    else if (action === "delete")
+                                      setDeleteDialogOpen(true);
+                                  }
                                 }}
                               >
-                                {isPersisting &&
-                                pendingSave?.itemId === item._id ? (
-                                  <Spinner className="size-3.5" />
-                                ) : (
+                                <DropdownMenuItem
+                                  onSelect={() => {
+                                    setDialogTargetId(item._id);
+                                    pendingMenuActionRef.current = "edit";
+                                  }}
+                                >
                                   <Icon
-                                    icon={SaveIcon}
+                                    icon={PencilEdit02Icon}
                                     size={14}
-                                    strokeWidth={2}
+                                    strokeWidth={1.9}
                                   />
-                                )}
-                                Save
-                              </Button>
-                            )}
+                                  Edit label
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onSelect={() => {
+                                    setDialogTargetId(item._id);
+                                    pendingMenuActionRef.current = "delete";
+                                  }}
+                                >
+                                  <Icon
+                                    icon={Delete02Icon}
+                                    size={14}
+                                    strokeWidth={1.9}
+                                  />
+                                  Delete label
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
                         </div>
                       </div>
 
-                      <div className="relative min-h-0">
-                        <div className="min-w-0 lg:pr-[280px] xl:pr-[300px]">
+                      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+                        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                           {isRedlineView && imageDiff ? (
-                            <div className="relative w-full max-w-md">
-                              <RedlineValue
-                                value={item.image || ""}
-                                diff={imageDiff}
-                                isImage={true}
-                              />
+                            <div className="relative h-full w-full overflow-y-auto p-5">
+                              <div className="max-w-md">
+                                <RedlineValue
+                                  value={item.image || ""}
+                                  diff={imageDiff}
+                                  isImage={true}
+                                />
+                              </div>
                             </div>
                           ) : item.image ? (
                             <Editor
+                              key={item._id}
                               targetImageSrc={item.image}
                               annotation={
                                 currentEditorState[item._id] ??
@@ -1079,33 +1357,17 @@ export default function LabelTagsTabs({
                               }}
                             />
                           ) : (
-                            <div
-                              className={cn(
-                                "flex min-h-[360px] w-full flex-col items-center justify-center rounded-lg border border-dashed p-12 text-muted-foreground",
-                                isRedlineView && isRemoved
-                                  ? "border-red-300 bg-red-50/30 opacity-60 dark:border-red-700/50 dark:bg-red-950/20"
-                                  : isRedlineView && isAdded
-                                    ? "border-blue-300 bg-blue-50/30 dark:border-blue-700/50 dark:bg-blue-950/20"
-                                    : "border-border bg-muted/30",
-                              )}
-                            >
-                              <Icon
+                            <div className="flex flex-1 items-center justify-center p-5">
+                              <ProductCardEmptyState
                                 icon={Image01Icon}
-                                size={40}
-                                strokeWidth={1.5}
-                                className="mb-3 opacity-50"
+                                title="No image available"
+                                description="Add an image to this label to annotate it."
                               />
-                              <p className="text-sm font-medium">
-                                No Image Available
-                              </p>
-                              <p className="mt-1 text-center text-xs">
-                                Add an image to better visualize this label
-                              </p>
                             </div>
                           )}
                         </div>
 
-                        <div className="flex min-h-0 w-full flex-col overflow-hidden border-t border-border lg:absolute lg:inset-y-0 lg:right-0 lg:w-[280px] lg:border-l lg:border-t-0 xl:w-[300px]">
+                        <div className="flex min-h-0 w-full shrink-0 flex-col overflow-hidden border-t border-separator lg:w-[272px] lg:border-t-0 lg:border-l">
                           <LegendPanel
                             productId={productId}
                             labelTagId={item._id}
@@ -1118,13 +1380,34 @@ export default function LabelTagsTabs({
                           />
                         </div>
                       </div>
-                    </div>
-                  </TabsContent>
-                );
-              });
-            })}
-          </div>
-        </div>
+                    </section>
+                  );
+                })}
+              </div>
+            </TabsContent>
+          );
+        })}
+
+        {dialogTargetLabel && (
+          <>
+            <DialogEditLabelTag
+              productId={productId}
+              labelTag={dialogTargetLabel}
+              isContentLocked={isContentLocked}
+              open={editDialogOpen}
+              onOpenChange={setEditDialogOpen}
+              hideTrigger
+            />
+            <DialogDeleteLabelTag
+              productId={productId}
+              labelTag={dialogTargetLabel}
+              isContentLocked={isContentLocked}
+              open={deleteDialogOpen}
+              onOpenChange={setDeleteDialogOpen}
+              hideTrigger
+            />
+          </>
+        )}
 
         {renderItem && annotations[renderItem.id] && (
           <Render
@@ -1132,6 +1415,7 @@ export default function LabelTagsTabs({
             annotation={annotations[renderItem.id]}
             mode="upload"
             onRendered={handleRendered}
+            onError={handleRenderError}
             onComplete={() => {
               setRenderItem(null);
               if (!isRenderingRef.current) {

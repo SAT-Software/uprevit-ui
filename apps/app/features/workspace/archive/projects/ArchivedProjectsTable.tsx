@@ -340,7 +340,7 @@ export function ArchivedProjectsTable({
             />
           ) : hasItemsToList ? (
             <div className="flex flex-col items-end">
-              <div className="w-full border-y border-border overflow-hidden">
+              <div className="w-full overflow-hidden">
               <Table className="table-fixed w-full">
                 <colgroup>
                   {table.getHeaderGroups()[0]?.headers.map((header) => (
@@ -429,16 +429,14 @@ export function ArchivedProjectsTable({
                 </TableBody>
               </Table>
               </div>
-              <div className="flex h-10 w-full items-center">
-                {isLoading ? (
-                  <WorkspaceListPaginationSkeleton />
-                ) : (
-                  <WorkspaceListPagination
-                    pagination={pagination}
-                    onPageChange={onPageChange}
-                  />
-                )}
-              </div>
+              {isLoading ? (
+                <WorkspaceListPaginationSkeleton />
+              ) : (
+                <WorkspaceListPagination
+                  pagination={pagination}
+                  onPageChange={onPageChange}
+                />
+              )}
             </div>
           ) : (
             <EmptyState

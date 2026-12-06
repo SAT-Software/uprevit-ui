@@ -198,7 +198,7 @@ function WorkflowsList() {
             />
           ) : (
             <>
-              <div className="w-full border-b border-border">
+              <div className="w-full">
                 <WorkflowsTable
                   workflows={workflows}
                   isPending={isPending}
@@ -206,10 +206,7 @@ function WorkflowsList() {
                   userId={userId}
                 />
               </div>
-              <div
-                className="flex h-10 w-full items-center border-b"
-                aria-busy={isFetching}
-              >
+              <div className="w-full border-b" aria-busy={isFetching}>
                 <WorkspaceListPagination
                   pagination={data?.result.pagination}
                   onPageChange={setPage}

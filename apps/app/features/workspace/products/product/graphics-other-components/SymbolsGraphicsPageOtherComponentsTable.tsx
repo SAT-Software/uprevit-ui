@@ -1,7 +1,7 @@
 "use client";
 
+import { Image01Icon } from "@hugeicons/core-free-icons";
 import type { ListFilterColumn } from "@/lib/workspace-list-query";
-import AddOtherCompsDialog from "./AddOtherCompsDialog";
 import EditOtherComponentsDialog from "./EditOtherComponentsDialog";
 import DeleteSymbolsSchematicsDialog from "./DeleteSymbolsSchematicsDialog";
 import SymbolsGraphicsTable, {
@@ -54,20 +54,15 @@ export default function SymbolsGraphicsPageOtherComponentsTable({
 }) {
   return (
     <SymbolsGraphicsTable
-      title="Other Components"
-      info="Add and manage other graphical components used on product labels."
-      emptyMessage="No other components found."
+      itemLabel={{ singular: "component", plural: "components" }}
+      emptyIcon={Image01Icon}
+      emptyTitle="No other components added"
+      emptyDescription="Add other graphical components used on product labels."
       data={data}
       columns={columns}
       filterColumns={FILTER_COLUMNS}
       isContentLocked={isContentLocked}
       isRedlineView={isRedlineView}
-      addDialog={
-        <AddOtherCompsDialog
-          productId={productId}
-          isContentLocked={isContentLocked}
-        />
-      }
       renderEditDialog={(item, open, onOpenChange) => (
         <EditOtherComponentsDialog
           key={`edit-${getPersistentItemId(item)}-${open}`}
