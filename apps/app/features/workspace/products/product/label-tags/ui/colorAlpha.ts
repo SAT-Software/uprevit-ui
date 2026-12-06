@@ -1,4 +1,4 @@
-import type { MarkerBaseEditor } from "@markerjs/markerjs3";
+import { type MarkerBaseEditor, TextMarkerEditor } from "@markerjs/markerjs3";
 
 export type ParsedColor = {
   hex: string;
@@ -143,6 +143,16 @@ export function normalizeMarkerOpacityToChannels(
       markerEditor.strokeColor = formatColorWithAlpha(
         parsedStroke.hex,
         parsedStroke.alpha * overallOpacity,
+      );
+    }
+  }
+
+  if (markerEditor instanceof TextMarkerEditor) {
+    const parsedText = parseColorWithAlpha(markerEditor.color);
+    if (!parsedText.isTransparent) {
+      markerEditor.color = formatColorWithAlpha(
+        parsedText.hex,
+        parsedText.alpha * overallOpacity,
       );
     }
   }

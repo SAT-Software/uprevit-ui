@@ -203,8 +203,8 @@ const normalizeCustomField = (
 
 const STATUS_EDITABILITY_TOOLTIPS: Record<ProductStatus, string> = {
   draft: "All sections are editable in draft.",
-  submitted: "Submitted for review. Return to draft to edit.",
-  in_review: "Locked while workflow is active.",
+  submitted: "Submitted for review. This version remains editable.",
+  in_review: "In review. This version remains editable.",
   released: "Approved and read-only. Create a new version to edit.",
   obsolete: "Superseded by a newer released version.",
 };
