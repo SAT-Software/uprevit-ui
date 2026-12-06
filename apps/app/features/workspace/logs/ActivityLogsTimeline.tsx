@@ -163,10 +163,12 @@ function ChangeLine({
   variant,
   prefix,
   value,
+  raw,
 }: {
   variant: ChangeValueVariant;
   prefix?: string;
   value: unknown;
+  raw?: boolean;
 }) {
   return (
     <div className="flex min-w-0 items-start gap-[7px]">
@@ -178,7 +180,7 @@ function ChangeLine({
         )}
       >
         {prefix ? `${prefix} ` : ""}
-        {formatChangeValue(value)}
+        {raw ? JSON.stringify(value) : formatChangeValue(value)}
       </p>
     </div>
   );
@@ -190,6 +192,11 @@ function ActivityLogChangeItem({ change }: { change: AuditLogV2Change }) {
 
   if (!hasFrom && !hasTo) return null;
 
+  const raw =
+    hasFrom &&
+    hasTo &&
+    formatChangeValue(change.from) === formatChangeValue(change.to);
+
   return (
     <div className="flex flex-col gap-[5px] py-2.5 first:pt-0 last:pb-0">
       <p className="text-caption leading-[14px] font-semibold text-muted-foreground">
@@ -197,8 +204,8 @@ function ActivityLogChangeItem({ change }: { change: AuditLogV2Change }) {
       </p>
       {hasFrom && hasTo ? (
         <div className="flex flex-col gap-1">
-          <ChangeLine variant="old" value={change.from} />
-          <ChangeLine variant="new" value={change.to} />
+          <ChangeLine variant="old" value={change.from} raw={raw} />
+          <ChangeLine variant="new" value={change.to} raw={raw} />
         </div>
       ) : hasTo ? (
         <ChangeLine variant="added" prefix="Added" value={change.to} />

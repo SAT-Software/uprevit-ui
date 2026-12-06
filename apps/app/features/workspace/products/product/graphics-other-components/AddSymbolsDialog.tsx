@@ -413,8 +413,8 @@ export default function AddSymbolsDialog({
       >
         {isLibrary ? (
           <div className="flex h-[560px] max-h-[calc(90vh-12rem)] flex-col">
-            <div className="flex min-h-0 flex-1">
-              <ScrollArea className="w-[210px] shrink-0 border-r border-separator bg-subtle dark:bg-surface-2">
+            <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+              <ScrollArea className="max-h-[30%] w-full shrink-0 border-b border-separator bg-subtle sm:max-h-none sm:w-[210px] sm:border-r sm:border-b-0 dark:bg-surface-2">
                 <div className="flex flex-col gap-px px-1.5 py-2">
                   <button
                     type="button"
@@ -445,7 +445,7 @@ export default function AddSymbolsDialog({
                 </div>
               </ScrollArea>
 
-              <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <div className="flex h-11 shrink-0 items-center gap-2 border-b border-separator px-3.5">
                   <div className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-sm border border-border bg-card px-[9px] transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 dark:border-edge-3 dark:bg-surface-3">
                     <Icon
