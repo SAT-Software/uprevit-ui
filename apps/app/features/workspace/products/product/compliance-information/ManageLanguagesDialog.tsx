@@ -188,10 +188,10 @@ export default function ManageLanguagesDialog({
         variant="custom"
         className="sm:max-w-[780px]"
         bodyClassName="overflow-hidden p-0"
-        footerClassName="justify-between bg-subtle px-[22px] py-3.5 dark:bg-surface-2"
+        footerClassName="flex-wrap justify-between gap-y-3 bg-subtle px-[22px] py-3.5 dark:bg-surface-2"
         footer={
           <>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <p className="text-[12.5px] leading-4 font-medium text-foreground tabular-nums">
                 {selectedCodes.length} selected
               </p>
@@ -251,8 +251,8 @@ export default function ManageLanguagesDialog({
           </>
         }
       >
-        <div className="flex h-[440px]">
-          <section className="flex w-[260px] shrink-0 flex-col border-r border-separator bg-subtle dark:bg-surface-2">
+        <div className="flex h-[70vh] flex-col sm:h-[440px] sm:flex-row">
+          <section className="flex max-h-[35%] w-full shrink-0 flex-col border-b border-separator sm:max-h-none sm:w-[260px] sm:border-r sm:border-b-0 bg-subtle dark:bg-surface-2">
             <div className="flex h-10 shrink-0 items-center justify-between border-b border-separator px-3.5">
               <p className="text-[12.5px] leading-4 font-medium text-foreground">
                 Market presets
@@ -320,7 +320,7 @@ export default function ManageLanguagesDialog({
           </section>
 
           <section className="flex min-w-0 flex-1 flex-col">
-            <div className="flex h-10 shrink-0 items-center gap-2 border-b border-separator px-3">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-separator px-3 py-1.5 sm:h-10 sm:flex-nowrap sm:py-0">
               <div className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-sm border border-border bg-card px-[9px] transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 dark:border-edge-3 dark:bg-surface-3">
                 <Icon
                   icon={Search02Icon}
@@ -388,7 +388,7 @@ export default function ManageLanguagesDialog({
                             {language.name}
                           </span>
                           {language.country ? (
-                            <span className="shrink-0 text-label leading-4 text-icon">
+                            <span className="hidden shrink-0 text-label leading-4 text-icon sm:inline">
                               {language.country}
                             </span>
                           ) : null}

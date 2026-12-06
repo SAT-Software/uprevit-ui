@@ -64,7 +64,7 @@ export default function Page() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {header}
         <div className="flex flex-col gap-4 px-5 pt-4 pb-6">
           {[3, 4].map((cols) => (
@@ -93,7 +93,7 @@ export default function Page() {
 
   if (error && !data) {
     return (
-      <div className="flex flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {header}
         <div className="px-5 pt-4 pb-6">
           <ErrorState
@@ -198,7 +198,7 @@ export default function Page() {
   const isContentLocked = !canEdit;
 
   return (
-    <div className="flex flex-col">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {isRedlineView && (
         <ProductRedlineBanner
           isLoading={diffRedlineLoading}

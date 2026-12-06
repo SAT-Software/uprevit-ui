@@ -93,7 +93,7 @@ export default function Page() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {header}
         <div className="px-5 pt-4 pb-6">
           <div className={WORKSPACE_PANEL_CLASS}>
@@ -119,7 +119,7 @@ export default function Page() {
 
   if (componentsError && !componentsData) {
     return (
-      <div className="flex flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {header}
         <div className="px-5 pt-4 pb-6">
           <ErrorState
@@ -179,7 +179,7 @@ export default function Page() {
   })();
 
   return (
-    <div className="flex flex-col">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {isRedlineView && (
         <ProductRedlineBanner
           isLoading={isLoadingDiff}

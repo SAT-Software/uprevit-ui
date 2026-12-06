@@ -60,7 +60,7 @@ export default function Page() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <ProductPageHeader {...SYMBOLS_GRAPHICS_HEADER} className="border-b-0" />
         <div className={cn(PRODUCT_TABS_LIST_CLASS, "pb-2.5")}>
           {[56, 72, 60, 112].map((width) => (
@@ -90,7 +90,7 @@ export default function Page() {
 
   if (error && !data) {
     return (
-      <div className="flex flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <ProductPageHeader {...SYMBOLS_GRAPHICS_HEADER} />
         <div className="px-5 pt-4 pb-6">
           <ErrorState
@@ -220,7 +220,7 @@ export default function Page() {
   }));
 
   return (
-    <div className="flex flex-col">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {isRedlineView && (
         <ProductRedlineBanner
           isLoading={isLoadingDiff}
