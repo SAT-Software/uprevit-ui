@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
 import {
   Add01Icon,
@@ -47,9 +48,14 @@ import {
   type WorkflowSearchRequest,
   useWorkflowSearch,
 } from "@/hooks/workflow/useWorkflows";
+import { getErrorMessage, getResponseError } from "@/lib/api-error";
 import { WORKSPACE_LIST_LIMIT } from "@/lib/workspace-list-query";
 import type { SavedQuery } from "@/types/reports";
-import type { Workflow, WorkflowSearchCondition } from "@/types/workflow";
+import type {
+  GetWorkflowsResponse,
+  Workflow,
+  WorkflowSearchCondition,
+} from "@/types/workflow";
 import { fromLocalDayInterval, toLocalDayInterval } from "@/utils/localDayInterval";
 import { pluralize } from "@/utils/pluralize";
 import { WORKFLOW_STATUS_LABELS } from "@/utils/workflow/workflow-labels";
@@ -145,9 +151,11 @@ export default function WorkflowSearchPage() {
     deleteQuery,
     updateShared,
   } = useSavedQueries<WorkflowSearchCondition>("workflow", SAVED_SEARCH_CODEC);
+  const auth = useAuth();
   const [request, setRequest] = useState<WorkflowSearchRequest | null>(null);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [loadDialogOpen, setLoadDialogOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const { data, isPending, isFetching, isError, refetch } =
     useWorkflowSearch(request);
   const workflows = data?.result.workflows ?? [];
@@ -189,6 +197,47 @@ export default function WorkflowSearchPage() {
   const handleClear = () => {
     clearConditions();
     setRequest(null);
+  };
+
+  const handleExportCsv = async () => {
+    if (!request || workflows.length === 0 || isExporting) return;
+    const totalPages = data?.result.pagination.totalPages ?? 1;
+    if (totalPages <= 1) {
+      exportWorkflowsCsv(workflows);
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      const allWorkflows: Workflow[] = [];
+      for (let page = 1; page <= totalPages; page++) {
+        if (page === request.page) {
+          allWorkflows.push(...workflows);
+          continue;
+        }
+        const res = await fetch("/api/workflows/query", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${auth.user?.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            conditions: request.conditions,
+            pagination: { page, limit: request.limit },
+          }),
+        });
+        if (!res.ok) {
+          throw await getResponseError(res, "Failed to export workflows");
+        }
+        const pageData = (await res.json()) as GetWorkflowsResponse;
+        allWorkflows.push(...(pageData.result.workflows ?? []));
+      }
+      exportWorkflowsCsv(allWorkflows);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to export workflows"));
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -383,16 +432,21 @@ export default function WorkflowSearchPage() {
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => exportWorkflowsCsv(workflows)}
+                disabled={isExporting || isFetching}
+                onClick={handleExportCsv}
                 className="h-7 gap-1.5 rounded-[7px] px-2.5 text-[12.5px] font-medium text-foreground hover:bg-surface-hover"
               >
-                <Icon
-                  icon={Download01Icon}
-                  size={14}
-                  strokeWidth={1.75}
-                  className="text-fg-secondary"
-                />
-                Export CSV
+                {isExporting ? (
+                  <Spinner className="size-3.5" />
+                ) : (
+                  <Icon
+                    icon={Download01Icon}
+                    size={14}
+                    strokeWidth={1.75}
+                    className="text-fg-secondary"
+                  />
+                )}
+                {isExporting ? "Exporting…" : "Export CSV"}
               </Button>
             ) : null}
           </div>

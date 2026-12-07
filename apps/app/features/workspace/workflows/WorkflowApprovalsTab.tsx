@@ -676,95 +676,97 @@ export function WorkflowApprovalsTab({
             Add products first to assign Product Team approvers.
           </p>
         ) : (
-          <>
-            <TableHeaderBar firstColLabel="Product" />
-            <div className="divide-y divide-separator">
-              {productTeams.map(({ product, assignments }) => {
-                const productLead = (
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex size-7 shrink-0 items-center justify-center rounded-[7px] border border-stroke-primary bg-muted dark:border-edge-2 dark:bg-surface-2">
-                      <Icon
-                        icon={Blockchain03Icon}
-                        size={14}
-                        strokeWidth={1.6}
-                        className="text-icon"
-                      />
-                    </div>
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          className="truncate text-body-s leading-[17px] font-medium text-foreground"
-                          title={product.name}
-                        >
-                          {product.name}
-                        </span>
-                        <span className="shrink-0 rounded-[5px] border border-stroke-primary bg-muted px-1.5 py-px font-mono text-[10.5px] leading-[14px] font-medium text-fg-secondary tabular-nums dark:border-edge-2 dark:bg-surface-3">
-                          v{product.version}
-                        </span>
+          <div className="overflow-x-auto">
+            <div className="md:min-w-[920px]">
+              <TableHeaderBar firstColLabel="Product" />
+              <div className="divide-y divide-separator">
+                {productTeams.map(({ product, assignments }) => {
+                  const productLead = (
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="flex size-7 shrink-0 items-center justify-center rounded-[7px] border border-stroke-primary bg-muted dark:border-edge-2 dark:bg-surface-2">
+                        <Icon
+                          icon={Blockchain03Icon}
+                          size={14}
+                          strokeWidth={1.6}
+                          className="text-icon"
+                        />
                       </div>
-                      <span className="truncate font-mono text-caption leading-[14px] text-muted-foreground">
-                        {product.planNumber}
-                      </span>
-                    </div>
-                  </div>
-                );
-
-                const addControl = canEdit ? (
-                  <ProductTeamPicker
-                    product={product}
-                    assignedIds={assignments.map((item) => item.userId)}
-                    update={update}
-                  />
-                ) : null;
-
-                if (assignments.length === 0) {
-                  return (
-                    <div
-                      key={product.lineageId}
-                      className="flex flex-col gap-3 px-4 py-[13px] md:flex-row md:items-center md:gap-4"
-                    >
-                      <div className="w-full shrink-0 md:w-[240px]">
-                        {productLead}
-                      </div>
-                      <p className="flex-1 text-body-s text-warning-strong">
-                        No approver yet
-                      </p>
-                      <div className="flex w-full shrink-0 items-center justify-end md:w-[172px]">
-                        {addControl}
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            className="truncate text-body-s leading-[17px] font-medium text-foreground"
+                            title={product.name}
+                          >
+                            {product.name}
+                          </span>
+                          <span className="shrink-0 rounded-[5px] border border-stroke-primary bg-muted px-1.5 py-px font-mono text-[10.5px] leading-[14px] font-medium text-fg-secondary tabular-nums dark:border-edge-2 dark:bg-surface-3">
+                            v{product.version}
+                          </span>
+                        </div>
+                        <span className="truncate font-mono text-caption leading-[14px] text-muted-foreground">
+                          {product.planNumber}
+                        </span>
                       </div>
                     </div>
                   );
-                }
 
-                return (
-                  <div
-                    key={product.lineageId}
-                    className="divide-y divide-separator/70"
-                  >
-                    {assignments.map((assignment, idx) => (
-                      <ApprovalTableRow
-                        key={assignment._id}
-                        leadCell={
-                          idx === 0 ? (
-                            productLead
-                          ) : (
-                            <span className="hidden pl-[38px] text-caption text-muted-foreground md:inline">
-                              {product.name}
-                            </span>
-                          )
-                        }
-                        assignment={assignment}
-                        groupLabel={product.name}
-                        context={rowContext}
-                        draftAddControl={idx === 0 ? addControl : undefined}
-                        isSubRow={idx > 0}
-                      />
-                    ))}
-                  </div>
-                );
-              })}
+                  const addControl = canEdit ? (
+                    <ProductTeamPicker
+                      product={product}
+                      assignedIds={assignments.map((item) => item.userId)}
+                      update={update}
+                    />
+                  ) : null;
+
+                  if (assignments.length === 0) {
+                    return (
+                      <div
+                        key={product.lineageId}
+                        className="flex flex-col gap-3 px-4 py-[13px] md:flex-row md:items-center md:gap-4"
+                      >
+                        <div className="w-full shrink-0 md:w-[240px]">
+                          {productLead}
+                        </div>
+                        <p className="flex-1 text-body-s text-warning-strong">
+                          No approver yet
+                        </p>
+                        <div className="flex w-full shrink-0 items-center justify-end md:w-[172px]">
+                          {addControl}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={product.lineageId}
+                      className="divide-y divide-separator/70"
+                    >
+                      {assignments.map((assignment, idx) => (
+                        <ApprovalTableRow
+                          key={assignment._id}
+                          leadCell={
+                            idx === 0 ? (
+                              productLead
+                            ) : (
+                              <span className="hidden pl-[38px] text-caption text-muted-foreground md:inline">
+                                {product.name}
+                              </span>
+                            )
+                          }
+                          assignment={assignment}
+                          groupLabel={product.name}
+                          context={rowContext}
+                          draftAddControl={idx === 0 ? addControl : undefined}
+                          isSubRow={idx > 0}
+                        />
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </>
+          </div>
         )}
       </section>
 
@@ -788,87 +790,99 @@ export function WorkflowApprovalsTab({
         ) : (
           <>
             {functionGroups.length > 0 ? (
-              <TableHeaderBar firstColLabel="Function" />
-            ) : null}
-            <div className="divide-y divide-separator">
-              {functionGroups.map((assignments) => {
-                const label = assignments[0].functionLabel;
-                const addControl = canEdit ? (
-                  <ProductMemberCombobox
-                    userTypes={APPROVER_USER_TYPES}
-                    placeholder="Add approver"
-                    excludeIds={assignments.map((item) => item.userId)}
-                    onSelect={(member) =>
-                      addFunctionApprover(label, member._id)
-                    }
-                    trigger={
-                      <AddApproverButton disabled={update.isPending} />
-                    }
-                  />
-                ) : null;
+              <div className="overflow-x-auto">
+                <div className="md:min-w-[920px]">
+                  <TableHeaderBar firstColLabel="Function" />
+                  <div className="divide-y divide-separator">
+                    {functionGroups.map((assignments) => {
+                      const label = assignments[0].functionLabel;
+                      const addControl = canEdit ? (
+                        <ProductMemberCombobox
+                          userTypes={APPROVER_USER_TYPES}
+                          placeholder="Add approver"
+                          excludeIds={assignments.map((item) => item.userId)}
+                          onSelect={(member) =>
+                            addFunctionApprover(label, member._id)
+                          }
+                          trigger={
+                            <AddApproverButton disabled={update.isPending} />
+                          }
+                        />
+                      ) : null;
 
-                return (
-                  <div key={label} className="divide-y divide-separator/70">
-                    {assignments.map((assignment, idx) => (
-                      <ApprovalTableRow
-                        key={assignment._id}
-                        leadCell={
-                          idx === 0 ? (
-                            <span
-                              className="block truncate text-body-s leading-[17px] font-medium text-foreground"
-                              title={label}
-                            >
-                              {label}
-                            </span>
-                          ) : (
-                            <span className="hidden text-caption text-muted-foreground md:inline">
-                              {label}
-                            </span>
-                          )
-                        }
-                        assignment={assignment}
-                        groupLabel={label}
-                        context={rowContext}
-                        draftAddControl={idx === 0 ? addControl : undefined}
-                        isSubRow={idx > 0}
-                      />
-                    ))}
-                  </div>
-                );
-              })}
-
-              {canEdit ? (
-                <div className="flex flex-col gap-3 bg-muted/30 px-4 py-3 md:flex-row md:items-center md:gap-4">
-                  <div className="w-full shrink-0 md:w-[240px]">
-                    <InputGroup size="md">
-                      <InputGroupInput
-                        aria-label="New function name"
-                        placeholder="New function, e.g. Quality"
-                        maxLength={60}
-                        value={functionLabel}
-                        onChange={(event) =>
-                          setFunctionLabel(event.target.value)
-                        }
-                      />
-                    </InputGroup>
-                  </div>
-                  <div className="w-full md:w-[260px]">
-                    <ProductMemberCombobox
-                      userTypes={APPROVER_USER_TYPES}
-                      placeholder={
-                        functionLabel.trim()
-                          ? "Pick the first approver…"
-                          : "Name the function first"
-                      }
-                      disabled={!functionLabel.trim() || update.isPending}
-                      onSelect={(member) =>
-                        addFunctionApprover(functionLabel.trim(), member._id)
-                      }
-                    />
+                      return (
+                        <div
+                          key={label}
+                          className="divide-y divide-separator/70"
+                        >
+                          {assignments.map((assignment, idx) => (
+                            <ApprovalTableRow
+                              key={assignment._id}
+                              leadCell={
+                                idx === 0 ? (
+                                  <span
+                                    className="block truncate text-body-s leading-[17px] font-medium text-foreground"
+                                    title={label}
+                                  >
+                                    {label}
+                                  </span>
+                                ) : (
+                                  <span className="hidden text-caption text-muted-foreground md:inline">
+                                    {label}
+                                  </span>
+                                )
+                              }
+                              assignment={assignment}
+                              groupLabel={label}
+                              context={rowContext}
+                              draftAddControl={
+                                idx === 0 ? addControl : undefined
+                              }
+                              isSubRow={idx > 0}
+                            />
+                          ))}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
+
+            {canEdit ? (
+              <div
+                className={cn(
+                  "flex flex-col gap-3 bg-muted/30 px-4 py-3 md:flex-row md:items-center md:gap-4",
+                  functionGroups.length > 0 && "border-t border-separator",
+                )}
+              >
+                <div className="w-full shrink-0 md:w-[240px]">
+                  <InputGroup size="md">
+                    <InputGroupInput
+                      aria-label="New function name"
+                      placeholder="New function, e.g. Quality"
+                      maxLength={60}
+                      value={functionLabel}
+                      onChange={(event) => setFunctionLabel(event.target.value)}
+                    />
+                  </InputGroup>
+                </div>
+                <div className="w-full md:w-[260px]">
+                  <ProductMemberCombobox
+                    userTypes={APPROVER_USER_TYPES}
+                    placeholder={
+                      functionLabel.trim()
+                        ? "Pick the first approver…"
+                        : "Name the function first"
+                    }
+                    disabled={!functionLabel.trim() || update.isPending}
+                    onSelect={(member) =>
+                      addFunctionApprover(functionLabel.trim(), member._id)
+                    }
+                  />
+                </div>
+              </div>
+            ) : null}
           </>
         )}
       </section>

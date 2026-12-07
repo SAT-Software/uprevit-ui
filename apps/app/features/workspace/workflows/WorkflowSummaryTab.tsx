@@ -223,6 +223,11 @@ function WorkflowApprovalStrip({
                 <span className="size-1.5 shrink-0 rounded-full bg-warning" />
                 {pluralize(openRequests, "change request")}
               </span>
+            ) : changesRequested > 0 ? (
+              <span className="inline-flex items-center gap-[5px]">
+                <span className="size-1.5 shrink-0 rounded-full bg-warning" />
+                {changesRequested} awaiting re-review
+              </span>
             ) : null}
             {rejected > 0 ? (
               <span className="inline-flex items-center gap-[5px]">
@@ -236,7 +241,7 @@ function WorkflowApprovalStrip({
                 {pending} pending
               </span>
             ) : null}
-            {openRequests === 0 && rejected === 0 && pending === 0 ? (
+            {approved === total ? (
               <span className="inline-flex items-center gap-[5px]">
                 <span className="size-1.5 shrink-0 rounded-full bg-success" />
                 All approvals signed off
