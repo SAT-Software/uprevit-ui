@@ -7,8 +7,8 @@ import type {
 
 export const WORKFLOW_STATUS_LABELS: Record<WorkflowStatus, string> = {
   draft: "Draft",
-  in_review: "In Review",
-  ready_to_complete: "Ready to Complete",
+  in_review: "In review",
+  ready_to_complete: "Ready to complete",
   completed: "Completed",
   rejected: "Rejected",
   cancelled: "Cancelled",
@@ -18,7 +18,7 @@ export const WORKFLOW_DECISION_LABELS: Record<WorkflowDecision, string> = {
   pending: "Pending",
   approved: "Approved",
   rejected: "Rejected",
-  changes_requested: "Changes Requested",
+  changes_requested: "Changes requested",
 };
 
 export const WORKFLOW_COMPLETION_MODE_OPTIONS: {

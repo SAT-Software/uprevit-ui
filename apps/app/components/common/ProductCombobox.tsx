@@ -24,6 +24,7 @@ import {
 } from "@uprevit/ui/components/ui/popover";
 import { Spinner } from "@uprevit/ui/components/ui/spinner";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import type { IconSvgElement } from "@hugeicons/react";
 import { Tick01Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { useGetProductsInfinite } from "@/hooks/product/useGetProductsInfinite";
 import { ProductStatusBadge } from "@/components/common/ProductStatusBadge";
@@ -52,6 +53,7 @@ export type ProductComboboxProps = {
   initialSelectedLabel?: string;
   id?: string;
   disabled?: boolean;
+  icon?: IconSvgElement;
   className?: string;
 };
 
@@ -67,6 +69,7 @@ export function ProductCombobox({
   initialSelectedLabel,
   id,
   disabled = false,
+  icon,
   className,
 }: ProductComboboxProps) {
   const [open, setOpen] = useState(false);
@@ -165,15 +168,25 @@ export function ProductCombobox({
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            "w-full justify-between bg-background font-normal",
+            "w-full justify-between border-border bg-card font-normal text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover dark:border-edge-3 dark:bg-surface-2 dark:hover:bg-surface-4",
             className,
           )}
         >
-          <span className="truncate">{displayLabel}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            {icon ? (
+              <Icon
+                icon={icon}
+                size={14}
+                strokeWidth={1.75}
+                className="shrink-0 text-icon"
+              />
+            ) : null}
+            <span className="truncate">{displayLabel}</span>
+          </span>
           <Icon
             icon={UnfoldMoreIcon}
-            size={16}
-            className="ml-2 shrink-0 opacity-50"
+            size={14}
+            className="ml-1.5 shrink-0 text-faint-foreground"
           />
         </Button>
       </PopoverTrigger>

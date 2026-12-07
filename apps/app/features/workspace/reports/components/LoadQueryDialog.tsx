@@ -84,13 +84,13 @@ export function LoadQueryDialog<T extends SavedQuery<unknown>>({
         ) : (
           <div
             className={
-              queries.length > 1 ? "divide-y divide-border" : undefined
+              queries.length > 1 ? "divide-y divide-separator" : undefined
             }
           >
             {queries.map((query) => (
               <div
                 key={query.id}
-                className="flex items-center justify-between gap-2 px-4 py-2 transition-colors hover:bg-muted/50"
+                className="flex items-center justify-between gap-2 px-5 py-3 transition-colors duration-150 ease-out hover:bg-surface-hover"
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{query.name}</p>

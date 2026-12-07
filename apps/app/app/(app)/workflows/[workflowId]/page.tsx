@@ -11,13 +11,13 @@ import {
 import {
   Blockchain03Icon,
   BubbleChatIcon,
+  CancelCircleIcon,
   CheckmarkBadge01Icon,
+  CheckmarkCircle02Icon,
+  Clock01Icon,
   DashboardSquare01Icon,
   Delete02Icon,
-  Notification01Icon,
-  StopCircleIcon,
-  ValidationApprovalIcon,
-  WorkHistoryIcon,
+  SentIcon,
   WorkflowIcon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
@@ -29,7 +29,13 @@ import {
   TabsList,
   TabsTrigger,
 } from "@uprevit/ui/components/ui/tabs";
+import { cn } from "@uprevit/ui/lib/utils";
 import { ErrorState } from "@/components/common/ErrorState";
+import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
+import {
+  PRODUCT_TABS_TRIGGER_CLASS,
+  ProductTabLabel,
+} from "@/features/workspace/products/product/ProductTabPrimitives";
 import { CancelWorkflowDialog } from "@/features/workspace/workflows/CancelWorkflowDialog";
 import { CompleteWorkflowDialog } from "@/features/workspace/workflows/CompleteWorkflowDialog";
 import { DeleteWorkflowDialog } from "@/features/workspace/workflows/DeleteWorkflowDialog";
@@ -49,7 +55,57 @@ const WORKFLOW_TABS = [
   "discussion",
   "history",
 ] as const;
-type WorkflowTab = (typeof WORKFLOW_TABS)[number];
+export type WorkflowTab = (typeof WORKFLOW_TABS)[number];
+
+const WORKFLOW_TAB_TRIGGER_CLASS = cn(
+  PRODUCT_TABS_TRIGGER_CLASS,
+  "h-full gap-1.5 group-data-[variant=line]/tabs-list:h-full group-data-[variant=line]/tabs-list:pb-0",
+);
+
+const TAB_COUNT_PILL_CLASS =
+  "inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-sm bg-muted px-1 font-mono text-[10.5px] leading-none font-medium text-muted-foreground tabular-nums";
+
+function WorkflowDetailSkeleton() {
+  return (
+    <div className="flex min-w-0 flex-col">
+      <div className="flex flex-col">
+        <div className="relative flex flex-col gap-3 overflow-hidden border-b border-separator px-5 pt-[18px] pb-4">
+          <div
+            aria-hidden
+            className="tile-dots pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_55%)]"
+          />
+          <div className="relative flex items-start justify-between gap-6">
+            <div className="space-y-2">
+              <Skeleton className="h-8 w-72" />
+              <Skeleton className="h-4 w-96 max-w-full" />
+            </div>
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-8 w-32 rounded-md" />
+              <Skeleton className="h-8 w-32 rounded-md" />
+            </div>
+          </div>
+          <div className="relative flex items-center gap-2">
+            <Skeleton className="h-[22px] w-28 rounded-sm" />
+            <Skeleton className="h-[22px] w-20 rounded-sm" />
+          </div>
+        </div>
+        <div className="flex h-[44px] shrink-0 items-center gap-[22px] border-b border-separator bg-background px-5">
+          {Array.from({ length: 5 }).map((_, idx) => (
+            <Skeleton key={idx} className="h-4 w-20" />
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-4 p-5">
+        <Skeleton className="h-20 w-full rounded-xl" />
+        <Skeleton className="h-56 w-full rounded-xl" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Skeleton className="h-60 w-full rounded-xl" />
+          <Skeleton className="h-60 w-full rounded-xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function WorkflowDetail() {
   const params = useParams<{ workflowId: string }>();
@@ -82,158 +138,202 @@ function WorkflowDetail() {
   };
 
   if (isPending) {
-    return (
-      <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-        <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-          <Skeleton className="h-4 w-64" />
-          <Skeleton className="h-7 w-32" />
-        </div>
-        <div className="flex h-10 shrink-0 items-center gap-3 border-b border-border px-2">
-          <Skeleton className="h-4 w-20" />
-          <Skeleton className="h-4 w-20" />
-          <Skeleton className="h-4 w-20" />
-        </div>
-        <div className="p-4">
-          <Skeleton className="h-64 w-full rounded-2xl" />
-        </div>
-      </div>
-    );
+    return <WorkflowDetailSkeleton />;
   }
 
   if (!workflow) {
     return (
-      <ErrorState
-        variant="panel"
-        icon={WorkflowIcon}
-        title="Failed to load workflow"
-        description={error?.message}
-        onRetry={() => refetch()}
-        fill
-      />
+      <div className="p-5">
+        <div className={WORKSPACE_PANEL_CLASS}>
+          <ErrorState
+            variant="panel"
+            embedded
+            icon={WorkflowIcon}
+            title="Failed to load workflow"
+            description={error?.message}
+            onRetry={() => refetch()}
+            className="min-h-72"
+          />
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 font-mono text-sm text-muted-foreground">
-            {workflow.numberLabel}
-          </span>
-          <p className="truncate text-sm font-medium">{workflow.name}</p>
-          <WorkflowStatusBadge status={workflow.status} />
-        </div>
-        {workflow.canEdit ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setDeleteOpen(true)}
-          >
-            <Icon icon={Delete02Icon} size={16} />
-            Delete Draft
-          </Button>
-        ) : workflow.canCancel ? (
-          <div className="flex items-center gap-2">
-            {workflow.canSendReminder ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setReminderKey((key) => key + 1);
-                  setReminderOpen(true);
-                }}
-              >
-                <Icon icon={Notification01Icon} size={16} />
-                Send Reminder
-              </Button>
-            ) : null}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setCancelOpen(true)}
-            >
-              <Icon icon={StopCircleIcon} size={16} />
-              Cancel Workflow
-            </Button>
-            {workflow.canComplete ? (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => setCompleteOpen(true)}
-              >
-                <Icon icon={CheckmarkBadge01Icon} size={16} />
-                Complete Workflow
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-
+    <div className="flex min-w-0 flex-col">
       <Tabs
         value={activeTab}
         onValueChange={handleTabChange}
-        className="flex min-h-0 flex-1 flex-col overflow-hidden gap-0"
+        className="flex min-w-0 flex-col gap-0"
       >
-        <div className="flex h-10 shrink-0 items-center border-b border-border px-2">
-          <TabsList variant="line">
-            <TabsTrigger value="summary">
-              <Icon icon={DashboardSquare01Icon} size={14} strokeWidth={2} />
-              Summary
+        <header className="relative flex shrink-0 flex-col overflow-hidden border-b border-separator px-5 pt-[18px] pb-4">
+          <div
+            aria-hidden
+            className="tile-dots pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_55%)]"
+          />
+
+          <div className="relative flex flex-col gap-3">
+            <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between md:gap-6">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <h1 className="font-sans text-[26px] leading-8 font-medium tracking-heading text-foreground">
+                  {workflow.name}
+                </h1>
+                {workflow.description ? (
+                  <p className="line-clamp-2 text-[13.5px] leading-5 text-muted-foreground">
+                    {workflow.description}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="flex shrink-0 flex-wrap items-center gap-2 pt-0.5">
+                {workflow.canEdit ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDeleteOpen(true)}
+                    className="h-8 gap-1.5 rounded-md border-stroke-strong bg-card px-3 text-body-s font-medium text-destructive shadow-[0_1px_2px_rgb(0_0_0/0.05)] hover:border-destructive/30 hover:bg-destructive-soft hover:text-destructive dark:border-edge-3 dark:bg-surface-2"
+                  >
+                    <Icon icon={Delete02Icon} size={14} strokeWidth={1.75} />
+                    Delete draft
+                  </Button>
+                ) : (
+                  <>
+                    {workflow.canSendReminder ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setReminderKey((key) => key + 1);
+                          setReminderOpen(true);
+                        }}
+                        className="h-8 gap-1.5 rounded-md border-stroke-strong bg-card px-3 text-body-s font-medium text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.05)] hover:bg-surface-hover dark:border-edge-3 dark:bg-surface-2 dark:hover:bg-surface-4"
+                      >
+                        <Icon
+                          icon={SentIcon}
+                          size={14}
+                          strokeWidth={1.75}
+                          className="text-fg-secondary"
+                        />
+                        Send reminder
+                      </Button>
+                    ) : null}
+                    {workflow.canCancel ? (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => setCancelOpen(true)}
+                        className="h-8 gap-1.5 rounded-md border border-destructive-strong/80 px-3 text-body-s font-medium shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_1px_2px_rgb(0_0_0/0.1)]"
+                      >
+                        <Icon
+                          icon={CancelCircleIcon}
+                          size={14}
+                          strokeWidth={1.75}
+                        />
+                        Cancel workflow
+                      </Button>
+                    ) : null}
+                    {workflow.canComplete ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => setCompleteOpen(true)}
+                        className="h-8 gap-1.5 rounded-md border border-primary-700 px-3 text-body-s font-medium shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_1px_2px_rgb(106_18_220/0.25)] hover:bg-primary-hover"
+                      >
+                        <Icon
+                          icon={CheckmarkBadge01Icon}
+                          size={14}
+                          strokeWidth={1.75}
+                        />
+                        Complete workflow
+                      </Button>
+                    ) : null}
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex h-[22px] items-center rounded-sm border border-stroke-primary bg-muted px-[7px] font-mono text-[11.5px] leading-[14px] text-fg-secondary dark:border-edge-2 dark:bg-surface-3">
+                {workflow.numberLabel}
+              </span>
+              <WorkflowStatusBadge status={workflow.status} />
+            </div>
+          </div>
+        </header>
+
+        <div className="flex h-[44px] shrink-0 items-center justify-between gap-4 border-b border-separator bg-background px-5">
+          <TabsList
+            variant="line"
+            className="flex h-full min-w-0 justify-start gap-[22px] overflow-x-auto bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-full"
+          >
+            <TabsTrigger value="summary" className={WORKFLOW_TAB_TRIGGER_CLASS}>
+              <Icon icon={DashboardSquare01Icon} size={14} strokeWidth={1.6} />
+              <ProductTabLabel>Summary</ProductTabLabel>
             </TabsTrigger>
-            <TabsTrigger value="products">
-              <Icon icon={Blockchain03Icon} size={14} strokeWidth={2} />
-              Products
-              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-none tabular-nums text-muted-foreground">
+            <TabsTrigger
+              value="products"
+              className={WORKFLOW_TAB_TRIGGER_CLASS}
+            >
+              <Icon icon={Blockchain03Icon} size={14} strokeWidth={1.6} />
+              <ProductTabLabel>Products</ProductTabLabel>
+              <span className={TAB_COUNT_PILL_CLASS}>
                 {workflow.products.length}
               </span>
             </TabsTrigger>
-            <TabsTrigger value="approvals">
-              <Icon icon={ValidationApprovalIcon} size={14} strokeWidth={2} />
-              Approvals
-              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-none tabular-nums text-muted-foreground">
+            <TabsTrigger
+              value="approvals"
+              className={WORKFLOW_TAB_TRIGGER_CLASS}
+            >
+              <Icon icon={CheckmarkCircle02Icon} size={14} strokeWidth={1.6} />
+              <ProductTabLabel>Approvals</ProductTabLabel>
+              <span className={TAB_COUNT_PILL_CLASS}>
                 {workflow.assignments.length}
               </span>
             </TabsTrigger>
-            <TabsTrigger value="discussion">
-              <Icon icon={BubbleChatIcon} size={14} strokeWidth={2} />
-              Discussion
-              {openRequests ? (
+            <TabsTrigger
+              value="discussion"
+              className={WORKFLOW_TAB_TRIGGER_CLASS}
+            >
+              <Icon icon={BubbleChatIcon} size={14} strokeWidth={1.6} />
+              <ProductTabLabel>Discussion</ProductTabLabel>
+              {openRequests > 0 ? (
                 <span
-                  className="rounded-full bg-orange-100 px-1.5 py-0.5 text-[11px] leading-none tabular-nums text-orange-700 dark:bg-orange-500/20 dark:text-orange-300"
-                  title="Open change requests"
+                  className={TAB_COUNT_PILL_CLASS}
+                  title={`${openRequests} open change ${openRequests === 1 ? "request" : "requests"}`}
                 >
                   {openRequests}
                 </span>
               ) : null}
             </TabsTrigger>
-            <TabsTrigger value="history">
-              <Icon icon={WorkHistoryIcon} size={14} strokeWidth={2} />
-              History
+            <TabsTrigger value="history" className={WORKFLOW_TAB_TRIGGER_CLASS}>
+              <Icon icon={Clock01Icon} size={14} strokeWidth={1.6} />
+              <ProductTabLabel>History</ProductTabLabel>
             </TabsTrigger>
           </TabsList>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-6xl p-4">
-            <TabsContent value="summary">
-              <WorkflowSummaryTab workflow={workflow} />
-            </TabsContent>
-            <TabsContent value="products">
-              <WorkflowProductsTab workflow={workflow} />
-            </TabsContent>
-            <TabsContent value="approvals">
-              <WorkflowApprovalsTab workflow={workflow} />
-            </TabsContent>
-            <TabsContent value="discussion">
-              <WorkflowDiscussionTab workflow={workflow} />
-            </TabsContent>
-            <TabsContent value="history">
-              <WorkflowHistoryTab workflow={workflow} />
-            </TabsContent>
-          </div>
+        <div className="flex flex-1 flex-col p-5">
+          <TabsContent value="summary" className="mt-0">
+            <WorkflowSummaryTab
+              workflow={workflow}
+              onNavigateTab={handleTabChange}
+            />
+          </TabsContent>
+          <TabsContent value="products" className="mt-0">
+            <WorkflowProductsTab workflow={workflow} />
+          </TabsContent>
+          <TabsContent value="approvals" className="mt-0">
+            <WorkflowApprovalsTab workflow={workflow} />
+          </TabsContent>
+          <TabsContent value="discussion" className="mt-0">
+            <WorkflowDiscussionTab workflow={workflow} />
+          </TabsContent>
+          <TabsContent value="history" className="mt-0">
+            <WorkflowHistoryTab workflow={workflow} />
+          </TabsContent>
         </div>
       </Tabs>
 

@@ -80,15 +80,15 @@ export function SaveQueryDialog({
           icon: Cancel01Icon,
         }}
       >
-        <FieldGroup className="gap-2 p-4">
-          <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 p-3">
+        <FieldGroup className="gap-4 p-5">
+          <div className="flex items-start gap-2 rounded-lg border border-separator bg-subtle p-3">
             <Icon
               icon={InformationCircleIcon}
-              size={16}
-              strokeWidth={2}
-              className="mt-0.5 shrink-0 text-muted-foreground"
+              size={15}
+              strokeWidth={1.8}
+              className="mt-0.5 shrink-0 text-icon"
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-label leading-4 text-muted-foreground">
               Saved queries are stored in your workspace and are available on
               any device.
             </p>

@@ -29,7 +29,7 @@ export function StartWorkflowDialog({
       }}
     >
       <AppDialogContent
-        title="Start Workflow"
+        title="Start workflow"
         description={`Start ${workflow.numberLabel}.`}
         variant="confirm"
         size="sm"
@@ -38,13 +38,13 @@ export function StartWorkflowDialog({
           message: (
             <ul className="list-disc space-y-1 pl-4">
               <li>
-                {productCount} {productCount === 1 ? "Product moves" : "Products move"}{" "}
-                to In Review. Approvers are notified of any change saved
+                {productCount} {productCount === 1 ? "product moves" : "products move"}{" "}
+                to In review. Approvers are notified of any change saved
                 while it&apos;s in review.
               </li>
               <li>
                 Products and approvers are locked. They can&apos;t be changed
-                after the start.
+                after the workflow starts.
               </li>
               <li>
                 {approverCount} {approverCount === 1 ? "approver is" : "approvers are"}{" "}
@@ -55,7 +55,7 @@ export function StartWorkflowDialog({
           icon: PlayIcon,
         }}
         primaryAction={{
-          label: "Start Workflow",
+          label: "Start workflow",
           loadingLabel: "Starting…",
           onClick: () => start(undefined, { onSuccess: () => onOpenChange(false) }),
           loading: isPending,
