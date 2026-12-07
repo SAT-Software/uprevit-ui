@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { Button } from "@uprevit/ui/components/ui/button";
@@ -15,9 +15,11 @@ import {
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Cancel01Icon,
+  PlusSignIcon,
   PlusSignSquareIcon,
 } from "@hugeicons/core-free-icons";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { useGetWorkspace } from "@/hooks/workspace/useGetWorkspace";
 import {
   useCreateWorkflow,
@@ -48,14 +50,14 @@ function WorkflowDetailsFields({
   } = form;
 
   return (
-    <FieldGroup className="gap-4 p-4">
+    <FieldGroup className="gap-4 p-5">
       <Field data-invalid={!!errors.name}>
         <FormFieldLabel
           htmlFor={`${id}-name`}
           label="Name"
           tooltip="A short name people will recognise, e.g. Q3 label update."
         />
-        <InputGroup size="md" className="bg-background">
+        <InputGroup size="md">
           <InputGroupInput
             id={`${id}-name`}
             placeholder="Enter workflow name"
@@ -78,7 +80,7 @@ function WorkflowDetailsFields({
           label="Description"
           tooltip="What this approval covers and why."
         />
-        <InputGroup size="md" className="bg-background">
+        <InputGroup size="md">
           <InputGroupTextarea
             id={`${id}-description`}
             placeholder="Describe what is being approved"
@@ -115,7 +117,11 @@ function WorkflowDetailsFields({
   );
 }
 
-export function CreateWorkflowDialog() {
+export function CreateWorkflowDialog({
+  trigger,
+}: {
+  trigger?: ReactNode;
+} = {}) {
   const { canEdit } = useWorkspaceAccess();
   const id = useId();
   const router = useRouter();
@@ -156,21 +162,20 @@ export function CreateWorkflowDialog() {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="default" size="sm" className="group">
-          <Icon
-            icon={PlusSignSquareIcon}
-            className="text-primary-foreground/60 group-hover:text-primary-foreground"
-          />
-          Create Workflow
-        </Button>
+        {trigger ?? (
+          <Button size="default" className={PRIMARY_CTA_CLASS}>
+            <Icon icon={PlusSignIcon} size={15} strokeWidth={2.25} />
+            New workflow
+          </Button>
+        )}
       </DialogTrigger>
       <AppDialogContent
-        title="Create Workflow"
-        description="Create a workflow draft. You can add Products and approvers next."
+        title="New workflow"
+        description="Create a workflow draft. You can add products and approvers next."
         variant="form"
         size="lg"
         primaryAction={{
-          label: "Create Draft",
+          label: "Create draft",
           loadingLabel: "Creating…",
           form: `create-workflow-form-${id}`,
           type: "submit",
@@ -225,12 +230,12 @@ export function UpdateWorkflowDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <AppDialogContent
-        title="Edit Workflow"
-        description="Change the workflow name, description, or completion."
+        title="Edit workflow"
+        description="Update the workflow name, description, or completion mode."
         variant="form"
         size="lg"
         primaryAction={{
-          label: "Save",
+          label: "Save changes",
           loadingLabel: "Saving…",
           form: `update-workflow-form-${id}`,
           type: "submit",

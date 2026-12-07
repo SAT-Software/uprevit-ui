@@ -22,7 +22,7 @@ export const getScopeLabel = (
   scope.type === "package"
     ? "Whole workflow"
     : (products.find((product) => product.lineageId === scope.lineageId)
-        ?.name ?? "Removed Product");
+        ?.name ?? "Removed product");
 
 function ScopeOption({
   icon,
@@ -32,8 +32,13 @@ function ScopeOption({
   label: string;
 }) {
   return (
-    <span className="flex min-w-0 items-center gap-2">
-      <Icon icon={icon} size={14} className="shrink-0" />
+    <span className="flex min-w-0 items-center gap-1.5">
+      <Icon
+        icon={icon}
+        size={14}
+        strokeWidth={1.6}
+        className="shrink-0 text-icon"
+      />
       <span className="truncate">{label}</span>
     </span>
   );
@@ -72,7 +77,7 @@ export function WorkflowScopeSelect({
         id={id}
         size={size}
         aria-label="Scope"
-        className={cn("bg-background", className)}
+        className={cn(className)}
       >
         <SelectValue />
       </SelectTrigger>
@@ -101,13 +106,13 @@ export function WorkflowScopeChip({
 
   return (
     <span
-      className="inline-flex max-w-48 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
+      className="inline-flex max-w-48 items-center gap-1 rounded-sm border border-separator bg-muted px-1.5 py-0.5 text-caption text-muted-foreground dark:bg-surface-3"
       title={label}
     >
       <Icon
         icon={scope.type === "package" ? FlowIcon : Blockchain03Icon}
         size={12}
-        className="shrink-0"
+        className="shrink-0 text-icon"
       />
       <span className="truncate">{label}</span>
     </span>

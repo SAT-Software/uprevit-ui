@@ -1,119 +1,102 @@
 "use client";
 
-import { ErrorState } from "@/components/common/ErrorState";
 import Link from "next/link";
 import {
   AlertCircleIcon,
-  ArrowRight01Icon,
+  ArrowUpRight01Icon,
   CancelCircleIcon,
   CheckmarkBadge01Icon,
-  CheckmarkCircle02Icon,
+  Clock01Icon,
   FileEditIcon,
-  MessageDone01Icon,
   MessageEdit01Icon,
-  Notification01Icon,
   PlayIcon,
+  SentIcon,
   StopCircleIcon,
   TaskDone01Icon,
+  Tick02Icon,
   UserSwitchIcon,
   UserWarning01Icon,
-  WorkHistoryIcon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import { cn } from "@uprevit/ui/lib/utils";
+import { ErrorState } from "@/components/common/ErrorState";
 import { InfoTooltip } from "@/components/common/InfoTooltip";
+import {
+  formatAuditDateTime,
+  WORKSPACE_PANEL_CLASS,
+} from "@/features/workspace/common/WorkspaceListPrimitives";
+import { ProductMemberAvatar } from "@/features/workspace/products/ProductMemberAvatar";
 import { useWorkflowHistory } from "@/hooks/workflow/useWorkflows";
 import type {
   WorkflowDetail,
   WorkflowEvent,
   WorkflowEventType,
 } from "@/types/workflow";
-import { formatToLocalDateTime } from "@/utils/formatDateAndTimeLocal";
+import { pluralize } from "@/utils/pluralize";
 
 const EVENT_STYLES: Record<
   WorkflowEventType,
-  { icon: typeof PlayIcon; className: string; verb: string }
+  { icon: typeof PlayIcon; verb: string }
 > = {
   started: {
     icon: PlayIcon,
-    className: "bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400",
     verb: "started the workflow",
   },
   approved: {
-    icon: CheckmarkCircle02Icon,
-    className: "bg-teal-100 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400",
+    icon: Tick02Icon,
     verb: "approved",
   },
   approval_reconfirmed: {
-    icon: CheckmarkCircle02Icon,
-    className: "bg-teal-100 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400",
+    icon: Tick02Icon,
     verb: "approved again on the latest content",
   },
   content_changed: {
     icon: FileEditIcon,
-    className:
-      "bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400",
     verb: "changed",
   },
   changes_requested: {
     icon: MessageEdit01Icon,
-    className:
-      "bg-orange-100 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400",
     verb: "requested changes",
   },
   change_request_addressed: {
-    icon: MessageDone01Icon,
-    className: "bg-teal-100 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400",
+    icon: Tick02Icon,
     verb: "addressed a change request",
   },
   approver_replaced: {
     icon: UserSwitchIcon,
-    className: "bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400",
     verb: "replaced",
   },
   approver_unavailable: {
     icon: UserWarning01Icon,
-    className:
-      "bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400",
     verb: "removed",
   },
   reminder_sent: {
-    icon: Notification01Icon,
-    className: "bg-muted text-muted-foreground",
+    icon: SentIcon,
     verb: "sent a reminder",
   },
   ready_to_complete: {
     icon: TaskDone01Icon,
-    className: "bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400",
     verb: "made the workflow ready to complete",
   },
   completed: {
     icon: CheckmarkBadge01Icon,
-    className:
-      "bg-green-100 text-green-600 dark:bg-green-500/20 dark:text-green-400",
     verb: "completed the workflow",
   },
   rejected: {
     icon: CancelCircleIcon,
-    className: "bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400",
     verb: "rejected the workflow",
   },
   cancelled: {
     icon: StopCircleIcon,
-    className: "bg-muted text-muted-foreground",
     verb: "cancelled the workflow",
   },
 };
 
 const FALLBACK_STYLE = {
-  icon: WorkHistoryIcon,
-  className: "bg-muted text-muted-foreground",
+  icon: Clock01Icon,
   verb: "updated the workflow",
 };
-
-const plural = (count: number, noun: string) =>
-  `${count} ${count === 1 ? noun : `${noun}s`}`;
 
 function eventContext(event: WorkflowEvent, workflow: WorkflowDetail) {
   const product = event.lineageId
@@ -121,14 +104,14 @@ function eventContext(event: WorkflowEvent, workflow: WorkflowDetail) {
     : undefined;
   if (event.type === "changes_requested") {
     const scope = `on ${product ? product.name : "the whole workflow"}`;
-    return `as ${event.data.functionLabel} · ${scope}${event.data.reopened ? " · back to In Review" : ""}`;
+    return `as ${event.data.functionLabel} · ${scope}${event.data.reopened ? " · back to In review" : ""}`;
   }
   if (event.type === "change_request_addressed") {
     return `from ${event.data.requestedBy} · on ${product ? product.name : "the whole workflow"}`;
   }
   if (event.type === "content_changed") {
     const notified = event.data.notified ?? [];
-    return `${event.data.productName ?? product?.name ?? "a Product"} · ${notified.length ? `notified ${notified.join(", ")}` : "no new notices"}`;
+    return `${event.data.productName ?? product?.name ?? "a product"} · ${notified.length ? `notified ${notified.join(", ")}` : "no new notices"}`;
   }
   if (event.type === "approver_replaced") {
     return `${event.data.from?.name ?? "an approver"} with ${event.data.to?.name ?? "another member"} · as ${event.data.functionLabel}${product ? ` · ${product.name}` : ""}`;
@@ -145,14 +128,14 @@ function eventContext(event: WorkflowEvent, workflow: WorkflowDetail) {
   }
   if (event.type === "ready_to_complete") return "with the final approval";
   if (event.type === "completed") {
-    const released = `${plural(event.data.productCount ?? 0, "Product")} released`;
+    const released = `${pluralize(event.data.productCount ?? 0, "product")} released`;
     return event.data.automatic
       ? `automatically with the final approval · ${released}`
       : released;
   }
   if (event.type === "started") {
     const { productCount = 0, assignmentCount = 0 } = event.data;
-    return `${plural(productCount, "Product")}, ${plural(assignmentCount, "assignment")}`;
+    return `· ${pluralize(productCount, "Product")}, ${pluralize(assignmentCount, "assignment")}`;
   }
   if (!event.data.functionLabel) return null;
   return `as ${event.data.functionLabel}${product ? ` · ${product.name}` : ""}`;
@@ -172,50 +155,67 @@ function HistoryItem({
   const note = event.reason ?? event.comment;
 
   return (
-    <li className="relative flex gap-3 pb-5 last:pb-0">
-      {!isLast ? (
-        <span
-          className="absolute top-8 bottom-0 left-3.5 w-px bg-border"
-          aria-hidden="true"
-        />
-      ) : null}
-      <span
+    <li className="flex gap-4">
+      <div className="flex w-[34px] shrink-0 flex-col items-center">
+        <div className="relative size-[34px] shrink-0">
+          <ProductMemberAvatar
+            member={{ name: event.actorSnapshot.name }}
+            className="size-[34px]"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute -right-[3px] -bottom-[3px] flex size-[17px] items-center justify-center rounded-full border border-stroke-strong bg-card text-fg-secondary shadow-[0_1px_2px_rgb(0_0_0/0.06)] dark:border-edge-3 dark:bg-surface-3"
+          >
+            <Icon icon={style.icon} size={9} strokeWidth={2.2} />
+          </span>
+        </div>
+        {!isLast ? (
+          <div
+            aria-hidden="true"
+            className="my-1.5 w-px flex-1 bg-separator"
+          />
+        ) : null}
+      </div>
+
+      <div
         className={cn(
-          "relative flex size-7 shrink-0 items-center justify-center rounded-full",
-          style.className,
+          "flex min-w-0 flex-1 flex-col gap-2",
+          !isLast && "pb-5",
         )}
       >
-        <Icon icon={style.icon} size={14} strokeWidth={2} />
-      </span>
-      <div className="min-w-0 flex-1 space-y-1 pt-1">
-        <p className="text-sm leading-5">
-          <span className="font-medium" title={event.actorSnapshot.email}>
-            {event.actorSnapshot.name}
-          </span>{" "}
-          {style.verb}
-          {context ? (
-            <span className="text-muted-foreground"> {context}</span>
-          ) : null}
-        </p>
-        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-          {formatToLocalDateTime(event.createdAt)}
-          {event.type === "content_changed" && event.data.productVersionId ? (
-            <Link
-              href={`/products/${event.data.productVersionId}/logs`}
-              className="inline-flex items-center gap-0.5 font-medium text-foreground underline-offset-4 hover:underline"
+        <div className="flex flex-col gap-0.5">
+          <p className="text-body-s leading-[18px] text-muted-foreground">
+            <span
+              className="font-semibold text-foreground"
+              title={event.actorSnapshot.email}
             >
-              View changes
-              <Icon icon={ArrowRight01Icon} size={12} />
-            </Link>
-          ) : null}
-        </p>
+              {event.actorSnapshot.name} {style.verb}
+            </span>
+            {context ? ` ${context}` : null}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 text-label leading-4 text-muted-foreground tabular-nums">
+            <time dateTime={event.createdAt}>
+              {formatAuditDateTime(event.createdAt)}
+            </time>
+            {event.type === "content_changed" && event.data.productVersionId ? (
+              <Link
+                href={`/products/${event.data.productVersionId}/logs`}
+                className="inline-flex items-center gap-0.5 font-medium text-foreground underline-offset-2 hover:underline"
+              >
+                View changes
+                <Icon icon={ArrowUpRight01Icon} size={12} strokeWidth={2} />
+              </Link>
+            ) : null}
+          </div>
+        </div>
+
         {note ? (
-          <p className="whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-foreground/80">
+          <div className="rounded-md border border-separator bg-subtle px-3 py-[9px] text-[12.5px] leading-[18px] whitespace-pre-wrap break-words text-foreground">
             {event.reason ? (
               <span className="font-medium text-foreground">Reason: </span>
             ) : null}
             {note}
-          </p>
+          </div>
         ) : null}
       </div>
     </li>
@@ -231,21 +231,31 @@ export function WorkflowHistoryTab({ workflow }: { workflow: WorkflowDetail }) {
   const events = data?.events ?? [];
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-background">
-      <div className="flex h-10 items-center gap-2 border-b border-border bg-muted/60 pl-3 pr-4">
-        <p className="text-sm font-medium">History</p>
-        <InfoTooltip content="Every decision and status change, newest first. Names and emails are saved as they were at the time." />
+    <section className={cn(WORKSPACE_PANEL_CLASS, "flex flex-col")}>
+      <div className="flex h-[46px] shrink-0 items-center justify-between gap-2 border-b border-separator bg-muted/50 px-5">
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-[13.5px] leading-[18px] font-semibold text-foreground">
+            History
+          </h2>
+          <InfoTooltip content="Every decision and status change, newest first. Names and emails are saved as they were at the time." />
+        </div>
+        {!isDraft && events.length > 0 ? (
+          <span className="text-label leading-4 text-muted-foreground tabular-nums">
+            {pluralize(events.length, "event")}
+          </span>
+        ) : null}
       </div>
+
       {isDraft ? (
         <EmptyHistory text="History starts when the workflow is started." />
       ) : isPending ? (
-        <div className="space-y-4 p-4">
+        <div className="space-y-4 px-6 py-5">
           {Array.from({ length: 3 }, (_, index) => (
-            <div key={index} className="flex gap-3">
-              <Skeleton className="size-7 rounded-full" />
+            <div key={index} className="flex gap-4">
+              <Skeleton className="size-[34px] shrink-0 rounded-full" />
               <div className="flex-1 space-y-1.5 pt-1">
-                <Skeleton className="h-4 w-64" />
-                <Skeleton className="h-3 w-32" />
+                <Skeleton className="h-4 w-72" />
+                <Skeleton className="h-3 w-36" />
               </div>
             </div>
           ))}
@@ -260,7 +270,7 @@ export function WorkflowHistoryTab({ workflow }: { workflow: WorkflowDetail }) {
       ) : events.length === 0 ? (
         <EmptyHistory text="No events yet." />
       ) : (
-        <ol className="p-4">
+        <ol className="flex flex-col px-6 py-5">
           {events.map((event, index) => (
             <HistoryItem
               key={event._id}
@@ -277,8 +287,8 @@ export function WorkflowHistoryTab({ workflow }: { workflow: WorkflowDetail }) {
 
 function EmptyHistory({ text }: { text: string }) {
   return (
-    <div className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground">
-      <Icon icon={WorkHistoryIcon} size={16} />
+    <div className="flex items-center gap-2 px-5 py-6 text-body-s text-muted-foreground">
+      <Icon icon={Clock01Icon} size={15} className="text-icon" />
       {text}
     </div>
   );

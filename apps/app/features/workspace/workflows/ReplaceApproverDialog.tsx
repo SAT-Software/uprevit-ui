@@ -66,7 +66,7 @@ export function ReplaceApproverDialog({
     <WorkflowNoteDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Replace Approver"
+      title="Replace approver"
       variant="confirm"
       heading={`Replace ${assignment.userSnapshot.name}?`}
       message={`The new approver decides for ${groupLabel} instead. Both are notified, and the replacement is recorded in the workflow history.`}
@@ -106,7 +106,7 @@ export function ReplaceApproverDialog({
               setMember(team.find((item) => item._id === next) ?? null)
             }
           >
-            <SelectTrigger id={memberId} size="md" className="bg-background">
+            <SelectTrigger id={memberId} size="md">
               <SelectValue
                 placeholder={
                   team.length
