@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useAuth } from "react-oidc-context";
 
@@ -7,24 +8,25 @@ import { Button } from "@uprevit/ui/components/ui/button";
 import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import {
-  Cancel01Icon,
-  UploadSquare01Icon,
-} from "@hugeicons/core-free-icons";
+import { Upload01Icon } from "@hugeicons/core-free-icons";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import UploadSourceFiles from "@/features/workspace/source-files/UploadSourceFiles";
 import { useUploadSourceFiles } from "@/hooks/source-files/useUploadSourceFiles";
 import { useUploadFilesToS3 } from "@/hooks/s3-storage/useUploadFilesToS3";
 import { SourceFilesFolder } from "@/types/source-files";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
+import { pluralize } from "@/utils/pluralize";
 
 export default function DialogUploadSourceFiles({
   folder,
   currentFolder,
   folderId,
+  trigger,
 }: {
   folder: SourceFilesFolder;
   currentFolder: SourceFilesFolder;
   folderId: string;
+  trigger?: ReactNode;
 }) {
   const { canEdit } = useWorkspaceAccess();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -75,34 +77,43 @@ export default function DialogUploadSourceFiles({
 
   if (!canEdit) return null;
 
+  const uploadLabel =
+    selectedFiles.length > 0
+      ? `Upload ${pluralize(selectedFiles.length, "file")}`
+      : "Upload files";
+
   return (
     <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="default" size="sm" className="flex items-center gap-2">
-          <Icon icon={UploadSquare01Icon} />
-          Upload Files
-        </Button>
+        {trigger ?? (
+          <Button size="default" className={PRIMARY_CTA_CLASS}>
+            <Icon icon={Upload01Icon} size={15} strokeWidth={2} />
+            Upload files
+          </Button>
+        )}
       </DialogTrigger>
       <AppDialogContent
-        title={`Upload Source Files for ${folder?.name}`}
-        description="Upload source files for this product. You can drag and drop files or click to browse."
+        title="Upload source files"
+        description={
+          folder?.name
+            ? `Add files to ${folder.name}. Drag and drop or click to browse.`
+            : "Add files to this folder. Drag and drop or click to browse."
+        }
         variant="form"
-        className="sm:max-w-2xl"
+        size="xl"
         primaryAction={{
-          label: "Upload Files",
+          label: uploadLabel,
           loadingLabel: "Uploading…",
           onClick: handleUploadClick,
           loading: isUploading,
           disabled: !selectedFiles.length || isUploading,
-          icon: UploadSquare01Icon,
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: isUploading,
-          icon: Cancel01Icon,
         }}
       >
-        <div className="p-4">
+        <div className="px-[22px] pt-[18px] pb-5">
           <UploadSourceFiles
             onSelectionChange={setSelectedFiles}
             accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.xls,.xlsx,.doc,.docx,.ppt,.pptx,.psd,.ai"

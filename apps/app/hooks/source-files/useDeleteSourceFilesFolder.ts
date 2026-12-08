@@ -4,10 +4,15 @@ import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
 import { getErrorMessage, getResponseError } from "@/lib/api-error";
 
-export function useDeleteSourceFilesFolder(folderId?: string) {
+export function useDeleteSourceFilesFolder(
+  folderId?: string,
+  options?: { redirectTo?: string | null },
+) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const auth = useAuth();
+  const redirectTo =
+    options && "redirectTo" in options ? options.redirectTo : "/source-files";
 
   return useMutation({
     mutationFn: async (folderId: string) => {
@@ -29,7 +34,9 @@ export function useDeleteSourceFilesFolder(folderId?: string) {
       return res.json().catch(() => null);
     },
     onSuccess: () => {
-      router.push("/source-files");
+      if (redirectTo) {
+        router.push(redirectTo);
+      }
       toast.success("Source files folder deleted successfully");
 
       queryClient.invalidateQueries({

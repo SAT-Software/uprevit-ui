@@ -185,3 +185,6 @@ export function ProductTabLabel({ children }: { children: ReactNode }) {
 
 export const PRODUCT_TABS_TRIGGER_CLASS =
   "text-[13px] leading-4 font-normal group-data-[variant=line]/tabs-list:h-auto group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:px-0 group-data-[variant=line]/tabs-list:pb-2.5 group-data-[variant=line]/tabs-list:text-muted-foreground hover:group-data-[variant=line]/tabs-list:text-foreground group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:font-medium dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent group-data-[variant=line]/tabs-list:after:bottom-0 group-data-[variant=line]/tabs-list:after:rounded-none";
+
+export const PRODUCT_TAB_COUNT_CLASS =
+  "inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-sm bg-muted px-1 font-mono text-[10.5px] leading-none font-medium text-muted-foreground tabular-nums";

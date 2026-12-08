@@ -1,11 +1,8 @@
 "use client";
 
-import { EmptyState } from "@/components/common/EmptyState";
-import { toast } from "sonner";
+import { useCallback, useMemo, useState } from "react";
 import { useAuth } from "react-oidc-context";
-import { isAdminProfile } from "@/utils/isAdmin";
 import {
-  Column,
   ColumnDef,
   flexRender,
   getCoreRowModel,
@@ -14,29 +11,7 @@ import {
   useReactTable,
   VisibilityState,
 } from "@tanstack/react-table";
-import { useCallback, useMemo, useState } from "react";
-
-import { InfoTooltip } from "@/components/common/InfoTooltip";
-import { TableBodySkeleton } from "@/components/table/TableBodySkeleton";
-import { WorkspaceListControls } from "@/components/table/WorkspaceListControls";
-import { WorkspaceListPagination } from "@/components/table/WorkspaceListPagination";
-import { WorkspaceListPaginationSkeleton } from "@/components/table/WorkspaceListPaginationSkeleton";
-import { WorkspaceListToolbarSkeleton } from "@/components/table/WorkspaceListToolbarSkeleton";
-import ShowOrHideTableColumnsDropdown from "@/features/workspace/common/ShowOrHideTableColumnsDropdown";
-import {
-  ErrorState,
-  TABLE_BODY_STATE_MIN_HEIGHT,
-} from "@/components/common/ErrorState";
-import { ListFilterColumn } from "@/lib/workspace-list-query";
-import { formatToLocalDateTime } from "@/utils/formatDateAndTimeLocal";
-import {
-  ArchiveRestoreIcon,
-  ArrowDown01Icon,
-  ArrowUp01Icon,
-  KanbanIcon,
-  Loading03Icon,
-  UnfoldMoreIcon,
-} from "@hugeicons/core-free-icons";
+import { KanbanIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import {
@@ -47,12 +22,32 @@ import {
   TableHeader,
   TableRow,
 } from "@uprevit/ui/components/ui/table";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@uprevit/ui/components/ui/tooltip";
 import { cn } from "@uprevit/ui/lib/utils";
+
+import { EmptyState } from "@/components/common/EmptyState";
+import {
+  ErrorState,
+  TABLE_BODY_STATE_MIN_HEIGHT,
+} from "@/components/common/ErrorState";
+import { TableBodySkeleton } from "@/components/table/TableBodySkeleton";
+import { WorkspaceListControls } from "@/components/table/WorkspaceListControls";
+import { WorkspaceListPagination } from "@/components/table/WorkspaceListPagination";
+import { WorkspaceListPaginationSkeleton } from "@/components/table/WorkspaceListPaginationSkeleton";
+import ShowOrHideTableColumnsDropdown from "@/features/workspace/common/ShowOrHideTableColumnsDropdown";
+import {
+  WORKSPACE_PANEL_CLASS,
+  WorkspaceSortableHeader,
+  WorkspaceTableSearchInput,
+} from "@/features/workspace/common/WorkspaceListPrimitives";
+import {
+  ArchiveDateCell,
+  ArchivePersonCell,
+  ArchiveRestoreButton,
+  showInsufficientRestorePrivilegesToast,
+  useWorkspaceUserAvatarLookup,
+} from "@/features/workspace/archive/ArchiveTablePrimitives";
+import type { ListFilterColumn } from "@/lib/workspace-list-query";
+import { isAdminProfile } from "@/utils/isAdmin";
 
 export type ProjectArchiveRow = {
   _id: string;
@@ -68,59 +63,14 @@ export type ProjectArchiveRow = {
   products?: number;
 };
 
-const columnHeaderMap = [
-  { title: "Project No.", info: "Unique project number identifier" },
-  { title: "Project Name", info: "Name of the archived project" },
-  { title: "Users", info: "Number of users assigned to this project" },
-  { title: "Archived By", info: "User who archived this project" },
-  { title: "Archived On", info: "Date and time when this project was archived" },
-];
-
-const ARCHIVED_PROJECT_TABLE_COLUMN_COUNT = 5;
-
 const DEFAULT_COLUMN_VISIBILITY: VisibilityState = {
   users: false,
 };
 
-const SortableHeader = ({
-  column,
-  title,
-}: {
-  column: Column<ProjectArchiveRow, unknown>;
-  title: string;
-}) => {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="h-10 group data-[state=open]:bg-accent hover:bg-muted/50 w-full flex justify-between items-center cursor-pointer"
-        >
-          <div className="flex items-center justify-between w-full gap-2">
-            <div className="flex items-center text-muted-foreground group-hover:text-foreground transition-colors duration-150 ease-out">
-              <span>{title}</span>
-            </div>
-            <div className="opacity-50 group-hover:opacity-100 transition-opacity duration-150 ease-out">
-              {column.getIsSorted() === "desc" ? (
-                <Icon icon={ArrowDown01Icon} className="ml-1 h-3 w-3" />
-              ) : column.getIsSorted() === "asc" ? (
-                <Icon icon={ArrowUp01Icon} className="ml-1 h-3 w-3" />
-              ) : (
-                <Icon icon={UnfoldMoreIcon} className="ml-1 h-3 w-3" />
-              )}
-            </div>
-          </div>
-        </button>
-      </TooltipTrigger>
-      <TooltipContent>
-        {columnHeaderMap.find((col) => col.title === title)?.info}
-      </TooltipContent>
-    </Tooltip>
-  );
-};
-
 interface ArchivedProjectsTableProps {
   data: ProjectArchiveRow[];
+  searchValue: string;
+  onSearchChange: (value: string) => void;
   onRestore: (item: ProjectArchiveRow) => void;
   loadingRowId?: string | null;
   sorting: SortingState;
@@ -129,6 +79,8 @@ interface ArchivedProjectsTableProps {
   filterColumns: ListFilterColumn[];
   onApplyFilters: Parameters<typeof WorkspaceListControls>[0]["onApplyFilters"];
   onClearFilters: Parameters<typeof WorkspaceListControls>[0]["onClearFilters"];
+  onClearSearchAndFilters: () => void;
+  hasSearchOrFilters: boolean;
   isLoading?: boolean;
   isError?: boolean;
   onRetry?: () => void;
@@ -139,6 +91,8 @@ interface ArchivedProjectsTableProps {
 
 export function ArchivedProjectsTable({
   data,
+  searchValue,
+  onSearchChange,
   onRestore,
   loadingRowId,
   sorting,
@@ -147,6 +101,8 @@ export function ArchivedProjectsTable({
   filterColumns,
   onApplyFilters,
   onClearFilters,
+  onClearSearchAndFilters,
+  hasSearchOrFilters,
   isLoading = false,
   isError = false,
   onRetry,
@@ -160,90 +116,159 @@ export function ArchivedProjectsTable({
 
   const auth = useAuth();
   const isAdmin = isAdminProfile(auth.user?.profile);
+  const getUserAvatar = useWorkspaceUserAvatarLookup();
 
-  const handleRestore = useCallback((item: ProjectArchiveRow) => {
-    if (!isAdmin) {
-      toast.warning("Insufficient privileges, contact Admin");
-      return;
-    }
-    onRestore(item);
-  }, [isAdmin, onRestore]);
+  const handleRestore = useCallback(
+    (item: ProjectArchiveRow) => {
+      if (!isAdmin) {
+        showInsufficientRestorePrivilegesToast();
+        return;
+      }
+      onRestore(item);
+    },
+    [isAdmin, onRestore],
+  );
 
   const columns: ColumnDef<ProjectArchiveRow>[] = useMemo(() => {
     return [
       {
-        accessorKey: "project_number",
-        enableHiding: false,
-        meta: { label: "Project No." },
-        header: ({ column }) => (
-          <SortableHeader column={column} title="Project No." />
-        ),
-        size: 140,
-        cell: ({ row }) => (
-          <div className="text-sm font-medium truncate">
-            {row.getValue("project_number")}
-          </div>
-        ),
-      },
-      {
         accessorKey: "project_name",
         enableHiding: false,
-        meta: { label: "Project Name" },
+        meta: { label: "Project" },
         header: ({ column }) => (
-          <SortableHeader column={column} title="Project Name" />
+          <WorkspaceSortableHeader
+            column={column}
+            title="Project"
+            tooltip="Name of the archived project"
+          />
         ),
-        size: 220,
+        cell: ({ row }) => {
+          const project = row.original;
+          return (
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-[9px] border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.05)] dark:border-edge-2 dark:bg-surface-2">
+                <Icon
+                  icon={KanbanIcon}
+                  size={16}
+                  strokeWidth={1.8}
+                  className="text-fg-secondary"
+                />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <p className="truncate text-body-m leading-[18px] font-medium text-foreground">
+                  {project.project_name || "Untitled project"}
+                </p>
+                {project.project_description ? (
+                  <p className="truncate text-body-s leading-4 text-muted-foreground">
+                    {project.project_description}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "project_number",
+        enableHiding: true,
+        meta: { label: "Project No." },
+        size: 116,
+        header: ({ column }) => (
+          <WorkspaceSortableHeader
+            column={column}
+            title="Project No."
+            tooltip="Unique project number identifier"
+          />
+        ),
         cell: ({ row }) => (
-          <div className="text-sm font-medium truncate">
-            {row.getValue("project_name")}
-          </div>
+          <span className="block truncate text-body-s leading-4 font-medium text-fg-secondary tabular-nums">
+            {row.original.project_number || "—"}
+          </span>
         ),
       },
       {
-        id: "users",
-        accessorFn: (row) => row.users?.length ?? 0,
+        accessorKey: "project_manager",
         enableHiding: true,
-        meta: { label: "Users" },
+        meta: { label: "Manager" },
+        size: 128,
         header: ({ column }) => (
-          <SortableHeader column={column} title="Users" />
+          <WorkspaceSortableHeader
+            column={column}
+            title="Manager"
+            tooltip="Project manager"
+          />
         ),
-        size: 80,
         cell: ({ row }) => (
-          <div className="text-sm font-medium">{row.getValue("users")}</div>
+          <ArchivePersonCell
+            name={row.original.project_manager}
+            avatar={getUserAvatar(row.original.project_manager)}
+          />
         ),
       },
       {
         id: "actionBy",
         accessorFn: (row) => row.auditLogs?.[0]?.actionBy ?? "",
         enableHiding: true,
-        meta: { label: "Archived By" },
+        meta: { label: "Archived by" },
+        size: 132,
         header: ({ column }) => (
-          <SortableHeader column={column} title="Archived By" />
+          <WorkspaceSortableHeader
+            column={column}
+            title="Archived by"
+            tooltip="User who archived this project"
+          />
         ),
-        size: 160,
-        cell: ({ row }) => (
-          <div className="text-sm font-medium truncate">
-            {row.getValue("actionBy") || "—"}
-          </div>
-        ),
+        cell: ({ row }) => {
+          const actionBy = row.original.auditLogs?.[0]?.actionBy;
+          return (
+            <ArchivePersonCell
+              name={actionBy}
+              avatar={getUserAvatar(actionBy)}
+            />
+          );
+        },
       },
       {
         id: "actionAt",
         accessorFn: (row) => row.auditLogs?.[0]?.actionAt ?? "",
         enableHiding: true,
-        meta: { label: "Archived On" },
+        meta: { label: "Archived on" },
+        size: 130,
         header: ({ column }) => (
-          <SortableHeader column={column} title="Archived On" />
+          <WorkspaceSortableHeader
+            column={column}
+            title="Archived on"
+            tooltip="Date and time archived"
+          />
         ),
-        size: 160,
+        cell: ({ row }) => (
+          <ArchiveDateCell date={row.original.auditLogs?.[0]?.actionAt} />
+        ),
+      },
+      {
+        id: "users",
+        accessorFn: (row) => row.users?.length ?? 0,
+        enableHiding: true,
+        meta: { label: "Members" },
+        size: 100,
+        header: ({ column }) => (
+          <WorkspaceSortableHeader
+            column={column}
+            title="Members"
+            tooltip="Members assigned to this project"
+            align="right"
+          />
+        ),
         cell: ({ row }) => {
-          const formattedDate = formatToLocalDateTime(
-            row.getValue("actionAt") as string,
-          );
-
+          const count = row.original.users?.length ?? 0;
           return (
-            <div className="text-sm text-muted-foreground/60 truncate">
-              {formattedDate || "—"}
+            <div
+              className={cn(
+                "text-right text-body-s leading-4 tabular-nums",
+                count === 0 ? "text-faint-foreground" : "text-foreground",
+              )}
+            >
+              {count}
             </div>
           );
         },
@@ -251,40 +276,19 @@ export function ArchivedProjectsTable({
       {
         id: "restore",
         header: () => <span className="sr-only">Restore</span>,
-        size: 110,
+        size: 108,
         enableHiding: false,
-        cell: ({ row }) => {
-          const isRowLoading = loadingRowId === row.original._id;
-          return (
-            <div className="flex justify-end">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 text-xs"
-                disabled={isRowLoading}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  handleRestore(row.original);
-                }}
-              >
-                {isRowLoading ? (
-                  <Icon
-                    icon={Loading03Icon}
-                    size={14}
-                    strokeWidth={2}
-                    className="animate-spin"
-                  />
-                ) : (
-                  <Icon icon={ArchiveRestoreIcon} size={14} strokeWidth={2} />
-                )}
-                {isRowLoading ? "Restoring…" : "Restore"}
-              </Button>
-            </div>
-          );
-        },
+        cell: ({ row }) => (
+          <ArchiveRestoreButton
+            entityLabel="project"
+            isAdmin={isAdmin}
+            isLoading={loadingRowId === row.original._id}
+            onClick={() => handleRestore(row.original)}
+          />
+        ),
       },
     ];
-  }, [loadingRowId, handleRestore]);
+  }, [getUserAvatar, handleRestore, isAdmin, loadingRowId]);
 
   const table = useReactTable({
     data,
@@ -303,152 +307,149 @@ export function ArchivedProjectsTable({
     },
   });
 
-  return (
-    <div className="px-2 pb-2">
-      <div className="flex flex-col border rounded-2xl">
-        <div className="flex h-10 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-          <div className="flex items-center gap-2">
-            <p className="text-sm font-medium">Projects</p>
-            <InfoTooltip content="Archived projects in your workspace. Restore a project to make it active again." />
-          </div>
-          <div className="flex items-center gap-2">
-            {isLoading ? (
-              <WorkspaceListToolbarSkeleton />
-            ) : !isError ? (
-              <>
-                <ShowOrHideTableColumnsDropdown table={table} />
-                <WorkspaceListControls
-                  filters={filters}
-                  filterColumns={filterColumns}
-                  onApplyFilters={onApplyFilters}
-                  onClearFilters={onClearFilters}
-                />
-              </>
-            ) : null}
-          </div>
-        </div>
+  const visibleColumnCount = table.getVisibleLeafColumns().length;
 
-        <div className="w-full">
-          {isError ? (
-            <ErrorState
-              variant="panel"
-              embedded
-              icon={KanbanIcon}
-              title="Failed to load archived projects"
-              onRetry={onRetry}
-              className={TABLE_BODY_STATE_MIN_HEIGHT}
-            />
-          ) : hasItemsToList ? (
-            <div className="flex flex-col items-end">
-              <div className="w-full overflow-hidden">
-              <Table className="table-fixed w-full">
-                <colgroup>
-                  {table.getHeaderGroups()[0]?.headers.map((header) => (
-                    <col
-                      key={header.id}
-                      style={{ width: `${header.getSize()}px` }}
-                    />
-                  ))}
-                </colgroup>
-                <TableHeader className="bg-muted">
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <TableRow
-                      key={headerGroup.id}
-                      className="hover:bg-transparent"
-                    >
-                      {headerGroup.headers.map((header) => (
-                        <TableHead
-                          key={header.id}
-                          className="border-r border-border last:border-r-0"
-                        >
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(
-                                header.column.columnDef.header,
-                                header.getContext(),
-                              )}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableHeader>
-                <TableBody>
-                  {isLoading ? (
-                    <TableBodySkeleton
-                      columnCount={ARCHIVED_PROJECT_TABLE_COLUMN_COUNT}
-                    />
-                  ) : table.getRowModel().rows?.length ? (
-                    table.getRowModel().rows.map((row) => {
-                      const isRowLoading = loadingRowId === row.original._id;
-                      return (
-                        <TableRow
-                          key={row.id}
-                          className={cn(
-                            "hover:bg-muted/50 transition-opacity",
-                            isRowLoading && "opacity-60 pointer-events-none",
-                          )}
-                        >
-                          {row.getVisibleCells().map((cell) => (
-                            <TableCell
-                              key={cell.id}
-                              className={cn(
-                                cell.column.id === "restore" && "last:py-0",
-                              )}
-                            >
-                              {flexRender(
-                                cell.column.columnDef.cell,
-                                cell.getContext(),
-                              )}
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      );
-                    })
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={columns.length} className="p-0">
-                        <EmptyState
-                          embedded
-                          icon={KanbanIcon}
-                          title="No archived projects found"
-                          description="Try changing your filters"
-                          action={
+  return (
+    <section className={cn(WORKSPACE_PANEL_CLASS, "flex flex-col")}>
+      <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <WorkspaceTableSearchInput
+            value={searchValue}
+            onChange={onSearchChange}
+            placeholder="Search archived projects"
+            className="w-[260px]"
+          />
+          <WorkspaceListControls
+            filters={filters}
+            filterColumns={filterColumns}
+            onApplyFilters={onApplyFilters}
+            onClearFilters={onClearFilters}
+            tooltip="Filter archived items"
+          />
+        </div>
+        <ShowOrHideTableColumnsDropdown
+          table={table}
+          onResetDefault={() => setColumnVisibility(DEFAULT_COLUMN_VISIBILITY)}
+        />
+      </div>
+
+      {isError ? (
+        <ErrorState
+          variant="panel"
+          embedded
+          icon={KanbanIcon}
+          title="Failed to load archived projects"
+          onRetry={onRetry}
+          className={cn(TABLE_BODY_STATE_MIN_HEIGHT, "border-t border-separator")}
+        />
+      ) : hasItemsToList ? (
+        <div className="flex flex-col">
+          <div className="w-full overflow-x-auto">
+            <Table className="w-full min-w-[840px] table-fixed">
+              <TableHeader className="border-y border-separator bg-muted/60">
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow
+                    key={headerGroup.id}
+                    className="border-b-0 hover:bg-transparent"
+                  >
+                    {headerGroup.headers.map((header) => (
+                      <TableHead
+                        key={header.id}
+                        style={
+                          header.column.columnDef.size
+                            ? { width: `${header.getSize()}px` }
+                            : undefined
+                        }
+                        className="h-9 px-3 py-0 first:pl-4 last:pr-4"
+                      >
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  <TableBodySkeleton columnCount={visibleColumnCount} />
+                ) : table.getRowModel().rows?.length ? (
+                  table.getRowModel().rows.map((row) => {
+                    const isRowLoading = loadingRowId === row.original._id;
+                    return (
+                      <TableRow
+                        key={row.id}
+                        className={cn(
+                          "h-16 border-b border-separator last:border-b-0 transition-colors hover:bg-subtle dark:hover:bg-surface-2",
+                          isRowLoading && "pointer-events-none opacity-60",
+                        )}
+                      >
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell
+                            key={cell.id}
+                            className="px-3 py-2 first:pl-4 last:pr-4"
+                          >
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext(),
+                            )}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    );
+                  })
+                ) : (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={visibleColumnCount} className="p-0">
+                      <EmptyState
+                        embedded
+                        icon={KanbanIcon}
+                        title="No archived projects found"
+                        description="Try changing your search or filters"
+                        action={
+                          hasSearchOrFilters ? (
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
-                              onClick={onClearFilters}
+                              onClick={onClearSearchAndFilters}
                             >
                               Clear filters
                             </Button>
-                          }
-                        />
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-              </div>
-              {isLoading ? (
-                <WorkspaceListPaginationSkeleton />
-              ) : (
-                <WorkspaceListPagination
-                  pagination={pagination}
-                  onPageChange={onPageChange}
-                />
-              )}
-            </div>
+                          ) : null
+                        }
+                      />
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+          {isLoading ? (
+            <WorkspaceListPaginationSkeleton />
           ) : (
-            <EmptyState
-              embedded
-              icon={KanbanIcon}
-              title="No archived projects"
-              description="Archived projects will appear here"
-              className="border-t border-border"
+            <WorkspaceListPagination
+              pagination={pagination}
+              onPageChange={onPageChange}
+              itemLabel={{
+                singular: "archived project",
+                plural: "archived projects",
+              }}
             />
           )}
         </div>
-      </div>
-    </div>
+      ) : (
+        <EmptyState
+          embedded
+          icon={KanbanIcon}
+          title="No archived projects"
+          description="Archived projects will appear here"
+          className="border-t border-separator"
+        />
+      )}
+    </section>
   );
 }

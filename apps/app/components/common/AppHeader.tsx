@@ -14,7 +14,6 @@ const pathData = [
   { title: "Products", url: "/products" },
   { title: "Workflows", url: "/workflows" },
   { title: "Source files", url: "/source-files" },
-  { title: "Bookmarks", url: "/bookmarked-products" },
   { title: "Reports", url: "/reports" },
   { title: "Analytics", url: "/analytics" },
   { title: "Archive", url: "/archive" },
@@ -25,7 +24,7 @@ const pathData = [
 ];
 
 const NESTED_ROUTE_PATTERN =
-  /^\/(departments|projects|source-files|bookmarked-products|workflows)\/.+|^\/products\/import$|^\/platform-admin\/workspaces\/.+|^\/settings\/billing\/invoices\/.+/;
+  /^\/(departments|projects|source-files|workflows)\/.+|^\/products\/import$|^\/platform-admin\/workspaces\/.+|^\/settings\/billing\/invoices\/.+/;
 
 export function AppHeader() {
   const pathname = usePathname();

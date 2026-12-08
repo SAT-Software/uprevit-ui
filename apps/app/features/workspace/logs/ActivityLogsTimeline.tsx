@@ -217,42 +217,23 @@ function ActivityLogChangeItem({ change }: { change: AuditLogV2Change }) {
 }
 
 function ActionBadge({ action }: { action: AuditLogV2["action"] }) {
-  if (action === "create" || action === "restore" || action === "link") {
-    return (
-      <span
-        aria-hidden="true"
-        className="absolute -right-0.5 -bottom-0.5 flex size-[15px] items-center justify-center rounded-full border border-success/25 bg-success-soft text-success ring-2 ring-card"
-      >
-        <Icon icon={Add01Icon} size={8} strokeWidth={3} />
-      </span>
-    );
-  }
-  if (action === "delete" || action === "archive" || action === "unlink") {
-    return (
-      <span
-        aria-hidden="true"
-        className="absolute -right-0.5 -bottom-0.5 flex size-[15px] items-center justify-center rounded-full border border-destructive/25 bg-destructive-soft text-destructive ring-2 ring-card"
-      >
-        <Icon icon={Delete02Icon} size={8} strokeWidth={2.5} />
-      </span>
-    );
-  }
-  if (action === "submit" || action === "move") {
-    return (
-      <span
-        aria-hidden="true"
-        className="absolute -right-0.5 -bottom-0.5 flex size-[15px] items-center justify-center rounded-full border border-warning/25 bg-warning-soft text-warning ring-2 ring-card"
-      >
-        <Icon icon={PencilEdit02Icon} size={8} strokeWidth={2.5} />
-      </span>
-    );
-  }
+  const icon =
+    action === "create" || action === "restore" || action === "link"
+      ? Add01Icon
+      : action === "delete" || action === "archive" || action === "unlink"
+        ? Delete02Icon
+        : PencilEdit02Icon;
+
   return (
     <span
       aria-hidden="true"
-      className="absolute -right-0.5 -bottom-0.5 flex size-[15px] items-center justify-center rounded-full border border-info/25 bg-info-soft text-info ring-2 ring-card"
+      className="absolute -right-[3px] -bottom-[3px] flex size-[16px] items-center justify-center rounded-full border border-stroke-strong bg-card text-fg-secondary shadow-[0_1px_2px_rgb(0_0_0/0.06)] dark:border-edge-3 dark:bg-surface-3"
     >
-      <Icon icon={PencilEdit02Icon} size={8} strokeWidth={2.5} />
+      <Icon
+        icon={icon}
+        size={9}
+        strokeWidth={icon === Add01Icon ? 2.6 : 2.2}
+      />
     </span>
   );
 }

@@ -11,16 +11,17 @@ import { RestoreEntityDialog } from "@/features/workspace/archive/RestoreEntityD
 import { useGetArchivedDepartments } from "@/hooks/archive/useGetArchivedDepartments";
 import { useRestoreDepartment } from "@/hooks/department/useRestoreDepartment";
 import {
-  ListFilterColumn,
+  type ListFilter,
+  type ListFilterColumn,
   useWorkspaceListQuery,
 } from "@/lib/workspace-list-query";
 
 const ARCHIVED_DEPARTMENT_FILTER_COLUMNS: ListFilterColumn[] = [
-  { name: "department_name", label: "Department Name", type: "text" },
+  { name: "department_name", label: "Department name", type: "text" },
   { name: "department_description", label: "Description", type: "text" },
   { name: "manager", label: "Manager", type: "text" },
-  { name: "archivedBy", label: "Archived By", type: "text" },
-  { name: "archivedOn", label: "Archived On", type: "date" },
+  { name: "archivedBy", label: "Archived by", type: "text" },
+  { name: "archivedOn", label: "Archived on", type: "date" },
 ];
 
 const ARCHIVED_DEPARTMENT_SORT_FIELDS = [
@@ -34,18 +35,45 @@ const ARCHIVED_DEPARTMENT_SORT_FIELDS = [
 ];
 
 export function ArchivedDepartments() {
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
   const listState = useWorkspaceListQuery({
     defaultSort: "actionAt",
     defaultOrder: "desc",
     allowedSortFields: ARCHIVED_DEPARTMENT_SORT_FIELDS,
     filterColumns: ARCHIVED_DEPARTMENT_FILTER_COLUMNS,
   });
+
+  const mergedFilters = useMemo<ListFilter[]>(() => {
+    const base = listState.query.filters;
+    if (!debouncedSearch) return base;
+    return [
+      ...base,
+      {
+        field: "department_name",
+        operator: "contains",
+        value: debouncedSearch,
+      },
+    ];
+  }, [debouncedSearch, listState.query.filters]);
+
   const {
     data: archivedDepartments,
     isPending,
     isError: isQueryError,
     refetch,
-  } = useGetArchivedDepartments(listState.query);
+  } = useGetArchivedDepartments({
+    ...listState.query,
+    filters: mergedFilters,
+  });
   const restoreDepartment = useRestoreDepartment();
 
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
@@ -60,10 +88,16 @@ export function ArchivedDepartments() {
   const handleConfirmRestore = () => {
     if (!selectedItemToRestore) return;
 
-    restoreDepartment.mutate(selectedItemToRestore._id, {
-      onSuccess: () => setRestoreDialogOpen(false),
-      onError: () => setRestoreDialogOpen(false),
-    });
+    restoreDepartment.mutate(
+      {
+        id: selectedItemToRestore._id,
+        name: selectedItemToRestore.department_name,
+      },
+      {
+        onSuccess: () => setRestoreDialogOpen(false),
+        onError: () => setRestoreDialogOpen(false),
+      },
+    );
   };
 
   const items: DepartmentArchiveRow[] =
@@ -71,14 +105,18 @@ export function ArchivedDepartments() {
   const pagination = archivedDepartments?.result?.pagination;
   const isListBusy = isPending;
   const isError = isQueryError && !archivedDepartments;
+  const hasSearchOrFilters =
+    Boolean(debouncedSearch) || listState.query.filters.length > 0;
   const hasItemsToList =
     isListBusy ||
     isError ||
     (pagination?.totalCount ?? 0) > 0 ||
-    listState.query.filters.length > 0;
+    hasSearchOrFilters;
 
   const sorting = useMemo<SortingState>(
-    () => [{ id: listState.query.sort, desc: listState.query.order === "desc" }],
+    () => [
+      { id: listState.query.sort, desc: listState.query.order === "desc" },
+    ],
     [listState.query.order, listState.query.sort],
   );
 
@@ -93,10 +131,21 @@ export function ArchivedDepartments() {
     }
   }, [listState, pagination]);
 
+  const handleClearAllFilters = () => {
+    setSearchInput("");
+    setDebouncedSearch("");
+    listState.clearFilters();
+  };
+
   return (
     <>
       <ArchivedDepartmentsTable
         data={items}
+        searchValue={searchInput}
+        onSearchChange={(next) => {
+          setSearchInput(next);
+          if (listState.query.page !== 1) listState.setPage(1);
+        }}
         onRestore={handleRestoreClick}
         loadingRowId={
           restoreDepartment.isPending ? selectedItemToRestore?._id : null
@@ -113,6 +162,8 @@ export function ArchivedDepartments() {
         filterColumns={ARCHIVED_DEPARTMENT_FILTER_COLUMNS}
         onApplyFilters={listState.setFilters}
         onClearFilters={listState.clearFilters}
+        onClearSearchAndFilters={handleClearAllFilters}
+        hasSearchOrFilters={hasSearchOrFilters}
         isLoading={isListBusy}
         isError={isError}
         onRetry={() => refetch()}

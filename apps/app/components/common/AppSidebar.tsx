@@ -14,7 +14,6 @@ import {
   Archive01Icon,
   ArchiveIcon,
   Blockchain03Icon,
-  Bookmark01Icon,
   BookOpen02Icon,
   Chart02Icon,
   ContractsIcon,
@@ -77,7 +76,6 @@ const NAV_GROUPS = [
     title: "Library",
     items: [
       { title: "Source files", url: "/source-files", icon: Copy01Icon },
-      { title: "Bookmarks", url: "/bookmarked-products", icon: Bookmark01Icon },
       { title: "Archive", url: "/archive", icon: ArchiveIcon },
     ],
   },
