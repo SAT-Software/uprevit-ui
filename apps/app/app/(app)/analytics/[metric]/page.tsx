@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import {
+  useParams,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
@@ -132,6 +137,7 @@ export default function AnalyticsDrillDownPage() {
   const auth = useAuth();
   const { metric } = useParams<{ metric: string }>();
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const value = searchParams.get("value") ?? undefined;
   const analyticsFilters: AnalyticsFilters = {
@@ -142,17 +148,10 @@ export default function AnalyticsDrillDownPage() {
   };
   const showReleased = metric === "released";
 
-  const [searchInput, setSearchInput] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const debouncedSearch = searchParams.get("q") ?? "";
+  const [searchInput, setSearchInput] = useState(debouncedSearch);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [isExporting, setIsExporting] = useState(false);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [searchInput]);
 
   const listState = useWorkspaceListQuery({
     defaultSort: showReleased ? "released_at" : "product_name",
@@ -160,6 +159,19 @@ export default function AnalyticsDrillDownPage() {
     allowedSortFields: SORT_FIELDS,
     filterColumns: FILTER_COLUMNS,
   });
+
+  useEffect(() => {
+    const next = searchInput.trim();
+    if (next === debouncedSearch) return;
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(searchParams);
+      if (next) params.set("q", next);
+      else params.delete("q");
+      params.set("page", "1");
+      router.replace(`${pathname}?${params}`);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [debouncedSearch, pathname, router, searchInput, searchParams]);
 
   const filters = useMemo<ListFilter[]>(
     () =>
@@ -354,8 +366,11 @@ export default function AnalyticsDrillDownPage() {
 
   const clearSearchAndFilters = () => {
     setSearchInput("");
-    setDebouncedSearch("");
-    listState.clearFilters();
+    const params = new URLSearchParams(searchParams);
+    params.delete("q");
+    params.delete("filters");
+    params.set("page", "1");
+    router.replace(`${pathname}?${params}`);
   };
 
   return (
