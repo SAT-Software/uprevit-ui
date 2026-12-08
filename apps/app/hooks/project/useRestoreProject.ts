@@ -8,7 +8,8 @@ export function useRestoreProject() {
   const auth = useAuth();
 
   return useMutation({
-    mutationFn: async (projectId: string) => {
+    mutationFn: async (input: string | { id: string; name?: string }) => {
+      const projectId = typeof input === "string" ? input : input.id;
       const accessToken = auth.user?.access_token;
       if (!accessToken) {
         throw new Error("User is not authenticated");
@@ -27,8 +28,13 @@ export function useRestoreProject() {
       }
       return res.json().catch(() => null);
     },
-    onSuccess: () => {
-      toast.success("Project restored successfully");
+    onSuccess: (_data, variables) => {
+      const name = typeof variables === "string" ? undefined : variables.name;
+      toast.success("Project restored", {
+        description: name
+          ? `${name} has been moved back to Projects.`
+          : "The project has been moved back to Projects.",
+      });
       queryClient.invalidateQueries({ queryKey: ["all-projects"] });
       queryClient.invalidateQueries({ queryKey: ["projects-infinite"] });
       queryClient.invalidateQueries({ queryKey: ["archived-projects"] });

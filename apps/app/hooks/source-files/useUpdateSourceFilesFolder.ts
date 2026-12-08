@@ -44,11 +44,22 @@ export function useUpdateSourceFilesFolder(folderId: string) {
       }
       return res.json().catch(() => null);
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       toast.success("Source files folder updated successfully");
 
       queryClient.invalidateQueries({
         queryKey: ["current-source-files-folder", folderId],
+      });
+      if (variables.id && variables.id !== folderId) {
+        queryClient.invalidateQueries({
+          queryKey: ["current-source-files-folder", variables.id],
+        });
+      }
+      queryClient.invalidateQueries({
+        queryKey: ["source-files-folder", folderId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["bookmarked-source-files-folders"],
       });
       queryClient.invalidateQueries({
         queryKey: ["source-files-folders"],

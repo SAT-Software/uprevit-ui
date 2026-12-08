@@ -2,11 +2,7 @@
 
 import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
-import {
-  Alert01Icon,
-  Cancel01Icon,
-  Delete02Icon,
-} from "@hugeicons/core-free-icons";
+import { Delete02Icon } from "@hugeicons/core-free-icons";
 
 interface DialogDeleteSourceFileProps {
   open: boolean;
@@ -14,6 +10,7 @@ interface DialogDeleteSourceFileProps {
   onConfirm: () => void;
   isPending: boolean;
   fileName?: string;
+  folderName?: string;
 }
 
 export default function DialogDeleteSourceFile({
@@ -22,49 +19,52 @@ export default function DialogDeleteSourceFile({
   onConfirm,
   isPending,
   fileName,
+  folderName,
 }: DialogDeleteSourceFileProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <AppDialogContent
-        title="Delete File"
-        description={
-          fileName
-            ? `Delete the file ${fileName}. This action cannot be undone.`
-            : "Delete this file. This action cannot be undone."
-        }
+        title="Delete file?"
         variant="confirm-destructive"
-        size="md"
+        size="sm"
         confirmContent={{
-          heading: "Delete file",
+          heading: "Delete file?",
           message: (
             <>
-              Are you sure you want to delete{" "}
+              Deleting{" "}
               {fileName ? (
-                <>
-                  the file <strong>{fileName}</strong>
-                </>
+                <strong className="font-medium text-foreground">
+                  {fileName}
+                </strong>
               ) : (
                 "this file"
-              )}
-              ? This action cannot be undone. The file will be permanently
-              deleted.
+              )}{" "}
+              permanently removes it
+              {folderName ? (
+                <>
+                  {" "}
+                  from{" "}
+                  <strong className="font-medium text-foreground">
+                    {folderName}
+                  </strong>
+                </>
+              ) : null}
+              . This action cannot be undone.
             </>
           ),
-          icon: Alert01Icon,
+          icon: Delete02Icon,
         }}
         primaryAction={{
-          label: "Delete File",
+          label: "Delete file",
           loadingLabel: "Deleting…",
           onClick: onConfirm,
           loading: isPending,
           disabled: isPending,
-          icon: Delete02Icon,
           variant: "destructive",
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: isPending,
-          icon: Cancel01Icon,
         }}
       />
     </Dialog>

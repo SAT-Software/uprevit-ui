@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useId, useState } from "react";
 
 import { Button } from "@uprevit/ui/components/ui/button";
@@ -13,30 +14,40 @@ import {
 import { useDeleteSourceFilesFolder } from "@/hooks/source-files/useDeleteSourceFilesFolder";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import {
-  Alert01Icon,
-  Cancel01Icon,
-  Delete02Icon,
-} from "@hugeicons/core-free-icons";
+import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 
 interface DialogDeleteSourceFilesFolderProps {
   id: string;
   folderName: string;
   folderId?: string;
+  redirectTo?: string | null;
+  trigger?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export default function DialogDeleteSourceFilesFolder({
   id,
   folderName,
   folderId,
+  redirectTo = "/source-files",
+  trigger,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
 }: DialogDeleteSourceFilesFolderProps) {
   const { canEdit } = useWorkspaceAccess();
   const inputId = useId();
   const [value, setValue] = useState("");
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (!isControlled) setUncontrolledOpen(next);
+    controlledOnOpenChange?.(next);
+  };
 
-  const deleteFolder = useDeleteSourceFilesFolder(folderId);
+  const deleteFolder = useDeleteSourceFilesFolder(folderId, { redirectTo });
   const disabled = value !== folderName || deleteFolder.isPending;
 
   async function handleConfirm() {
@@ -57,55 +68,55 @@ export default function DialogDeleteSourceFilesFolder({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button variant="destructive">
-          <Icon icon={Delete02Icon} />
-          Delete
-        </Button>
-      </DialogTrigger>
+      {!isControlled ? (
+        <DialogTrigger asChild>
+          {trigger ?? (
+            <Button variant="destructive">
+              <Icon icon={Delete02Icon} size={15} strokeWidth={1.8} />
+              Delete folder
+            </Button>
+          )}
+        </DialogTrigger>
+      ) : null}
       <AppDialogContent
-        title="Delete Folder"
-        description={`Delete the folder ${folderName}. This action cannot be undone.`}
+        title="Delete folder?"
         variant="confirm-destructive"
-        size="md"
+        size="sm"
         confirmContent={{
-          heading: "Delete folder",
+          heading: "Delete folder?",
           message: (
             <>
-              You are about to delete the folder <strong>{folderName}</strong>.
-              This action cannot be undone. Please type the folder name below to
-              confirm.
+              Deleting <strong className="font-medium text-foreground">{folderName}</strong>{" "}
+              permanently removes the folder and all nested files. This action
+              cannot be undone.
             </>
           ),
-          icon: Alert01Icon,
+          icon: Delete02Icon,
         }}
         primaryAction={{
-          label: "Delete Folder",
+          label: "Delete folder",
           loadingLabel: "Deleting…",
           onClick: handleConfirm,
           loading: deleteFolder.isPending,
           disabled,
-          icon: Delete02Icon,
           variant: "destructive",
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: deleteFolder.isPending,
-          icon: Cancel01Icon,
         }}
       >
-        <FieldGroup className="gap-4 px-4 pb-4">
+        <FieldGroup className="gap-3 px-5 pb-5">
           <Field>
             <FormFieldLabel
               htmlFor={inputId}
-              label="Folder Name"
-              tooltip={`Type "${folderName}" to confirm deletion.`}
+              label={`Type ${folderName} to confirm`}
             />
-            <InputGroup size="md" className="bg-background">
+            <InputGroup size="md" className="bg-card">
               <InputGroupInput
                 id={inputId}
                 type="text"
-                placeholder={`Type ${folderName} to confirm`}
+                placeholder={folderName}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 autoComplete="off"

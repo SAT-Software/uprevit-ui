@@ -48,7 +48,7 @@ export const GLOBAL_SEARCH_COMMANDS: GlobalSearchCommand[] = [
   { id: "products", group: "Go to", label: "Products", icon: Blockchain03Icon, href: "/products" },
   { id: "workflows", group: "Go to", label: "Workflows", icon: WorkflowIcon, href: "/workflows", keywords: "approval review" },
   { id: "source-files", group: "Go to", label: "Source files", icon: Folder02Icon, href: "/source-files", keywords: "documents folders" },
-  { id: "bookmarked-products", group: "Go to", label: "Bookmarked products", icon: Bookmark01Icon, href: "/bookmarked-products", keywords: "favorites saved" },
+  { id: "bookmarked-products", group: "Go to", label: "Bookmarked products", icon: Bookmark01Icon, href: "/products?tab=bookmarked", keywords: "favorites saved" },
   { id: "archive", group: "Go to", label: "Archive", icon: ArchiveIcon, href: "/archive", keywords: "archived restore" },
   { id: "reports", group: "Go to", label: "Reports", icon: Archive01Icon, href: "/reports", keywords: "query export" },
   { id: "analytics", group: "Go to", label: "Analytics", icon: Chart02Icon, href: "/analytics", keywords: "insights charts" },

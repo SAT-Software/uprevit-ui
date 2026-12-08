@@ -8,7 +8,8 @@ export function useRestoreDepartment() {
   const auth = useAuth();
 
   return useMutation({
-    mutationFn: async (departmentId: string) => {
+    mutationFn: async (input: string | { id: string; name?: string }) => {
+      const departmentId = typeof input === "string" ? input : input.id;
       const accessToken = auth.user?.access_token;
       if (!accessToken) {
         throw new Error("User is not authenticated");
@@ -27,8 +28,13 @@ export function useRestoreDepartment() {
       }
       return res.json().catch(() => null);
     },
-    onSuccess: () => {
-      toast.success("Department restored successfully");
+    onSuccess: (_data, variables) => {
+      const name = typeof variables === "string" ? undefined : variables.name;
+      toast.success("Department restored", {
+        description: name
+          ? `${name} has been moved back to Departments.`
+          : "The department has been moved back to Departments.",
+      });
       queryClient.invalidateQueries({ queryKey: ["all-departments"] });
       queryClient.invalidateQueries({ queryKey: ["departments-infinite"] });
       queryClient.invalidateQueries({ queryKey: ["projects-infinite"] });

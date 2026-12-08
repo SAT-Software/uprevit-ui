@@ -11,16 +11,17 @@ import { RestoreEntityDialog } from "@/features/workspace/archive/RestoreEntityD
 import { useGetArchivedProjects } from "@/hooks/archive/useGetArchivedProjects";
 import { useRestoreProject } from "@/hooks/project/useRestoreProject";
 import {
-  ListFilterColumn,
+  type ListFilter,
+  type ListFilterColumn,
   useWorkspaceListQuery,
 } from "@/lib/workspace-list-query";
 
 const ARCHIVED_PROJECT_FILTER_COLUMNS: ListFilterColumn[] = [
-  { name: "project_name", label: "Project Name", type: "text" },
+  { name: "project_name", label: "Project name", type: "text" },
   { name: "project_description", label: "Description", type: "text" },
-  { name: "project_manager", label: "Project Manager", type: "text" },
-  { name: "archivedBy", label: "Archived By", type: "text" },
-  { name: "archivedOn", label: "Archived On", type: "date" },
+  { name: "project_manager", label: "Project manager", type: "text" },
+  { name: "archivedBy", label: "Archived by", type: "text" },
+  { name: "archivedOn", label: "Archived on", type: "date" },
 ];
 
 const ARCHIVED_PROJECT_SORT_FIELDS = [
@@ -35,18 +36,45 @@ const ARCHIVED_PROJECT_SORT_FIELDS = [
 ];
 
 export function ArchivedProjects() {
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
   const listState = useWorkspaceListQuery({
     defaultSort: "actionAt",
     defaultOrder: "desc",
     allowedSortFields: ARCHIVED_PROJECT_SORT_FIELDS,
     filterColumns: ARCHIVED_PROJECT_FILTER_COLUMNS,
   });
+
+  const mergedFilters = useMemo<ListFilter[]>(() => {
+    const base = listState.query.filters;
+    if (!debouncedSearch) return base;
+    return [
+      ...base,
+      {
+        field: "project_name",
+        operator: "contains",
+        value: debouncedSearch,
+      },
+    ];
+  }, [debouncedSearch, listState.query.filters]);
+
   const {
     data: archivedProjects,
     isPending,
     isError: isQueryError,
     refetch,
-  } = useGetArchivedProjects(listState.query);
+  } = useGetArchivedProjects({
+    ...listState.query,
+    filters: mergedFilters,
+  });
   const restoreProject = useRestoreProject();
 
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
@@ -61,24 +89,34 @@ export function ArchivedProjects() {
   const handleConfirmRestore = () => {
     if (!selectedItemToRestore) return;
 
-    restoreProject.mutate(selectedItemToRestore._id, {
-      onSuccess: () => setRestoreDialogOpen(false),
-      onError: () => setRestoreDialogOpen(false),
-    });
+    restoreProject.mutate(
+      {
+        id: selectedItemToRestore._id,
+        name: selectedItemToRestore.project_name,
+      },
+      {
+        onSuccess: () => setRestoreDialogOpen(false),
+        onError: () => setRestoreDialogOpen(false),
+      },
+    );
   };
 
   const items: ProjectArchiveRow[] = archivedProjects?.result?.projects ?? [];
   const pagination = archivedProjects?.result?.pagination;
   const isListBusy = isPending;
   const isError = isQueryError && !archivedProjects;
+  const hasSearchOrFilters =
+    Boolean(debouncedSearch) || listState.query.filters.length > 0;
   const hasItemsToList =
     isListBusy ||
     isError ||
     (pagination?.totalCount ?? 0) > 0 ||
-    listState.query.filters.length > 0;
+    hasSearchOrFilters;
 
   const sorting = useMemo<SortingState>(
-    () => [{ id: listState.query.sort, desc: listState.query.order === "desc" }],
+    () => [
+      { id: listState.query.sort, desc: listState.query.order === "desc" },
+    ],
     [listState.query.order, listState.query.sort],
   );
 
@@ -93,10 +131,21 @@ export function ArchivedProjects() {
     }
   }, [listState, pagination]);
 
+  const handleClearAllFilters = () => {
+    setSearchInput("");
+    setDebouncedSearch("");
+    listState.clearFilters();
+  };
+
   return (
     <>
       <ArchivedProjectsTable
         data={items}
+        searchValue={searchInput}
+        onSearchChange={(next) => {
+          setSearchInput(next);
+          if (listState.query.page !== 1) listState.setPage(1);
+        }}
         onRestore={handleRestoreClick}
         loadingRowId={
           restoreProject.isPending ? selectedItemToRestore?._id : null
@@ -113,6 +162,8 @@ export function ArchivedProjects() {
         filterColumns={ARCHIVED_PROJECT_FILTER_COLUMNS}
         onApplyFilters={listState.setFilters}
         onClearFilters={listState.clearFilters}
+        onClearSearchAndFilters={handleClearAllFilters}
+        hasSearchOrFilters={hasSearchOrFilters}
         isLoading={isListBusy}
         isError={isError}
         onRetry={() => refetch()}

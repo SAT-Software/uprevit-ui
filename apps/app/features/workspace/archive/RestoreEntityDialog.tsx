@@ -2,10 +2,7 @@
 
 import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
-import {
-  ArchiveRestoreIcon,
-  Cancel01Icon,
-} from "@hugeicons/core-free-icons";
+import { ArchiveRestoreIcon } from "@hugeicons/core-free-icons";
 
 interface RestoreEntityDialogProps {
   open: boolean;
@@ -26,15 +23,17 @@ export function RestoreEntityDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <AppDialogContent
         title="Restore"
-        description={`Restore ${entityName} and make it active again.`}
         variant="confirm"
         size="md"
         confirmContent={{
           heading: `Restore ${entityName}?`,
           message: (
             <>
-              This will restore <strong>{entityName}</strong> and make it active
-              again.
+              This will restore{" "}
+              <strong className="font-medium text-foreground">
+                {entityName}
+              </strong>{" "}
+              and make it active again in your workspace directory.
             </>
           ),
           icon: ArchiveRestoreIcon,
@@ -45,12 +44,10 @@ export function RestoreEntityDialog({
           onClick: onConfirm,
           loading: isPending,
           disabled: isPending,
-          icon: ArchiveRestoreIcon,
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: isPending,
-          icon: Cancel01Icon,
         }}
       />
     </Dialog>
