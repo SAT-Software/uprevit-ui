@@ -28,7 +28,6 @@
     "ai": "^7.0.166",
     "country-flag-icons": "^1.6.20",
     "date-fns": "^4.4.0",
-    "echarts": "^6.1.0",
     "fumadocs-core": "^16.18.4",
     "fumadocs-mdx": "15.5.3",
     "fumadocs-ui": "^16.18.4",

@@ -10,7 +10,7 @@ import {
   DoorOpenIcon,
   Download01Icon,
   FileDatabaseIcon,
-  Folder02Icon,
+  Archive02Icon,
   GitBranchIcon,
   Home04Icon,
   Album02Icon,
@@ -161,14 +161,14 @@ export default function DocsRootLayout({
                 {
                   name: "Source Files & Bookmarks",
                   type: "folder",
-                  icon: <DocsIcon icon={Folder02Icon} />,
+                  icon: <DocsIcon icon={Archive02Icon} />,
                   defaultOpen: true,
                   children: [
                     {
                       name: "Source Files",
                       type: "page",
                       url: "/docs/source-files-bookmarks/source-files",
-                      icon: <DocsIcon icon={Folder02Icon} />,
+                      icon: <DocsIcon icon={Archive02Icon} />,
                     },
                     {
                       name: "Bookmarks",

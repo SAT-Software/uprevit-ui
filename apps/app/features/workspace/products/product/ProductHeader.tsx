@@ -48,6 +48,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import ConfirmSubmitProductDialog from "./ConfirmSubmitProductDialog";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import DialogExportProductPDF from "../DialogExportProductPDF";
+import { ExportFormatButton } from "@/features/workspace/exports/ExportFormatButton";
 import ToggleTabCompletionDialog from "./ToggleTabCompletionDialog";
 import { ProductProgressHoverCard } from "@/components/common/ProductProgressHoverCard";
 import CircularProgress from "@/components/common/CircularProgressComponent";
@@ -64,7 +65,6 @@ import {
   CancelCircleIcon,
   CheckmarkCircle02Icon,
   GitBranchIcon,
-  File01Icon,
   GitCompareIcon,
   PlusSignIcon,
   SentIcon,
@@ -883,27 +883,12 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
         ) : null}
 
         {canExport ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex">
-                <button
-                  type="button"
-                  aria-label="Export product as PDF"
-                  onClick={() => setShowExportPDFDialog(true)}
-                  disabled={isExportLocked}
-                  className="relative flex h-7 w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
-                >
-                  <Icon icon={File01Icon} size={18} strokeWidth={1} className="text-faint-foreground" />
-                  <span className="absolute top-[13px] left-[6px] rounded-[2px] bg-[#EA580C] px-0.5 text-[5px] leading-[7px] font-bold text-white">
-                    PDF
-                  </span>
-                </button>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              {isExportLocked ? "An export is already in progress" : "Export product as PDF"}
-            </TooltipContent>
-          </Tooltip>
+          <ExportFormatButton
+            format="pdf"
+            tooltip={isExportLocked ? "An export is already in progress" : "Export product as PDF"}
+            onClick={() => setShowExportPDFDialog(true)}
+            disabled={isExportLocked}
+          />
         ) : null}
 
         {renderStatusControls()}

@@ -72,7 +72,9 @@ export function SaveQueryDialog({
         primaryAction={{
           label: "Save Query",
           onClick: handleSave,
-          disabled: !name.trim() || isConditionsEmpty || isSaving,
+          disabled: !name.trim() || isConditionsEmpty,
+          loading: isSaving,
+          loadingLabel: "Saving…",
           icon: SaveIcon,
         }}
         secondaryAction={{

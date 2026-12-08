@@ -41,7 +41,8 @@ export function AppHeader() {
 
   const isNestedRoute = NESTED_ROUTE_PATTERN.test(pathname);
   const pageTitle =
-    pathData.find((item) => item.url === pathname)?.title ?? "";
+    pathData.find((item) => item.url === pathname)?.title ??
+    (pathname.startsWith("/analytics/") ? "Analytics" : "");
 
   return (
     <header

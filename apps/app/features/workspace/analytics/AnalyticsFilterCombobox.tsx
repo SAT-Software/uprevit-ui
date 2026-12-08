@@ -18,6 +18,8 @@ import {
   PopoverTrigger,
 } from "@uprevit/ui/components/ui/popover";
 import { Spinner } from "@uprevit/ui/components/ui/spinner";
+import { cn } from "@uprevit/ui/lib/utils";
+import { ANALYTICS_FILTER_TRIGGER_CLASS } from "@/features/workspace/analytics/AnalyticsPrimitives";
 
 const ALL = "all";
 
@@ -83,7 +85,7 @@ export function AnalyticsFilterCombobox({
           role="combobox"
           aria-label={label}
           aria-expanded={open}
-          className="h-8 w-auto max-w-56 justify-between font-normal"
+          className={cn(ANALYTICS_FILTER_TRIGGER_CLASS, "justify-between")}
         >
           <span className="truncate">
             {value
@@ -92,7 +94,7 @@ export function AnalyticsFilterCombobox({
                 "…"
               : allLabel}
           </span>
-          <Icon icon={UnfoldMoreIcon} size={16} className="shrink-0 opacity-50" />
+          <Icon icon={UnfoldMoreIcon} size={13} strokeWidth={1.7} className="shrink-0" />
         </Button>
       </PopoverTrigger>
       <PopoverContent

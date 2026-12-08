@@ -40,6 +40,12 @@ import {
   TooltipTrigger,
 } from "@uprevit/ui/components/ui/tooltip";
 import { cn } from "@uprevit/ui/lib/utils";
+import {
+  NEUTRAL_BADGE_SURFACE,
+  PRODUCT_STATUS_STYLES,
+  ProductStatusBadge,
+} from "@/components/common/ProductStatusBadge";
+import type { ProductStatus } from "@/types/product";
 import { QueryCondition } from "@/types/reports";
 import {
   FILTER_ENTITY_GROUPS,
@@ -60,6 +66,9 @@ interface ConditionRowProps {
   onRemove: () => void;
   position: number;
 }
+
+export const CONDITION_CONTROL_CLASS =
+  "h-8 shrink-0 justify-between gap-1.5 rounded-[7px] border-border bg-card px-2.5 text-body-s font-normal text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.03)] hover:bg-card dark:border-edge-3 dark:bg-surface-2 [&_svg]:text-faint-foreground";
 
 const INPUT_TYPES: Partial<Record<string, string>> = {
   number: "number",
@@ -129,7 +138,7 @@ function ReportCategoryPicker({
           role="combobox"
           aria-expanded={open}
           aria-label={`Condition ${position} category`}
-          className="h-8 w-52 shrink-0 justify-between px-2.5 text-sm font-normal"
+          className={cn(CONDITION_CONTROL_CLASS, "w-[176px]")}
         >
           <span
             className={cn(
@@ -139,11 +148,7 @@ function ReportCategoryPicker({
           >
             {selectedCategory ? selectedCategory.label : "Category"}
           </span>
-          <Icon
-            icon={UnfoldMoreIcon}
-            size={14}
-            className="ml-1.5 shrink-0 opacity-50"
-          />
+          <Icon icon={UnfoldMoreIcon} size={13} strokeWidth={1.6} />
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -254,12 +259,14 @@ function ReportOptionPicker({
   value,
   multiple,
   position,
+  dotClass,
   onChange,
 }: {
   options: { value: string; label: string }[];
   value: string | string[];
   multiple: boolean;
   position: number;
+  dotClass?: (value: string) => string | undefined;
   onChange: (next: string | string[]) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -290,40 +297,63 @@ function ReportOptionPicker({
     onChange(next);
   };
 
-  const triggerLabel =
-    selectedLabels.length === 0
-      ? multiple
-        ? "Select values…"
-        : "Select value…"
-      : selectedLabels.length <= 2
-        ? selectedLabels.join(", ")
-        : `${selectedLabels.slice(0, 2).join(", ")} +${selectedLabels.length - 2}`;
-
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
+        <button
           type="button"
-          variant="outline"
-          role="combobox"
+          aria-haspopup="dialog"
           aria-expanded={open}
           aria-label={`Condition ${position} value`}
-          className="h-8 min-w-40 flex-1 justify-between px-2.5 text-sm font-normal"
+          className={cn(
+            CONDITION_CONTROL_CLASS,
+            "flex min-w-40 flex-1 cursor-pointer items-center border pl-1.5 outline-none focus-visible:border-foreground/25 focus-visible:ring-[3px] focus-visible:ring-foreground/5",
+            open && "border-foreground/25 ring-[3px] ring-foreground/5",
+            (selectedValues.length === 0 || !multiple) && "pl-2.5",
+          )}
         >
-          <span
-            className={cn(
-              "truncate",
-              selectedLabels.length === 0 && "text-muted-foreground",
-            )}
-          >
-            {triggerLabel}
-          </span>
-          <Icon
-            icon={UnfoldMoreIcon}
-            size={14}
-            className="ml-1.5 shrink-0 opacity-50"
-          />
-        </Button>
+          {selectedValues.length === 0 || !multiple ? (
+            <span
+              className={cn(
+                "truncate",
+                selectedValues.length === 0 && "text-muted-foreground",
+              )}
+            >
+              {selectedLabels[0] ?? (multiple ? "Select values…" : "Select value…")}
+            </span>
+          ) : (
+            <span className="flex min-w-0 flex-1 items-center gap-[5px] overflow-hidden">
+              {selectedValues.map((selected, index) => (
+                <span
+                  key={selected}
+                  className={cn(
+                    NEUTRAL_BADGE_SURFACE,
+                    "flex h-[22px] shrink-0 items-center gap-1.5 rounded-sm pr-1.5 pl-2 text-label leading-4 font-medium",
+                  )}
+                >
+                  {dotClass?.(selected) ? (
+                    <span
+                      className={cn("size-1.5 shrink-0 rounded-full", dotClass(selected))}
+                    />
+                  ) : null}
+                  {selectedLabels[index]}
+                  <span
+                      aria-hidden
+                      onPointerDown={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        toggleOption(selected);
+                      }}
+                      className="-mr-0.5 flex size-3.5 items-center justify-center rounded-[3px] text-faint-foreground hover:bg-surface-hover hover:text-foreground"
+                    >
+                      <Icon icon={Cancel01Icon} size={10} strokeWidth={2} />
+                    </span>
+                </span>
+              ))}
+            </span>
+          )}
+          <Icon icon={UnfoldMoreIcon} size={13} strokeWidth={1.6} className="ml-auto" />
+        </button>
       </PopoverTrigger>
       <PopoverContent
         className="w-64 p-0"
@@ -346,7 +376,17 @@ function ReportOptionPicker({
                     onSelect={() => toggleOption(option.value)}
                     className="justify-between"
                   >
-                    <span className="truncate">{option.label}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      {dotClass?.(option.value) ? (
+                        <span
+                          className={cn(
+                            "size-1.5 shrink-0 rounded-full",
+                            dotClass(option.value),
+                          )}
+                        />
+                      ) : null}
+                      <span className="truncate">{option.label}</span>
+                    </span>
                     <Icon
                       icon={Tick01Icon}
                       size={14}
@@ -365,6 +405,9 @@ function ReportOptionPicker({
     </Popover>
   );
 }
+
+const statusDot = (value: string) =>
+  PRODUCT_STATUS_STYLES[value as ProductStatus]?.dot;
 
 export function ConditionRow({
   condition,
@@ -434,6 +477,7 @@ export function ConditionRow({
             value={condition.value ?? (isMultiValue ? [] : "")}
             multiple={isMultiValue}
             position={position}
+            dotClass={selectedField?.key === "status" ? statusDot : undefined}
             onChange={(value) => onUpdate({ value })}
           />
         );
@@ -445,7 +489,7 @@ export function ConditionRow({
           onValueChange={(value) => onUpdate({ value })}
         >
           <SelectTrigger
-            className="h-8 min-w-36 flex-1 text-sm"
+            className={cn(CONDITION_CONTROL_CLASS, "min-w-36 flex-1")}
             aria-label={`Condition ${position} value`}
           >
             <SelectValue placeholder="Value" />
@@ -453,7 +497,14 @@ export function ConditionRow({
           <SelectContent>
             {options.map((option) => (
               <SelectItem key={option.value} value={option.value}>
-                {option.label}
+                {selectedField?.key === "status" ? (
+                  <ProductStatusBadge
+                    status={option.value as ProductStatus}
+                    className="py-px"
+                  />
+                ) : (
+                  option.label
+                )}
               </SelectItem>
             ))}
           </SelectContent>
@@ -463,7 +514,7 @@ export function ConditionRow({
 
     if (isMultiValue) {
       return (
-        <div className="min-w-[180px] flex-1">
+        <div className="min-w-[180px] flex-1 [&_input]:rounded-[7px] [&_input]:bg-card">
           <TagInput
             tags={tags}
             setTags={(next: Tag[]) =>
@@ -485,7 +536,10 @@ export function ConditionRow({
         onChange={(event) => onUpdate({ value: event.target.value })}
         disabled={!selectedField}
         aria-label={`Condition ${position} value`}
-        className="h-8 min-w-[140px] flex-1 text-sm"
+        className={cn(
+          CONDITION_CONTROL_CLASS,
+          "min-w-[140px] flex-1 border md:text-body-s",
+        )}
       />
     );
   };
@@ -497,10 +551,7 @@ export function ConditionRow({
     : "";
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-muted/30 p-2 transition-colors hover:border-foreground/20">
-      <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground/8 text-xs font-medium text-foreground">
-        {position}
-      </div>
+    <div className="flex flex-wrap items-center gap-2">
 
       <ReportCategoryPicker
         selectedCategory={resolvedCategory}
@@ -514,7 +565,7 @@ export function ConditionRow({
         disabled={!resolvedCategory}
       >
         <SelectTrigger
-          className="h-8 w-52 shrink-0 text-sm [&>span]:truncate"
+          className={cn(CONDITION_CONTROL_CLASS, "w-[176px] [&>span]:truncate")}
           aria-label={`Condition ${position} field`}
         >
           <SelectValue placeholder="Field" />
@@ -556,7 +607,7 @@ export function ConditionRow({
         disabled={!selectedField}
       >
         <SelectTrigger
-          className="h-8 w-40 shrink-0 text-sm [&>span]:truncate"
+          className={cn(CONDITION_CONTROL_CLASS, "w-[138px] [&>span]:truncate")}
           aria-label={`Condition ${position} operator`}
         >
           <SelectValue placeholder="Operator" />
@@ -579,7 +630,7 @@ export function ConditionRow({
             variant="ghost"
             size="icon-xs"
             onClick={onRemove}
-            className="shrink-0 text-muted-foreground hover:text-destructive"
+            className="ml-auto size-7 shrink-0 rounded-sm text-icon hover:bg-surface-hover hover:text-destructive"
             aria-label="Remove condition"
           >
             <Icon icon={Cancel01Icon} size={14} strokeWidth={2} />

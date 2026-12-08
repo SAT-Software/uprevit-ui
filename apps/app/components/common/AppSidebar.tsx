@@ -12,12 +12,12 @@ import {
   AiSheetsIcon,
   Album02Icon,
   Archive01Icon,
+  Archive02Icon,
   ArchiveIcon,
   Blockchain03Icon,
   BookOpen02Icon,
   Chart02Icon,
   ContractsIcon,
-  Copy01Icon,
   FileDatabaseIcon,
   Home04Icon,
   KanbanIcon,
@@ -75,7 +75,7 @@ const NAV_GROUPS = [
   {
     title: "Library",
     items: [
-      { title: "Source files", url: "/source-files", icon: Copy01Icon },
+      { title: "Source files", url: "/source-files", icon: Archive02Icon },
       { title: "Archive", url: "/archive", icon: ArchiveIcon },
     ],
   },
