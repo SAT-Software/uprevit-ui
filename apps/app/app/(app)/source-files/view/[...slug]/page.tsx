@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
 import {
+  Archive02Icon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
   Bookmark02Icon,
@@ -818,7 +819,7 @@ export default function ProductSourceFilesPage() {
         {!hasContent ? (
           <EmptyState
             fill
-            icon={Folder01Icon}
+            icon={Archive02Icon}
             title="No source files yet"
             description="Upload files or create a subfolder to get started"
             action={

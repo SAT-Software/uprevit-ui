@@ -1,4 +1,3 @@
-import type { ChartConfig } from "@/components/evilcharts/ui/echarts-chart";
 import type { CompletionTab, PipelineStatus } from "@/types/analytics";
 
 export const PIPELINE_STATUSES: PipelineStatus[] = [
@@ -8,40 +7,34 @@ export const PIPELINE_STATUSES: PipelineStatus[] = [
   "released",
 ];
 
-export const STAGE_CHART_CONFIG = {
-  draft: { label: "Draft", colors: { light: ["#9ca3af"], dark: ["#6b7280"] } },
-  submitted: {
-    label: "Submitted",
-    colors: { light: ["#3b82f6"], dark: ["#60a5fa"] },
-  },
-  in_review: {
-    label: "In review",
-    colors: { light: ["#f59e0b"], dark: ["#fbbf24"] },
-  },
-  released: {
-    label: "Released",
-    colors: { light: ["#22c55e"], dark: ["#4ade80"] },
-  },
-} satisfies ChartConfig;
+export const STAGE_META: Record<
+  PipelineStatus,
+  { label: string; swatch: string }
+> = {
+  draft: { label: "Draft", swatch: "bg-stage-draft" },
+  submitted: { label: "Submitted", swatch: "bg-stage-submitted" },
+  in_review: { label: "In review", swatch: "bg-stage-review" },
+  released: { label: "Released", swatch: "bg-stage-released" },
+};
 
 export const TAB_LABELS: Record<CompletionTab, string> = {
-  product_information: "Product information",
+  product_information: "Product info",
   compliance_information: "Compliance",
   label_components: "Label components",
   symbols_graphics: "Symbols & graphics",
   product_data: "Specifications",
-  operational_parameters: "Operational parameters",
+  operational_parameters: "Operational params",
   label_tags: "Label tags",
 };
 
-export const TAB_COLORS: Record<CompletionTab, [string, string]> = {
-  product_information: ["#3b82f6", "#60a5fa"],
-  compliance_information: ["#14b8a6", "#2dd4bf"],
-  label_components: ["#f59e0b", "#fbbf24"],
-  symbols_graphics: ["#8b5cf6", "#a78bfa"],
-  product_data: ["#ec4899", "#f472b6"],
-  operational_parameters: ["#64748b", "#94a3b8"],
-  label_tags: ["#ef4444", "#f87171"],
+export const TAB_COLORS: Record<CompletionTab, string> = {
+  product_information: "var(--chart-1)",
+  compliance_information: "var(--chart-2)",
+  label_components: "var(--chart-3)",
+  symbols_graphics: "var(--chart-4)",
+  product_data: "var(--chart-5)",
+  operational_parameters: "var(--chart-6)",
+  label_tags: "var(--chart-7)",
 };
 
 export const ANALYTICS_METRIC_TITLES: Record<string, string> = {

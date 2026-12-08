@@ -3,10 +3,10 @@ import { cn } from "@uprevit/ui/lib/utils";
 import type { ProductStatus } from "@/types/product";
 import { PRODUCT_STATUS_LABELS } from "@/utils/product/product-lifecycle";
 
-const NEUTRAL_BADGE_SURFACE =
+export const NEUTRAL_BADGE_SURFACE =
   "bg-card text-foreground shadow-[inset_0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.03)] dark:bg-surface-3 dark:text-foreground dark:shadow-[inset_0_0_0_1px_var(--edge-3)]";
 
-const STATUS_STYLES: Record<
+export const PRODUCT_STATUS_STYLES: Record<
   ProductStatus,
   { badge: string; dot: string }
 > = {
@@ -40,7 +40,7 @@ export function ProductStatusBadge({
   status?: ProductStatus;
   className?: string;
 }) {
-  const style = status && STATUS_STYLES[status];
+  const style = status && PRODUCT_STATUS_STYLES[status];
   if (!style) return null;
 
   return (
