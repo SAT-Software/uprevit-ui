@@ -1,267 +1,319 @@
 "use client";
 
-import { ErrorState } from "@/components/common/ErrorState";
-import { useGetWorkspace } from "@/hooks/workspace/useGetWorkspace";
+import { useId } from "react";
+import { useForm } from "react-hook-form";
+import {
+  AlertCircleIcon,
+  Copy01Icon,
+  Upload04Icon,
+} from "@hugeicons/core-free-icons";
+import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from "@uprevit/ui/components/ui/avatar";
-import { DialogUpdateWorkspace } from "./DialogUpdateWorkspace";
-import {
-  AlertCircleIcon,
-  DashboardSquareSettingIcon,
-  Copy01Icon,
-  CrownIcon,
-  IdentityCardIcon,
-  IdCardLanyardIcon,
-  TextAlignLeftIcon,
-  UserGroupIcon,
-} from "@hugeicons/core-free-icons";
-import { Icon } from "@uprevit/ui/components/common/Icon";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
-import { useGetAllUsersByWorkspace } from "@/hooks/user/useGetAllUsersByWorkspace";
-import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import { Button } from "@uprevit/ui/components/ui/button";
-import { toast } from "sonner";
+import { Input } from "@uprevit/ui/components/ui/input";
+import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
+import { Spinner } from "@uprevit/ui/components/ui/spinner";
+import { Textarea } from "@uprevit/ui/components/ui/textarea";
 import { cn } from "@uprevit/ui/lib/utils";
-import { useAuth } from "react-oidc-context";
-import { isAdminProfile } from "@/utils/isAdmin";
-import { WorkflowSettingsCard } from "./WorkflowSettingsCard";
+import { toast } from "sonner";
+import { ErrorState } from "@/components/common/ErrorState";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
+import { useGetWorkspace } from "@/hooks/workspace/useGetWorkspace";
+import { useUpdateWorkspace } from "@/hooks/workspace/useUpdateWorkspace";
+import type { Workspace } from "@/types/workspace";
+import { resolveAssetUrl } from "@/utils/resolveAssetUrl";
+import {
+  SETTINGS_BUTTON_CLASS,
+  SETTINGS_FOOTER_BUTTON_CLASS,
+  SETTINGS_INPUT_CLASS,
+  SettingsCard,
+  SettingsCardFooter,
+  SettingsCardHeader,
+  SettingsFieldRow,
+  getInitials,
+} from "./SettingsPrimitives";
 import { SupportSettingsCard } from "./SupportSettingsCard";
+import {
+  SETTINGS_IMAGE_ACCEPT,
+  useSettingsImageUpload,
+} from "./useSettingsImageUpload";
+import { WorkflowSettingsCard } from "./WorkflowSettingsCard";
 
-const WORKSPACE_FIELDS = [
-  {
-    id: "workspaceName",
-    label: "Workspace Name",
-    icon: DashboardSquareSettingIcon,
-    key: "workspaceName" as const,
-    span: 1,
-  },
-  {
-    id: "companyName",
-    label: "Company Name",
-    icon: IdentityCardIcon,
-    key: "companyName" as const,
-    span: 1,
-  },
-  {
-    id: "plan",
-    label: "Plan",
-    icon: CrownIcon,
-    key: "plan" as const,
-    span: 1,
-    getValue: () => "NA",
-  },
-  {
-    id: "userCount",
-    label: "User Count",
-    icon: UserGroupIcon,
-    key: "userCount" as const,
-    span: 1,
-  },
-  {
-    id: "description",
-    label: "Workspace Description",
-    icon: TextAlignLeftIcon,
-    key: "description" as const,
-    span: 1,
-  },
-] as const;
+const WORKSPACE_DESCRIPTION_MAX_LENGTH = 220;
 
-const workspaceFieldCellClassName = (index: number, span: number) =>
-  cn(
-    "group flex items-start gap-4 p-4",
-    "border-b border-border md:[&:nth-last-child(-n+2)]:border-b-0 [&:last-child]:border-b-0",
-    index % 2 === 0 && span === 1 && "md:border-r",
-    span === 2 && "md:col-span-2",
-  );
+type WorkspaceFormValues = Pick<
+  Workspace,
+  "workspaceName" | "companyName" | "description" | "logo"
+>;
 
-function WorkspaceTab() {
-  const auth = useAuth();
-  const isAdmin = isAdminProfile(auth.user?.profile);
+function toFormValues(workspace: Workspace): WorkspaceFormValues {
+  return {
+    workspaceName: workspace.workspaceName ?? "",
+    companyName: workspace.companyName ?? "",
+    description: workspace.description ?? "",
+    logo:
+      typeof workspace.logoKey === "string"
+        ? workspace.logoKey
+        : (workspace.logo ?? ""),
+  };
+}
+
+function WorkspaceForm({ workspace }: { workspace: Workspace }) {
+  const id = useId();
+  const { mutate: updateWorkspace, isPending } = useUpdateWorkspace();
   const {
-    data,
-    isPending: workspaceLoading,
-    error: workspaceError,
-    refetch: refetchWorkspace,
-  } = useGetWorkspace();
-  const { data: workspaceUserData } = useGetAllUsersByWorkspace({
-    page: 1,
-    limit: 1,
+    register,
+    handleSubmit,
+    reset,
+    setValue,
+    watch,
+    formState: { errors, isDirty },
+  } = useForm<WorkspaceFormValues>({ defaultValues: toFormValues(workspace) });
+
+  const logo = useSettingsImageUpload({
+    label: "Logo",
+    onChange: (key) => setValue("logo", key, { shouldDirty: true }),
   });
 
-  const workspaceData = data?.workspace;
-  const workspaceId = workspaceData?._id ?? "";
-  const displayWorkspaceId =
-    workspaceId.length > 12
-      ? `${workspaceId.slice(0, 6)}...${workspaceId.slice(-4)}`
-      : workspaceId;
-  const userCount = workspaceUserData?.result?.pagination?.totalCount ?? 0;
+  const logoValue = watch("logo");
+  const logoUrl =
+    logo.preview || (logoValue ? resolveAssetUrl(logoValue, workspace.logo) : "");
+  const descriptionLength = (watch("description") ?? "").length;
+  const workspaceId = workspace._id ?? "";
 
   const copyWorkspaceId = async () => {
-    if (!workspaceId) return;
-
     try {
       await navigator.clipboard.writeText(workspaceId);
       toast.success("Workspace ID copied");
-    } catch (error) {
-      console.error("Failed to copy workspace ID:", error);
+    } catch {
       toast.error("Failed to copy workspace ID");
     }
   };
 
-  const getFieldValue = (field: (typeof WORKSPACE_FIELDS)[number]) => {
-    if ("getValue" in field && field.getValue) {
-      return field.getValue();
-    }
-    if (field.key === "userCount") {
-      return String(userCount);
-    }
-    const value = workspaceData?.[field.key as keyof typeof workspaceData];
-    return typeof value === "string" ? value : "-";
+  const onSubmit = (values: WorkspaceFormValues) => {
+    const payload = {
+      ...values,
+      _id: workspace._id,
+      ...(logo.sizeBytes ? { logoSizeBytes: logo.sizeBytes } : {}),
+    };
+    updateWorkspace(payload as Workspace, {
+      onSuccess: () => {
+        reset(values);
+        logo.reset();
+      },
+    });
   };
 
-  if (workspaceLoading) {
-    return (
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-4 rounded-2xl border border-border bg-background p-4">
-          <Skeleton className="size-16 shrink-0 rounded-full" />
-          <div className="flex-1 space-y-2">
-            <Skeleton className="h-5 w-48" />
-            <Skeleton className="h-4 w-72" />
-          </div>
-          <Skeleton className="h-7 w-32 rounded-md" />
-        </div>
-        <div className="overflow-hidden rounded-2xl border border-border bg-background">
-          <div className="flex h-10 items-center border-b border-border bg-muted/60 pl-3">
-            <Skeleton className="h-4 w-44" />
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2">
-            {WORKSPACE_FIELDS.map((field, index) => (
-              <div
-                key={field.id}
-                className={workspaceFieldCellClassName(index, field.span)}
-              >
-                <Skeleton className="size-10 shrink-0 rounded-lg" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-3.5 w-28" />
-                  <Skeleton className="h-4 w-36" />
+  const handleCancel = () => {
+    reset();
+    logo.reset();
+  };
+
+  const busy = isPending || logo.uploading;
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="contents">
+      <SettingsCard className="flex-1">
+        <SettingsCardHeader title="Workspace details" />
+
+        <SettingsFieldRow
+          label="Workspace logo"
+          description="PNG, JPG, GIF or WebP · Max 500 KB"
+          className="py-[18px]"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="relative size-11 shrink-0">
+              <Avatar className="size-11 rounded-[10px] border border-border bg-card">
+                <AvatarImage
+                  src={logoUrl}
+                  alt={workspace.workspaceName}
+                  className="object-contain p-1.5"
+                />
+                <AvatarFallback className="rounded-[10px] bg-foreground text-body-m font-semibold text-background">
+                  {getInitials(workspace.workspaceName)}
+                </AvatarFallback>
+              </Avatar>
+              {logo.uploading ? (
+                <div className="absolute inset-0 flex items-center justify-center rounded-[10px] bg-black/40">
+                  <Spinner className="size-4 text-white" />
                 </div>
-              </div>
-            ))}
+              ) : null}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={logo.open}
+              className={SETTINGS_BUTTON_CLASS}
+            >
+              <Icon icon={Upload04Icon} size={13} strokeWidth={1.8} />
+              Upload logo
+            </Button>
+            {logoUrl ? (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={busy}
+                onClick={logo.remove}
+                className="h-8 px-2.5 text-label font-medium text-muted-foreground hover:text-foreground"
+              >
+                Remove
+              </Button>
+            ) : null}
+            <input
+              ref={logo.inputRef}
+              type="file"
+              accept={SETTINGS_IMAGE_ACCEPT}
+              onChange={logo.handleFileChange}
+              className="sr-only"
+              aria-label="Upload workspace logo"
+            />
           </div>
+        </SettingsFieldRow>
+
+        <SettingsFieldRow
+          label="Name & company"
+          description="Workspace and legal entity."
+          htmlFor={`${id}-name`}
+        >
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <Input
+              id={`${id}-name`}
+              placeholder="Workspace name"
+              aria-label="Workspace name"
+              aria-invalid={!!errors.workspaceName}
+              className={SETTINGS_INPUT_CLASS}
+              {...register("workspaceName", {
+                required: "Workspace name is required",
+              })}
+            />
+            <Input
+              placeholder="Company name"
+              aria-label="Company name"
+              aria-invalid={!!errors.companyName}
+              className={SETTINGS_INPUT_CLASS}
+              {...register("companyName", {
+                required: "Company name is required",
+              })}
+            />
+          </div>
+          {errors.workspaceName || errors.companyName ? (
+            <p className="text-label text-destructive">
+              {errors.workspaceName?.message ?? errors.companyName?.message}
+            </p>
+          ) : null}
+        </SettingsFieldRow>
+
+        <SettingsFieldRow
+          label="Workspace ID"
+          description="Share with Uprevit support."
+          htmlFor={`${id}-workspace-id`}
+        >
+          <div className="relative">
+            <Input
+              id={`${id}-workspace-id`}
+              value={workspaceId}
+              readOnly
+              className={cn(SETTINGS_INPUT_CLASS, "pr-20 tabular-nums")}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={copyWorkspaceId}
+              className="absolute top-1/2 right-1.5 h-6 -translate-y-1/2 gap-1 rounded-sm border-border bg-card px-2 text-caption font-medium shadow-none hover:bg-surface-hover [&_svg]:text-fg-secondary"
+            >
+              <Icon icon={Copy01Icon} size={12} strokeWidth={1.8} />
+              Copy
+            </Button>
+          </div>
+        </SettingsFieldRow>
+
+        <SettingsFieldRow
+          label="Description"
+          description="Scope & markets covered."
+          htmlFor={`${id}-description`}
+          className="border-b-0 md:items-start"
+        >
+          <Textarea
+            id={`${id}-description`}
+            maxLength={WORKSPACE_DESCRIPTION_MAX_LENGTH}
+            aria-invalid={!!errors.description}
+            className="min-h-[78px] resize-none rounded-md bg-card text-body-s leading-[19px] md:text-body-s dark:bg-surface-2"
+            {...register("description", {
+              required: "Workspace description is required",
+            })}
+          />
+          <div className="flex items-center justify-between gap-2 text-caption leading-4">
+            <span className="text-destructive">
+              {errors.description?.message}
+            </span>
+            <span className="text-faint-foreground tabular-nums">
+              {descriptionLength} / {WORKSPACE_DESCRIPTION_MAX_LENGTH} characters
+            </span>
+          </div>
+        </SettingsFieldRow>
+
+        <SettingsCardFooter className="border-t border-separator">
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={!isDirty || busy}
+            onClick={handleCancel}
+            className={cn(SETTINGS_FOOTER_BUTTON_CLASS, "text-muted-foreground")}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            disabled={!isDirty || busy}
+            className={cn(PRIMARY_CTA_CLASS, SETTINGS_FOOTER_BUTTON_CLASS)}
+          >
+            {isPending ? <Spinner className="size-3.5" /> : null}
+            {isPending ? "Saving…" : "Save changes"}
+          </Button>
+        </SettingsCardFooter>
+      </SettingsCard>
+    </form>
+  );
+}
+
+function WorkspaceTab() {
+  const { data, isPending, error, refetch } = useGetWorkspace();
+  const workspace = data?.workspace;
+
+  if (isPending) {
+    return (
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+        <Skeleton className="h-[460px] flex-1 rounded-xl" />
+        <div className="flex w-full flex-col gap-4 lg:w-[392px]">
+          <Skeleton className="h-44 rounded-xl" />
+          <Skeleton className="h-40 rounded-xl" />
         </div>
       </div>
     );
   }
 
-  if (workspaceError && !data) {
+  if ((error && !data) || !workspace) {
     return (
       <ErrorState
         icon={AlertCircleIcon}
         title="Failed to load workspace"
-        onRetry={() => refetchWorkspace()}
+        onRetry={() => refetch()}
       />
     );
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-background p-4">
-        <Avatar className="size-16">
-          <AvatarImage
-            src={workspaceData?.logo}
-            alt={workspaceData?.workspaceName}
-          />
-          <AvatarFallback className="border border-border bg-accent text-base">
-            {workspaceData?.workspaceName
-              ?.split(" ")
-              .map((word: string) => word[0])
-              .join("")
-              .slice(0, 2)
-              .toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-base font-semibold">
-            {workspaceData?.workspaceName}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Manage your workspace settings and organization details.
-          </p>
-        </div>
-        <DialogUpdateWorkspace workspaceData={workspaceData} />
-      </div>
-
-      <div className="overflow-hidden rounded-2xl border border-border bg-background">
-        <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-          <p className="text-sm font-medium">Workspace Information</p>
-          <InfoTooltip content="Organization details and identifiers for your workspace." />
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2">
-          <div className={workspaceFieldCellClassName(0, 1)}>
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-accent/80 text-muted-foreground/60">
-              <Icon icon={IdCardLanyardIcon} size={18} strokeWidth={2} />
-            </div>
-            <div className="min-w-0 space-y-0.5">
-              <p className="text-sm font-normal text-muted-foreground/60">
-                Workspace ID
-              </p>
-              <div className="flex items-center gap-1.5">
-                <p className="truncate font-mono text-sm font-medium">
-                  {displayWorkspaceId || "-"}
-                </p>
-                {workspaceId ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 shrink-0"
-                    onClick={copyWorkspaceId}
-                    aria-label="Copy workspace ID"
-                  >
-                    <Icon icon={Copy01Icon} size={14} strokeWidth={2} />
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          </div>
-
-          {WORKSPACE_FIELDS.map((field, index) => (
-            <div
-              key={field.id}
-              className={workspaceFieldCellClassName(index + 1, field.span)}
-            >
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-accent/80 text-muted-foreground/60 transition-colors duration-150 ease-out group-hover:text-muted-foreground">
-                <Icon icon={field.icon} size={18} strokeWidth={2} />
-              </div>
-              <div className="min-w-0 space-y-0.5">
-                <p className="text-sm font-normal text-muted-foreground/60">
-                  {field.label}
-                </p>
-                <p
-                  className={cn(
-                    "text-sm font-medium",
-                    field.id === "description" && "whitespace-pre-wrap",
-                    field.id !== "description" && "truncate",
-                  )}
-                >
-                  {getFieldValue(field) || "-"}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {isAdmin && workspaceData ? (
-        <WorkflowSettingsCard workspace={workspaceData} />
-      ) : null}
-
-      {workspaceData ? (
-        <SupportSettingsCard workspace={workspaceData} isAdmin={isAdmin} />
-      ) : null}
+    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+      <WorkspaceForm key={workspace._id} workspace={workspace} />
+      <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[392px]">
+        <WorkflowSettingsCard workspace={workspace} />
+        <SupportSettingsCard workspace={workspace} />
+      </aside>
     </div>
   );
 }

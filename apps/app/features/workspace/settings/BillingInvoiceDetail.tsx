@@ -1,19 +1,12 @@
 "use client";
 
-import { ErrorState } from "@/components/common/ErrorState";
-import { useGetBillingInvoice } from "@/hooks/billing/useGetBillingInvoice";
-import { useDownloadBillingInvoice } from "@/hooks/billing/useDownloadBillingInvoice";
-import { useGetPlatformBillingInvoice } from "@/hooks/platform-admin/useGetPlatformBillingInvoice";
-import { useDownloadPlatformBillingInvoice } from "@/hooks/platform-admin/useDownloadPlatformBillingInvoice";
-import { DialogMarkInvoicePaid } from "@/features/platform-admin/DialogMarkInvoicePaid";
-import { Badge } from "@uprevit/ui/components/ui/badge";
-import { Button } from "@uprevit/ui/components/ui/button";
 import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@uprevit/ui/components/ui/frame";
+  AlertCircleIcon,
+  Download04Icon,
+  Invoice01Icon,
+} from "@hugeicons/core-free-icons";
+import { Icon } from "@uprevit/ui/components/common/Icon";
+import { Button } from "@uprevit/ui/components/ui/button";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import { Spinner } from "@uprevit/ui/components/ui/spinner";
 import {
@@ -24,94 +17,63 @@ import {
   TableHeader,
   TableRow,
 } from "@uprevit/ui/components/ui/table";
-import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
-import {
-  formatBillingMoney,
-  invoiceStatusVariant,
-} from "@/utils/billingFormat";
+import { cn } from "@uprevit/ui/lib/utils";
+import { toast } from "sonner";
+import { ErrorState } from "@/components/common/ErrorState";
+import { PanelState } from "@/components/common/PanelState";
+import { DialogMarkInvoicePaid } from "@/features/platform-admin/DialogMarkInvoicePaid";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
+import { ProductPageHeader } from "@/features/workspace/products/product/ProductTabPrimitives";
+import { useDownloadBillingInvoice } from "@/hooks/billing/useDownloadBillingInvoice";
+import { useGetBillingInvoice } from "@/hooks/billing/useGetBillingInvoice";
+import { useDownloadPlatformBillingInvoice } from "@/hooks/platform-admin/useDownloadPlatformBillingInvoice";
+import { useGetPlatformBillingInvoice } from "@/hooks/platform-admin/useGetPlatformBillingInvoice";
 import type { ChargebeeBillingAddress } from "@/types/billing";
 import {
-  Download04Icon,
-  Invoice01Icon,
-  AlertCircleIcon,
-} from "@hugeicons/core-free-icons";
-import { Icon } from "@uprevit/ui/components/common/Icon";
-import Link from "next/link";
-import { toast } from "sonner";
-import { cn } from "@uprevit/ui/lib/utils";
+  formatBillingMoney,
+  formatInvoiceStatus,
+  invoiceStatusTone,
+} from "@/utils/billingFormat";
+import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
+import {
+  SettingsCard,
+  SettingsCardHeader,
+  SettingsDetailRow,
+  SettingsDotChip,
+} from "./SettingsPrimitives";
 
-function formatBillingAddress(address: ChargebeeBillingAddress): string[] {
+const HEAD_CLASS =
+  "h-9 px-3 py-0 text-label xl:text-label font-medium text-muted-foreground first:pl-5 last:pr-5";
+const CELL_CLASS = "px-3 py-3 first:pl-5 last:pr-5";
+
+function formatBillingAddress(address: ChargebeeBillingAddress) {
   const name = [address.firstName, address.lastName].filter(Boolean).join(" ");
   const cityLine = [address.city, address.state, address.zip]
     .filter(Boolean)
     .join(", ");
+  const streetLine = [address.line1, address.line2].filter(Boolean).join(", ");
 
-  return [
-    name,
-    address.company,
-    address.line1,
-    address.line2,
-    cityLine,
-    address.country,
-  ].filter((line): line is string => Boolean(line?.trim()));
-}
-
-function TotalsRow({
-  label,
-  value,
-  emphasize,
-  destructive,
-}: {
-  label: string;
-  value: string;
-  emphasize?: boolean;
-  destructive?: boolean;
-}) {
-  return (
-    <Frame stacked dense spacing="sm" className="w-full">
-      <FrameHeader className="flex flex-row items-center justify-between gap-3">
-        <span
-          className={cn(
-            "text-sm",
-            emphasize ? "font-semibold text-foreground" : "text-muted-foreground",
-          )}
-        >
-          {label}
-        </span>
-        <span
-          className={cn(
-            "text-sm tabular-nums",
-            emphasize && "font-semibold",
-            destructive && "font-semibold text-destructive",
-          )}
-        >
-          {value}
-        </span>
-      </FrameHeader>
-    </Frame>
-  );
+  return {
+    company: address.company || name,
+    lines: [
+      address.company ? name : null,
+      [streetLine, cityLine, address.country].filter(Boolean).join(", "),
+    ].filter((line): line is string => Boolean(line?.trim())),
+  };
 }
 
 type BillingInvoiceDetailProps = {
   workspaceId: string;
   invoiceId: string;
-  backHref?: string;
   apiScope?: "workspace" | "platform-admin";
-  showBackLink?: boolean;
-  edgeConnected?: boolean;
 };
 
 function BillingInvoiceDetail({
   workspaceId,
   invoiceId,
-  backHref = "/settings?tab=billing",
   apiScope = "workspace",
-  showBackLink,
-  edgeConnected = false,
 }: BillingInvoiceDetailProps) {
   const isPlatformAdmin = apiScope === "platform-admin";
-  const shouldShowBackLink =
-    showBackLink ?? !isPlatformAdmin;
   const workspaceInvoice = useGetBillingInvoice(
     workspaceId,
     invoiceId,
@@ -128,21 +90,19 @@ function BillingInvoiceDetail({
     invoiceId,
   );
 
-  const { data: invoice, isLoading, isError, error, refetch } =
-    apiScope === "platform-admin" ? platformInvoice : workspaceInvoice;
-  const downloadInvoice =
-    apiScope === "platform-admin" ? platformDownload : workspaceDownload;
+  const { data: invoice, isLoading, isError, error, refetch } = isPlatformAdmin
+    ? platformInvoice
+    : workspaceInvoice;
+  const downloadInvoice = isPlatformAdmin ? platformDownload : workspaceDownload;
 
   const handleDownload = () => {
     downloadInvoice.mutate(undefined, {
       onSuccess: (data) => {
-        const downloadUrl =
-          data.pdfDownloadUrl ?? data.downloads[0]?.downloadUrl;
+        const downloadUrl = data.pdfDownloadUrl ?? data.downloads[0]?.downloadUrl;
         if (!downloadUrl) {
           toast.error("Invoice PDF is not available");
           return;
         }
-
         window.open(downloadUrl, "_blank", "noopener,noreferrer");
       },
       onError: (downloadError) => {
@@ -157,29 +117,25 @@ function BillingInvoiceDetail({
 
   if (isLoading) {
     return (
-      <div className={cn("flex flex-col", !edgeConnected && "gap-2")}>
-        <Skeleton className={cn("h-20 w-full", !edgeConnected && "rounded-xl")} />
-        <Skeleton className={cn("h-56 w-full", !edgeConnected && "rounded-xl")} />
-        <div className="grid gap-2 md:grid-cols-2">
-          <Skeleton className="h-48 rounded-xl" />
-          <Skeleton className="h-48 rounded-xl" />
+      <div className="flex flex-col">
+        <Skeleton className="h-[104px] w-full rounded-none" />
+        <div className="flex flex-col gap-5 p-5">
+          <Skeleton className="h-56 rounded-xl" />
+          <div className="flex flex-col gap-5 lg:flex-row">
+            <Skeleton className="h-60 flex-1 rounded-xl" />
+            <Skeleton className="h-60 rounded-xl lg:w-[412px]" />
+          </div>
         </div>
       </div>
     );
   }
 
   if (isError || !invoice) {
-    const message =
-      error instanceof Error ? error.message : "Unable to load invoice.";
+    const message = error instanceof Error ? error.message : "Unable to load invoice.";
     const isNotFound = message.toLowerCase().includes("not found");
 
     return (
-      <div className={cn("space-y-4", edgeConnected ? "p-4" : undefined)}>
-        {shouldShowBackLink ? (
-          <Button variant="ghost" size="sm" className="-ml-2 w-fit" asChild>
-            <Link href={backHref}>Back to invoices</Link>
-          </Button>
-        ) : null}
+      <div className="p-5">
         <ErrorState
           icon={AlertCircleIcon}
           title={isNotFound ? "Invoice not found" : "Failed to load invoice"}
@@ -195,231 +151,205 @@ function BillingInvoiceDetail({
   }
 
   const currencyCode = invoice.currencyCode;
-  const addressLines = invoice.billingAddress
+  const money = (amount: number) => formatBillingMoney(amount, currencyCode);
+  const address = invoice.billingAddress
     ? formatBillingAddress(invoice.billingAddress)
-    : [];
+    : null;
   const amountDuePositive = invoice.amountDue > 0;
+  const meta = [
+    invoice.date ? `Issued ${formatToLocalDate(invoice.date)}` : null,
+    invoice.dueDate ? `Due ${formatToLocalDate(invoice.dueDate)}` : null,
+  ].filter(Boolean);
 
   return (
     <div className="flex flex-col">
-      {/* Header — edge-connected when used in platform admin */}
-      <div
-        className={cn(
-          "flex flex-col gap-3 border-b border-border bg-background sm:flex-row sm:items-center sm:justify-between",
-          edgeConnected ? "px-4 py-4" : "rounded-xl border p-4",
-        )}
-      >
-        <div className="min-w-0 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold">Invoice {invoice.id}</h2>
-            <Badge
-              variant={invoiceStatusVariant(invoice.status)}
-              className="capitalize"
+      <ProductPageHeader
+        title={
+          <span className="flex flex-wrap items-center gap-2.5">
+            Invoice {invoice.id}
+            <SettingsDotChip tone={invoiceStatusTone(invoice.status)}>
+              {formatInvoiceStatus(invoice.status)}
+            </SettingsDotChip>
+          </span>
+        }
+        description={meta.length ? meta.join(" · ") : undefined}
+        actions={
+          <>
+            {isPlatformAdmin && amountDuePositive ? (
+              <DialogMarkInvoicePaid
+                workspaceId={workspaceId}
+                invoiceId={invoice.id}
+                amountDue={money(invoice.amountDue)}
+              />
+            ) : null}
+            <Button
+              type="button"
+              onClick={handleDownload}
+              disabled={downloadInvoice.isPending}
+              className={cn(PRIMARY_CTA_CLASS, "gap-1.5")}
             >
-              {invoice.status.replace(/_/g, " ")}
-            </Badge>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            <span>
-              Issued{" "}
-              <span className="font-medium text-foreground">
-                {invoice.date ? formatToLocalDate(invoice.date) : "—"}
-              </span>
-            </span>
-            <span>
-              Due{" "}
-              <span className="font-medium text-foreground">
-                {invoice.dueDate ? formatToLocalDate(invoice.dueDate) : "—"}
-              </span>
-            </span>
-          </div>
-        </div>
+              {downloadInvoice.isPending ? (
+                <Spinner className="size-3.5" />
+              ) : (
+                <Icon icon={Download04Icon} size={15} strokeWidth={2} />
+              )}
+              Download PDF
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          {isPlatformAdmin && amountDuePositive ? (
-            <DialogMarkInvoicePaid
-              workspaceId={workspaceId}
-              invoiceId={invoice.id}
-              amountDue={formatBillingMoney(invoice.amountDue, currencyCode)}
-            />
-          ) : null}
-          <Button
-            onClick={handleDownload}
-            disabled={downloadInvoice.isPending}
-            size="sm"
-            className="w-fit shrink-0"
-          >
-            {downloadInvoice.isPending ? (
-              <Spinner className="size-4" />
-            ) : (
-              <Icon icon={Download04Icon} size={14} strokeWidth={2} />
-            )}
-            Download PDF
-          </Button>
-        </div>
-      </div>
-
-      {/* Line items */}
-      <div className="border-b border-border">
-        <div className="flex h-10 shrink-0 items-center border-b border-border bg-muted/60 pl-3 pr-2">
-          <p className="text-sm font-medium">Line items</p>
-        </div>
-        {invoice.lineItems.length === 0 ? (
-          <div className="flex h-32 flex-col items-center justify-center gap-2 text-center">
-            <Icon
+      <div className="flex flex-col gap-5 p-5">
+        <SettingsCard>
+          <SettingsCardHeader
+            className="py-3.5"
+            title={
+              <>
+                Line items
+                <span className="rounded-sm bg-muted px-1.5 py-px text-caption font-medium text-muted-foreground tabular-nums dark:bg-surface-3">
+                  {invoice.lineItems.length}
+                </span>
+              </>
+            }
+          />
+          {invoice.lineItems.length === 0 ? (
+            <PanelState
               icon={Invoice01Icon}
-              size={24}
-              strokeWidth={2}
-              className="text-muted-foreground/30"
+              title="No line items"
+              description="This invoice has no line items."
             />
-            <p className="text-sm text-muted-foreground">
-              No line items on this invoice.
-            </p>
-          </div>
-        ) : (
-          <div className="w-full overflow-hidden">
-            <Table className="table-fixed w-full min-w-[36rem]">
-              <TableHeader className="bg-muted">
-                <TableRow className="h-10 hover:bg-transparent">
-                  <TableHead className="h-10 border-r border-border text-xs font-medium text-muted-foreground/60 last:border-r-0">
-                    Description
-                  </TableHead>
-                  <TableHead className="h-10 border-r border-border text-right text-xs font-medium text-muted-foreground/60 last:border-r-0">
-                    Qty
-                  </TableHead>
-                  <TableHead className="h-10 border-r border-border text-right text-xs font-medium text-muted-foreground/60 last:border-r-0">
-                    Unit price
-                  </TableHead>
-                  <TableHead className="h-10 border-r border-border text-right text-xs font-medium text-muted-foreground/60 last:border-r-0">
-                    Amount
-                  </TableHead>
-                  <TableHead className="h-10 text-xs font-medium text-muted-foreground/60">
-                    Period
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {invoice.lineItems.map((item) => (
-                  <TableRow key={item.id} className="hover:bg-muted/50">
-                    <TableCell className="py-3 font-medium">
-                      {item.description ?? "—"}
-                    </TableCell>
-                    <TableCell className="py-3 text-right">
-                      {item.quantity}
-                    </TableCell>
-                    <TableCell className="py-3 text-right">
-                      {formatBillingMoney(item.unitAmount, currencyCode)}
-                    </TableCell>
-                    <TableCell className="py-3 text-right font-medium">
-                      {formatBillingMoney(item.amount, currencyCode)}
-                    </TableCell>
-                    <TableCell className="py-3 text-sm text-muted-foreground">
-                      {item.dateFrom && item.dateTo
-                        ? `${formatToLocalDate(item.dateFrom)} – ${formatToLocalDate(item.dateTo)}`
-                        : "—"}
-                    </TableCell>
+          ) : (
+            <div className="w-full overflow-x-auto">
+              <Table className="w-full min-w-[720px] table-fixed">
+                <TableHeader className="border-b border-separator bg-muted/60">
+                  <TableRow className="border-b-0 hover:bg-transparent">
+                    <TableHead className={HEAD_CLASS}>Description</TableHead>
+                    <TableHead className={cn(HEAD_CLASS, "w-[230px]")}>
+                      Billing period
+                    </TableHead>
+                    <TableHead className={cn(HEAD_CLASS, "w-[72px] text-right")}>
+                      Qty
+                    </TableHead>
+                    <TableHead className={cn(HEAD_CLASS, "w-[130px] text-right")}>
+                      Unit price
+                    </TableHead>
+                    <TableHead className={cn(HEAD_CLASS, "w-[140px] text-right")}>
+                      Amount
+                    </TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </div>
-
-      <div className="grid gap-4 p-4 md:grid-cols-2">
-        {/* Totals */}
-        <div className="space-y-2">
-          <p className="text-sm font-medium">Totals</p>
-          <div className="flex flex-col gap-1.5">
-            <TotalsRow
-              label="Subtotal"
-              value={formatBillingMoney(invoice.subTotal, currencyCode)}
-            />
-            {typeof invoice.tax === "number" ? (
-              <TotalsRow
-                label="Tax"
-                value={formatBillingMoney(invoice.tax, currencyCode)}
-              />
-            ) : null}
-            {typeof invoice.creditsApplied === "number" &&
-            invoice.creditsApplied > 0 ? (
-              <TotalsRow
-                label="Credits applied"
-                value={`-${formatBillingMoney(invoice.creditsApplied, currencyCode)}`}
-              />
-            ) : null}
-            <TotalsRow
-              label="Total"
-              value={formatBillingMoney(invoice.total, currencyCode)}
-              emphasize
-            />
-            <TotalsRow
-              label="Amount paid"
-              value={formatBillingMoney(invoice.amountPaid, currencyCode)}
-            />
-            <TotalsRow
-              label="Amount due"
-              value={formatBillingMoney(invoice.amountDue, currencyCode)}
-              destructive={amountDuePositive}
-            />
-          </div>
-        </div>
-
-        {/* Billing details */}
-        <div className="space-y-2">
-          <p className="text-sm font-medium">Billing details</p>
-          <Frame stacked dense spacing="sm" className="w-full">
-            <FrameHeader>
-              <FrameTitle className="text-xs font-normal uppercase tracking-wide text-muted-foreground">
-                Address
-              </FrameTitle>
-            </FrameHeader>
-            <FramePanel>
-              {addressLines.length > 0 ? (
-                <address className="space-y-0.5 text-sm not-italic">
-                  {addressLines.map((line, index) => (
-                    <div
-                      key={line}
-                      className={
-                        index === 0 ? "font-medium" : "text-muted-foreground"
-                      }
+                </TableHeader>
+                <TableBody>
+                  {invoice.lineItems.map((item) => (
+                    <TableRow
+                      key={item.id}
+                      className="border-b border-separator last:border-b-0 hover:bg-transparent"
                     >
+                      <TableCell
+                        className={cn(
+                          CELL_CLASS,
+                          "text-body-s font-medium whitespace-normal text-foreground",
+                        )}
+                      >
+                        {item.description ?? "—"}
+                      </TableCell>
+                      <TableCell className={cn(CELL_CLASS, "text-body-s text-fg-secondary tabular-nums")}>
+                        {item.dateFrom && item.dateTo
+                          ? `${formatToLocalDate(item.dateFrom)} – ${formatToLocalDate(item.dateTo)}`
+                          : "—"}
+                      </TableCell>
+                      <TableCell className={cn(CELL_CLASS, "text-right text-body-s text-foreground tabular-nums")}>
+                        {item.quantity}
+                      </TableCell>
+                      <TableCell className={cn(CELL_CLASS, "text-right text-body-s text-muted-foreground tabular-nums")}>
+                        {money(item.unitAmount)}
+                      </TableCell>
+                      <TableCell className={cn(CELL_CLASS, "text-right text-body-s font-semibold text-foreground tabular-nums")}>
+                        {money(item.amount)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </SettingsCard>
+
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
+          <SettingsCard className="flex-1">
+            <SettingsCardHeader title="Billing details" />
+            <div className="flex flex-1 flex-col gap-1 px-5 py-4">
+              <span className="text-caption leading-4 text-muted-foreground">
+                Billed to
+              </span>
+              {address ? (
+                <address className="flex flex-col gap-1 not-italic">
+                  <span className="text-body-m leading-5 font-semibold text-foreground">
+                    {address.company}
+                  </span>
+                  {address.lines.map((line) => (
+                    <span key={line} className="text-body-s leading-5 text-fg-secondary">
                       {line}
-                    </div>
+                    </span>
                   ))}
                 </address>
               ) : (
-                <p className="text-sm text-muted-foreground">
+                <span className="text-body-s text-muted-foreground">
                   No billing address on file.
-                </p>
+                </span>
               )}
-            </FramePanel>
-          </Frame>
+            </div>
+            <div className="grid border-t border-separator bg-subtle sm:grid-cols-2">
+              {[
+                { label: "Customer ID", value: invoice.customerId },
+                { label: "Subscription ID", value: invoice.subscriptionId ?? "—" },
+              ].map((reference) => (
+                <div
+                  key={reference.label}
+                  className="flex min-w-0 flex-col gap-1 border-separator px-5 py-3 max-sm:border-b sm:border-r sm:last:border-r-0"
+                >
+                  <span className="text-caption leading-4 text-muted-foreground">
+                    {reference.label}
+                  </span>
+                  <span className="truncate text-body-s leading-4 text-foreground tabular-nums">
+                    {reference.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </SettingsCard>
 
-          <div className="grid gap-1.5 sm:grid-cols-2">
-            <Frame stacked dense spacing="sm" className="w-full">
-              <FrameHeader>
-                <FrameTitle className="text-xs font-normal uppercase tracking-wide text-muted-foreground">
-                  Customer ID
-                </FrameTitle>
-              </FrameHeader>
-              <FramePanel>
-                <p className="break-all font-mono text-xs">{invoice.customerId}</p>
-              </FramePanel>
-            </Frame>
-            <Frame stacked dense spacing="sm" className="w-full">
-              <FrameHeader>
-                <FrameTitle className="text-xs font-normal uppercase tracking-wide text-muted-foreground">
-                  Subscription ID
-                </FrameTitle>
-              </FrameHeader>
-              <FramePanel>
-                <p className="break-all font-mono text-xs">
-                  {invoice.subscriptionId ?? "—"}
-                </p>
-              </FramePanel>
-            </Frame>
-          </div>
+          <SettingsCard className="lg:w-[412px] lg:shrink-0">
+            <SettingsCardHeader title="Totals" />
+            <dl className="flex flex-col gap-3 px-5 py-4">
+              <SettingsDetailRow label="Subtotal" value={money(invoice.subTotal)} />
+              {typeof invoice.tax === "number" ? (
+                <SettingsDetailRow label="Tax" value={money(invoice.tax)} />
+              ) : null}
+              {invoice.creditsApplied ? (
+                <SettingsDetailRow
+                  label="Credits applied"
+                  value={`-${money(invoice.creditsApplied)}`}
+                />
+              ) : null}
+            </dl>
+            <dl className="flex flex-col gap-3 border-t border-separator px-5 py-4">
+              <SettingsDetailRow label="Total" value={money(invoice.total)} />
+              <SettingsDetailRow label="Amount paid" value={money(invoice.amountPaid)} />
+            </dl>
+            <div className="mt-auto flex items-center justify-between gap-4 border-t border-separator bg-subtle px-5 py-4">
+              <span className="text-body-s font-semibold text-foreground">
+                Amount due
+              </span>
+              <span
+                className={cn(
+                  "font-sans text-[22px] leading-7 font-semibold tracking-[-0.025em] tabular-nums",
+                  amountDuePositive ? "text-destructive" : "text-foreground",
+                )}
+              >
+                {money(invoice.amountDue)}
+              </span>
+            </div>
+          </SettingsCard>
         </div>
       </div>
     </div>

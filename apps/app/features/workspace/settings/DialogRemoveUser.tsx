@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
+import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { Field, FieldGroup } from "@uprevit/ui/components/ui/field";
 import {
@@ -20,17 +20,18 @@ import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 export interface DialogRemoveUserProps {
   userId: string;
   userName: string;
-  trigger: React.ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 export default function DialogRemoveUser({
   userId,
   userName,
-  trigger,
+  open,
+  onOpenChange,
 }: DialogRemoveUserProps) {
   const inputId = useId();
   const [value, setValue] = useState("");
-  const [open, setOpen] = useState(false);
   const { mutate: removeUser, isPending } = useRemoveUser();
 
   const disabled = value !== userName || isPending;
@@ -40,14 +41,14 @@ export default function DialogRemoveUser({
 
     removeUser(userId, {
       onSuccess: () => {
-        setOpen(false);
+        onOpenChange(false);
         setValue("");
       },
     });
   }
 
   function handleOpenChange(nextOpen: boolean) {
-    setOpen(nextOpen);
+    onOpenChange(nextOpen);
     if (!nextOpen) {
       setValue("");
     }
@@ -55,9 +56,8 @@ export default function DialogRemoveUser({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
       <AppDialogContent
-        title="Remove from workspace"
+        title={`Remove ${userName}`}
         description={`Remove ${userName} from this workspace.`}
         variant="confirm-destructive"
         size="md"

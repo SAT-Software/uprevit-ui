@@ -31,9 +31,6 @@ export default function PlatformAdminWorkspaceInvoiceDetailPage() {
             workspaceId={workspaceId}
             invoiceId={invoiceId}
             apiScope="platform-admin"
-            backHref={`/platform-admin/workspaces/${workspaceId}/invoices`}
-            showBackLink={false}
-            edgeConnected
           />
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
-import { Badge } from "@uprevit/ui/components/ui/badge";
+import { Invoice01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Table,
   TableBody,
@@ -9,12 +10,19 @@ import {
   TableHeader,
   TableRow,
 } from "@uprevit/ui/components/ui/table";
+import { cn } from "@uprevit/ui/lib/utils";
+import { SettingsDotChip } from "@/features/workspace/settings/SettingsPrimitives";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 import {
   formatBillingMoney,
-  invoiceStatusVariant,
+  formatInvoiceStatus,
+  invoiceStatusTone,
 } from "@/utils/billingFormat";
 import type { ChargebeeInvoice } from "@/types/billing";
+
+const HEAD_CLASS =
+  "h-9 px-3 py-0 text-label xl:text-label font-medium text-muted-foreground first:pl-4 last:pr-4";
+const CELL_CLASS = "px-3 py-2 first:pl-4 last:pr-4";
 
 export function BillingInvoicesTable({
   invoices,
@@ -24,24 +32,16 @@ export function BillingInvoicesTable({
   onInvoiceClick: (invoiceId: string) => void;
 }) {
   return (
-    <div className="w-full overflow-hidden border-b border-border">
-      <Table className="table-fixed w-full min-w-[32rem]">
-        <TableHeader className="bg-muted">
-          <TableRow className="h-10 hover:bg-transparent">
-            <TableHead className="h-10 border-r border-border text-xs font-medium text-muted-foreground/60 last:border-r-0">
-              Invoice
-            </TableHead>
-            <TableHead className="h-10 border-r border-border text-xs font-medium text-muted-foreground/60 last:border-r-0">
-              Date
-            </TableHead>
-            <TableHead className="h-10 border-r border-border text-xs font-medium text-muted-foreground/60 last:border-r-0">
-              Status
-            </TableHead>
-            <TableHead className="h-10 border-r border-border text-right text-xs font-medium text-muted-foreground/60 last:border-r-0">
-              Total
-            </TableHead>
-            <TableHead className="h-10 text-right text-xs font-medium text-muted-foreground/60">
-              Due
+    <div className="w-full overflow-x-auto">
+      <Table className="w-full min-w-[640px] table-fixed">
+        <TableHeader className="border-y border-separator bg-muted/60">
+          <TableRow className="border-b-0 hover:bg-transparent">
+            <TableHead className={HEAD_CLASS}>Invoice</TableHead>
+            <TableHead className={cn(HEAD_CLASS, "w-[160px]")}>Date</TableHead>
+            <TableHead className={cn(HEAD_CLASS, "w-[160px]")}>Status</TableHead>
+            <TableHead className={cn(HEAD_CLASS, "w-[150px] text-right")}>Total</TableHead>
+            <TableHead className={cn(HEAD_CLASS, "w-[150px] text-right")}>
+              Amount due
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -49,36 +49,46 @@ export function BillingInvoicesTable({
           {invoices.map((invoice) => (
             <TableRow
               key={invoice.id}
-              className="cursor-pointer hover:bg-muted/50"
+              className="h-[54px] cursor-pointer border-b border-separator transition-colors duration-150 ease-out last:border-b-0 hover:bg-subtle dark:hover:bg-surface-2"
               onClick={() => onInvoiceClick(invoice.id)}
             >
-              <TableCell className="py-3 font-mono text-xs">
+              <TableCell className={CELL_CLASS}>
                 <button
                   type="button"
-                  className="rounded-sm hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={(event) => {
                     event.stopPropagation();
                     onInvoiceClick(invoice.id);
                   }}
                 >
-                  {invoice.id}
+                  <span className="flex size-[26px] shrink-0 items-center justify-center rounded-md border border-stroke-primary bg-subtle text-icon dark:border-edge-2 dark:bg-surface-2">
+                    <Icon icon={Invoice01Icon} size={13} strokeWidth={1.8} />
+                  </span>
+                  <span className="truncate text-body-s font-medium text-foreground tabular-nums">
+                    {invoice.id}
+                  </span>
                 </button>
               </TableCell>
-              <TableCell className="py-3">
+              <TableCell className={cn(CELL_CLASS, "text-body-s text-fg-secondary tabular-nums")}>
                 {invoice.date ? formatToLocalDate(invoice.date) : "—"}
               </TableCell>
-              <TableCell className="py-3">
-                <Badge
-                  variant={invoiceStatusVariant(invoice.status)}
-                  className="capitalize"
-                >
-                  {invoice.status.replace(/_/g, " ")}
-                </Badge>
+              <TableCell className={CELL_CLASS}>
+                <SettingsDotChip tone={invoiceStatusTone(invoice.status)}>
+                  {formatInvoiceStatus(invoice.status)}
+                </SettingsDotChip>
               </TableCell>
-              <TableCell className="py-3 text-right">
+              <TableCell className={cn(CELL_CLASS, "text-right text-body-s font-semibold text-foreground tabular-nums")}>
                 {formatBillingMoney(invoice.total, invoice.currencyCode)}
               </TableCell>
-              <TableCell className="py-3 text-right">
+              <TableCell
+                className={cn(
+                  CELL_CLASS,
+                  "text-right text-body-s tabular-nums",
+                  invoice.amountDue > 0
+                    ? "font-semibold text-foreground"
+                    : "text-muted-foreground",
+                )}
+              >
                 {formatBillingMoney(invoice.amountDue, invoice.currencyCode)}
               </TableCell>
             </TableRow>

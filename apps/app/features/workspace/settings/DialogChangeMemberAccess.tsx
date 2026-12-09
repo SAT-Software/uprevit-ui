@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useAuth } from "react-oidc-context";
 import {
   Alert02Icon,
-  ArrowDown01Icon,
   ArrowUpRight01Icon,
   Cancel01Icon,
   RefreshIcon,
@@ -15,7 +14,7 @@ import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Badge } from "@uprevit/ui/components/ui/badge";
 import { Button } from "@uprevit/ui/components/ui/button";
-import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
+import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import {
   Field,
   FieldContent,
@@ -48,13 +47,20 @@ import {
   getMemberAccessOptionValue,
   type AccessOptionValue,
 } from "./memberAccessOptions";
-import { UserTypeBadge } from "./UserTypeBadge";
 
 function plural(count: number, word: string) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
-export function DialogChangeMemberAccess({ user }: { user: User }) {
+export function DialogChangeMemberAccess({
+  user,
+  open,
+  onOpenChange,
+}: {
+  user: User;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const id = useId();
   const isAdminMember = user.userType === "admin";
   const options = isAdminMember ? ADMIN_ACCESS_OPTIONS : MEMBER_ACCESS_OPTIONS;
@@ -62,7 +68,6 @@ export function DialogChangeMemberAccess({ user }: { user: User }) {
     userType: user.userType ?? null,
     isManager: user.isManager === true,
   });
-  const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<AccessOptionValue>(current);
   const { mutate: updateAccess, isPending } = useUpdateUserAccess();
   const auth = useAuth();
@@ -82,7 +87,7 @@ export function DialogChangeMemberAccess({ user }: { user: User }) {
   const checking = changed && losesEditAccess && blockersQuery.isFetching;
 
   function handleOpenChange(nextOpen: boolean) {
-    setOpen(nextOpen);
+    onOpenChange(nextOpen);
     setSelected(current);
   }
 
@@ -92,7 +97,7 @@ export function DialogChangeMemberAccess({ user }: { user: User }) {
       { userId: user._id, access: next },
       {
         onSuccess: () => {
-          setOpen(false);
+          onOpenChange(false);
           if (user.cognitoSub && user.cognitoSub === auth.user?.profile?.sub) {
             void auth.signinSilent().catch(() => undefined);
           }
@@ -108,17 +113,6 @@ export function DialogChangeMemberAccess({ user }: { user: User }) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 max-w-full gap-1 px-1"
-          aria-label={`Change access for ${user.name}`}
-        >
-          <UserTypeBadge userType={user.userType} isManager={user.isManager} />
-          <Icon icon={ArrowDown01Icon} size={12} strokeWidth={2} />
-        </Button>
-      </DialogTrigger>
       <AppDialogContent
         title="Change access"
         description={`Choose what ${user.name} can do in this workspace.`}
