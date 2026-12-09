@@ -65,7 +65,7 @@ export function getUsageAttention(summary: WorkspaceBillingSummary) {
     percent: percentOf(summary.limitStatus[item.key]),
   })).filter(
     ({ metric, percent }) =>
-      metric.limit > 0 && (metric.overLimit || percent >= NEAR_LIMIT_PERCENT),
+      metric.overLimit || (metric.limit > 0 && percent >= NEAR_LIMIT_PERCENT),
   );
 }
 
@@ -101,9 +101,11 @@ function UsageAlert({ summary }: { summary: WorkspaceBillingSummary }) {
           : ` · ${formatAmount(remaining)} remaining before ${periodEnd}`}
       </span>
       <span className="ml-auto text-label leading-4 text-muted-foreground">
-        {summary.enforcementMode === "block"
-          ? "Blocked when over limit"
-          : "Overage allowed · Admins notified"}
+        {!summary.limitsEnabled
+          ? "Limit enforcement is off"
+          : summary.enforcementMode === "block"
+            ? "Blocked when over limit"
+            : "Overage allowed · Admins notified"}
       </span>
     </SettingsCard>
   );

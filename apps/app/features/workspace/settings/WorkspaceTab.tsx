@@ -117,6 +117,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="contents">
+      <fieldset disabled={isPending} className="contents">
       <SettingsCard className="flex-1">
         <SettingsCardHeader title="Workspace details" />
 
@@ -277,6 +278,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
           </Button>
         </SettingsCardFooter>
       </SettingsCard>
+      </fieldset>
     </form>
   );
 }

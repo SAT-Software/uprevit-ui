@@ -165,9 +165,11 @@ function BillingTab() {
                 <SettingsDetailRow
                   label="Over limit"
                   value={
-                    account.limits.enforcementMode === "block"
-                      ? "Blocked"
-                      : "Overage allowed"
+                    !account.limitsEnabled
+                      ? "Not enforced"
+                      : account.limits.enforcementMode === "block"
+                        ? "Blocked"
+                        : "Overage allowed"
                   }
                 />
               </dl>

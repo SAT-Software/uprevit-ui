@@ -97,9 +97,11 @@ function ProfileForm({ user }: { user: User }) {
     (avatarValue ? resolveAssetUrl(avatarValue, user.profileAvatar) : "");
 
   const onSubmit = (values: ProfileFormValues) => {
-    const payload = avatar.sizeBytes
-      ? { ...values, profileAvatarSizeBytes: avatar.sizeBytes }
-      : values;
+    const payload = {
+      ...values,
+      email: user.email,
+      ...(avatar.sizeBytes ? { profileAvatarSizeBytes: avatar.sizeBytes } : {}),
+    };
     updateUser(payload, {
       onSuccess: () => {
         reset(values);
@@ -121,6 +123,7 @@ function ProfileForm({ user }: { user: User }) {
       noValidate
       className="contents"
     >
+      <fieldset disabled={isPending} className="contents">
       <SettingsCard className="flex-1">
         <SettingsCardHeader
           title="Personal information"
@@ -293,6 +296,7 @@ function ProfileForm({ user }: { user: User }) {
           </Button>
         </SettingsCardFooter>
       </SettingsCard>
+      </fieldset>
     </form>
   );
 }
