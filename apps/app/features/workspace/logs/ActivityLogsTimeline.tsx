@@ -186,7 +186,7 @@ function ChangeLine({
   );
 }
 
-function ActivityLogChangeItem({ change }: { change: AuditLogV2Change }) {
+export function ActivityLogChangeItem({ change }: { change: AuditLogV2Change }) {
   const hasFrom = hasChangeValue(change.from);
   const hasTo = hasChangeValue(change.to);
 

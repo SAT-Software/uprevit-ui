@@ -3,7 +3,7 @@ import { useAuth } from "react-oidc-context";
 import { getResponseError } from "@/lib/api-error";
 import type { WorkspaceBillingSummary } from "@/types/billing";
 
-export function useGetBillingSummary() {
+export function useGetBillingSummary({ enabled = true }: { enabled?: boolean } = {}) {
   const auth = useAuth();
 
   return useQuery({
@@ -27,6 +27,6 @@ export function useGetBillingSummary() {
       const json = await response.json();
       return json.data as WorkspaceBillingSummary;
     },
-    enabled: auth.isAuthenticated,
+    enabled: auth.isAuthenticated && enabled,
   });
 }

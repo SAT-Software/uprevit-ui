@@ -4,6 +4,8 @@ import { useId } from "react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { useAuth } from "react-oidc-context";
 import { isAdminProfile } from "@/utils/isAdmin";
+import { cn } from "@uprevit/ui/lib/utils";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
@@ -18,7 +20,6 @@ import {
   Delete02Icon,
   MailSend01Icon,
   UserAdd01Icon,
-  MailAccount01Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
@@ -85,9 +86,9 @@ export function InviteMembersDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button size="sm">
-          <Icon icon={MailAccount01Icon} size={14} strokeWidth={2} />
-          Invite Users
+        <Button className={cn(PRIMARY_CTA_CLASS, "gap-1.5")}>
+          <Icon icon={UserAdd01Icon} size={15} strokeWidth={2} />
+          Invite users
         </Button>
       </DialogTrigger>
       <AppDialogContent

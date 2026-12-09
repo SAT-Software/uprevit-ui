@@ -1,23 +1,10 @@
 "use client";
 
-import { ErrorState } from "@/components/common/ErrorState";
-import { useState } from "react";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
-import { useGetBillingSummary } from "@/hooks/billing/useGetBillingSummary";
-import { useUpdateBillingPreferences } from "@/hooks/billing/useUpdateBillingPreferences";
-import { UsageMetricCard } from "@/features/billing/UsageMetricCard";
-import { Badge } from "@uprevit/ui/components/ui/badge";
+import { useId, useState } from "react";
+import { AlertCircleIcon, Calendar03Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
-import { Field, FieldLabel } from "@uprevit/ui/components/ui/field";
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@uprevit/ui/components/ui/hover-card";
-import {
-  InputGroup,
-  InputGroupInput,
-} from "@uprevit/ui/components/ui/input-group";
+import { Input } from "@uprevit/ui/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -25,487 +12,475 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@uprevit/ui/components/ui/select";
-import { Separator } from "@uprevit/ui/components/ui/separator";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
-import {
-  AlertCircleIcon,
-  DashboardBrowsingIcon,
-  LimitationIcon,
-} from "@hugeicons/core-free-icons";
-import { Icon } from "@uprevit/ui/components/common/Icon";
+import { Spinner } from "@uprevit/ui/components/ui/spinner";
 import { cn } from "@uprevit/ui/lib/utils";
-import { formatUploadVolumeDisplay } from "@/utils/formatUploadVolume";
-import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
-import { getBillingStatusLabel } from "@/utils/billingStatusDisplay";
+import { ErrorState } from "@/components/common/ErrorState";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
+import { useGetBillingSummary } from "@/hooks/billing/useGetBillingSummary";
+import { useUpdateBillingPreferences } from "@/hooks/billing/useUpdateBillingPreferences";
 import type {
-  BillingAccountStatus,
   EnforcementMode,
+  LimitStatusMetric,
   WorkspaceBillingSummary,
 } from "@/types/billing";
-import type { BillingPreferencesInput } from "@/hooks/billing/useUpdateBillingPreferences";
+import { getBillingStatusLabel } from "@/utils/billingStatusDisplay";
+import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
+import { formatUploadVolumeDisplay } from "@/utils/formatUploadVolume";
+import {
+  SETTINGS_FOOTER_BUTTON_CLASS,
+  SETTINGS_INPUT_CLASS,
+  SettingsCard,
+  SettingsCardFooter,
+  SettingsCardHeader,
+  SettingsDotChip,
+  SettingsFieldRow,
+  SettingsChip,
+  SettingsMeter,
+} from "./SettingsPrimitives";
 
-function billingStatusTone(
-  status: BillingAccountStatus,
-  pastDue?: boolean | null,
-): string {
-  if (pastDue || status === "past_due") return "bg-amber-500";
-  if (status === "active") return "bg-emerald-500";
-  if (status === "cancelled") return "bg-muted-foreground/50";
-  return "bg-sky-500";
+const NEAR_LIMIT_PERCENT = 80;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const METRICS = [
+  { key: "seats", label: "Full seats", unit: "seats" },
+  { key: "approverSeats", label: "Approver seats", unit: "seats" },
+  { key: "exports", label: "Monthly exports", unit: "exports" },
+  { key: "uploadGb", label: "Upload volume", unit: "GB" },
+] as const;
+
+const ENFORCEMENT_LABELS: Record<EnforcementMode, string> = {
+  overage: "Allow overage — notify admins",
+  block: "Block when over limit",
+};
+
+function percentOf(metric: LimitStatusMetric) {
+  return metric.limit > 0 ? Math.round((metric.used / metric.limit) * 100) : 0;
 }
 
-function UsagePeriodHoverCard({
-  status,
-  pastDue,
-  periodStart,
-  periodEnd,
-  periodSource,
-  limitsEnabled,
-}: {
-  status: BillingAccountStatus;
-  pastDue?: boolean | null;
-  periodStart: string;
-  periodEnd: string;
-  periodSource: "chargebee" | "internal";
-  limitsEnabled: boolean;
-}) {
-  const statusLabel = getBillingStatusLabel(status, pastDue);
-  const periodLabel =
-    periodSource === "chargebee" ? "Subscription term" : "Billing period";
-
-  return (
-    <HoverCard openDelay={150} closeDelay={100}>
-      <HoverCardTrigger asChild>
-        <Button
-          variant="outline"
-          size="icon-xs"
-          aria-label="View billing period overview"
-        >
-          <Icon icon={DashboardBrowsingIcon} size={14} strokeWidth={2} />
-        </Button>
-      </HoverCardTrigger>
-      <HoverCardContent align="end" className="w-72 p-0">
-        <div className="px-4 py-3">
-          <p className="text-sm font-medium text-foreground">{periodLabel}</p>
-          <p className="text-xs text-muted-foreground">
-            {formatToLocalDate(periodStart)} – {formatToLocalDate(periodEnd)}
-          </p>
-        </div>
-
-        <Separator />
-
-        <div className="flex flex-col gap-3 px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span
-                className={cn(
-                  "ml-0.5 size-2.5 shrink-0 rounded-full",
-                  billingStatusTone(status, pastDue),
-                )}
-              />
-              <p className="text-xs text-muted-foreground">Status</p>
-            </div>
-            <p className="text-xs font-medium capitalize text-foreground">
-              {statusLabel}
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <Icon
-                icon={LimitationIcon}
-                size={14}
-                strokeWidth={2}
-                className="text-muted-foreground/70"
-              />
-              <p className="text-xs text-muted-foreground">Limit enforcement</p>
-            </div>
-            <p
-              className={cn(
-                "text-xs font-medium",
-                limitsEnabled ? "text-foreground" : "text-muted-foreground",
-              )}
-            >
-              {limitsEnabled ? "On" : "Off"}
-            </p>
-          </div>
-        </div>
-      </HoverCardContent>
-    </HoverCard>
+export function getUsageAttention(summary: WorkspaceBillingSummary) {
+  return METRICS.map((item) => ({
+    ...item,
+    metric: summary.limitStatus[item.key],
+    percent: percentOf(summary.limitStatus[item.key]),
+  })).filter(
+    ({ metric, percent }) =>
+      metric.overLimit || (metric.limit > 0 && percent >= NEAR_LIMIT_PERCENT),
   );
 }
 
-function UsageLimitEnforcementForm({
-  summary,
-  isSaving,
-  onSaved,
-  onSave,
-}: {
-  summary: WorkspaceBillingSummary;
-  isSaving: boolean;
-  onSaved: () => void | Promise<void>;
-  onSave: (
-    input: BillingPreferencesInput,
-    options?: { onSuccess?: () => void | Promise<void> },
-  ) => void;
-}) {
-  const [enforcementMode, setEnforcementMode] = useState(
-    summary.enforcementMode,
-  );
-  const [exportsLimit, setExportsLimit] = useState(
-    String(summary.usageLimits.exports),
-  );
-  const [uploadGbLimit, setUploadGbLimit] = useState(
-    String(summary.usageLimits.uploadGb),
-  );
-  const [formDirty, setFormDirty] = useState(false);
+function formatAmount(value: number) {
+  return Number.isInteger(value)
+    ? value.toLocaleString()
+    : value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+}
 
-  const markDirty = () => {
-    if (!formDirty) {
-      setFormDirty(true);
-    }
-  };
+function UsageAlert({ summary }: { summary: WorkspaceBillingSummary }) {
+  const attention = getUsageAttention(summary).sort(
+    (a, b) => b.percent - a.percent,
+  );
+  const top = attention[0];
+  if (!top) return null;
 
-  const exportsTrimmed = exportsLimit.trim();
-  const uploadGbTrimmed = uploadGbLimit.trim();
-  const parsedExports = Number(exportsTrimmed);
-  const parsedUploadGb = Number(uploadGbTrimmed);
-  const limitsValid =
-    exportsTrimmed !== "" &&
-    uploadGbTrimmed !== "" &&
-    Number.isInteger(parsedExports) &&
-    parsedExports >= 0 &&
-    Number.isFinite(parsedUploadGb) &&
-    parsedUploadGb >= 0;
-
-  const savePreferences = () => {
-    if (!limitsValid) return;
-    onSave(
-      {
-        enforcementMode,
-        exports: parsedExports,
-        uploadGb: parsedUploadGb,
-      },
-      {
-        onSuccess: async () => {
-          await onSaved();
-          setFormDirty(false);
-        },
-      },
-    );
-  };
+  const remaining = Math.max(top.metric.limit - top.metric.used, 0);
+  const periodEnd = formatToLocalDate(summary.period.end);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-background">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium">Limit enforcement</p>
-          <InfoTooltip content="Choose whether over-limit usage is allowed or blocked for exports, uploads, and seats." />
-        </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={savePreferences}
-          disabled={!formDirty || !limitsValid || isSaving}
-        >
-          <Icon icon={LimitationIcon} size={16} strokeWidth={2} />
-          Save preferences
-        </Button>
-      </div>
+    <SettingsCard className="flex-row flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5">
+      <SettingsDotChip tone={top.metric.overLimit ? "destructive" : "warning"}>
+        {top.metric.overLimit ? "Over limit" : "Near limit"}
+      </SettingsDotChip>
+      <span className="text-body-s leading-4 font-semibold text-foreground">
+        {top.label} {top.key === "uploadGb" ? "is" : "are"}{" "}
+        {top.metric.overLimit ? "over the limit" : `at ${top.percent}%`}
+      </span>
+      <span className="text-label leading-4 text-muted-foreground tabular-nums">
+        {formatAmount(top.metric.used)} of {formatAmount(top.metric.limit)} used
+        {top.metric.overLimit
+          ? ""
+          : ` · ${formatAmount(remaining)} remaining before ${periodEnd}`}
+      </span>
+      <span className="ml-auto text-label leading-4 text-muted-foreground">
+        {!summary.limitsEnabled
+          ? "Limit enforcement is off"
+          : summary.enforcementMode === "block"
+            ? "Blocked when over limit"
+            : "Overage allowed · Admins notified"}
+      </span>
+    </SettingsCard>
+  );
+}
 
-      <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-3">
-        <Field>
-          <FieldLabel htmlFor="enforcement-mode">Enforcement mode</FieldLabel>
-          <Select
-            value={enforcementMode}
-            onValueChange={(value) => {
-              markDirty();
-              setEnforcementMode(value as EnforcementMode);
-            }}
-            disabled={isSaving}
-          >
-            <SelectTrigger id="enforcement-mode" className="h-9 w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="overage">Allow overage</SelectItem>
-              <SelectItem value="block">Block when over limit</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-
-        <Field>
-          <FieldLabel htmlFor="exports-limit">Export limit</FieldLabel>
-          <InputGroup size="md">
-            <InputGroupInput
-              id="exports-limit"
-              type="number"
-              min={0}
-              step={1}
-              value={exportsLimit}
-              onChange={(event) => {
-                markDirty();
-                setExportsLimit(event.target.value);
-              }}
-              disabled={isSaving}
-            />
-          </InputGroup>
-        </Field>
-
-        <Field>
-          <FieldLabel htmlFor="upload-limit">Upload limit (GB)</FieldLabel>
-          <InputGroup size="md">
-            <InputGroupInput
-              id="upload-limit"
-              type="number"
-              min={0}
-              step={0.1}
-              value={uploadGbLimit}
-              onChange={(event) => {
-                markDirty();
-                setUploadGbLimit(event.target.value);
-              }}
-              disabled={isSaving}
-            />
-          </InputGroup>
-        </Field>
-
-        <p className="text-xs text-muted-foreground lg:col-span-3">
-          Full and Approver seat limits are set from your subscription and cannot be changed here.
-        </p>
-      </div>
+function FreezeNotice({ message }: { message: string }) {
+  return (
+    <div
+      role="status"
+      className="flex items-center gap-2.5 rounded-xl border border-warning/30 bg-warning-soft px-5 py-3.5 text-body-s text-warning-strong dark:bg-warning/10"
+    >
+      <Icon icon={AlertCircleIcon} size={15} strokeWidth={1.8} className="shrink-0" />
+      {message}
     </div>
   );
 }
 
-function UsageTab() {
-  const {
-    data,
-    isPending: isLoading,
-    isError,
-    error,
-    refetch,
-  } = useGetBillingSummary();
-  const updatePreferences = useUpdateBillingPreferences();
-  const [formResetKey, setFormResetKey] = useState(0);
+function UsageMetricCell({
+  label,
+  metric,
+  value,
+  unit,
+  footer,
+}: {
+  label: string;
+  metric: LimitStatusMetric;
+  value: string;
+  unit: string;
+  footer: string;
+}) {
+  const percent = percentOf(metric);
+  const tone = metric.overLimit
+    ? "destructive"
+    : percent >= NEAR_LIMIT_PERCENT
+      ? "warning"
+      : "neutral";
+  const toneText =
+    tone === "destructive"
+      ? "text-destructive"
+      : tone === "warning"
+        ? "text-warning-strong"
+        : undefined;
 
-  const handlePreferencesSaved = async () => {
-    await refetch();
-    setFormResetKey((key) => key + 1);
+  return (
+    <div className="flex min-w-0 flex-col gap-2.5 border-r border-separator px-5 py-4 last:border-r-0">
+      <div className="flex items-center justify-between gap-2 text-label leading-4">
+        <span className="text-muted-foreground">{label}</span>
+        <span className={cn("font-medium text-foreground tabular-nums", toneText)}>
+          {percent}%
+        </span>
+      </div>
+      <div className="flex items-baseline gap-1.5">
+        <span className="font-sans text-[22px] leading-7 font-semibold tracking-[-0.025em] text-foreground tabular-nums">
+          {value}
+        </span>
+        <span className="text-body-s leading-4 text-muted-foreground tabular-nums">
+          / {formatAmount(metric.limit)} {unit}
+        </span>
+      </div>
+      <SettingsMeter percent={percent} tone={tone} />
+      <span className={cn("text-label leading-4 text-muted-foreground tabular-nums", toneText)}>
+        {footer}
+      </span>
+    </div>
+  );
+}
+
+function BillingCycleCard({ summary }: { summary: WorkspaceBillingSummary }) {
+  const { limitStatus, usage } = summary;
+  const [now] = useState(() => Date.now());
+  const start = new Date(summary.period.start).getTime();
+  const end = new Date(summary.period.end).getTime();
+  const totalDays = Math.max(Math.round((end - start) / DAY_MS), 1);
+  const elapsedDays = Math.min(
+    Math.max(Math.ceil((now - start) / DAY_MS), 1),
+    totalDays,
+  );
+  const uploadVolume = formatUploadVolumeDisplay(usage.uploadBytes, usage.uploadGb);
+  const remainingLabel = (metric: LimitStatusMetric, noun: string) =>
+    metric.overLimit
+      ? `${formatAmount(metric.used - metric.limit)} over limit`
+      : `${formatAmount(Math.max(metric.limit - metric.used, 0))} ${noun}`;
+  const statusLabel = getBillingStatusLabel(
+    summary.account.status,
+    summary.account.pastDue,
+  );
+
+  return (
+    <SettingsCard>
+      <SettingsCardHeader
+        title={
+          <>
+            Current billing cycle
+            <SettingsDotChip
+              tone={
+                summary.account.pastDue
+                  ? "destructive"
+                  : summary.account.status === "active"
+                    ? "success"
+                    : "info"
+              }
+            >
+              {statusLabel}
+            </SettingsDotChip>
+            <SettingsChip className="font-normal text-fg-secondary tabular-nums">
+              <Icon icon={Calendar03Icon} size={12} strokeWidth={1.8} className="text-icon" />
+              {formatToLocalDate(summary.period.start)} → {formatToLocalDate(summary.period.end)}
+            </SettingsChip>
+          </>
+        }
+        aside={
+          <div className="flex w-[220px] flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-2 tabular-nums">
+              <span>
+                <span className="font-medium text-foreground">Day {elapsedDays}</span> of{" "}
+                {totalDays}
+              </span>
+              <span>Resets {formatToLocalDate(summary.period.end)}</span>
+            </div>
+            <SettingsMeter percent={(elapsedDays / totalDays) * 100} />
+          </div>
+        }
+      />
+      <div className="overflow-x-auto">
+        <div className="grid min-w-[680px] grid-cols-4">
+        <UsageMetricCell
+          label="Full seats"
+          metric={limitStatus.seats}
+          value={formatAmount(limitStatus.seats.used)}
+          unit="seats"
+          footer={remainingLabel(limitStatus.seats, "available")}
+        />
+        <UsageMetricCell
+          label="Approver seats"
+          metric={limitStatus.approverSeats}
+          value={formatAmount(limitStatus.approverSeats.used)}
+          unit="seats"
+          footer={remainingLabel(limitStatus.approverSeats, "available")}
+        />
+        <UsageMetricCell
+          label="Monthly exports"
+          metric={limitStatus.exports}
+          value={formatAmount(limitStatus.exports.used)}
+          unit="exports"
+          footer={remainingLabel(limitStatus.exports, "remaining")}
+        />
+        <UsageMetricCell
+          label="Upload volume"
+          metric={limitStatus.uploadGb}
+          value={uploadVolume.primary}
+          unit="GB"
+          footer={`${uploadVolume.secondary} used`}
+        />
+        </div>
+      </div>
+    </SettingsCard>
+  );
+}
+
+function LimitEnforcementCard({
+  summary,
+  onSaved,
+}: {
+  summary: WorkspaceBillingSummary;
+  onSaved: () => Promise<unknown>;
+}) {
+  const id = useId();
+  const updatePreferences = useUpdateBillingPreferences();
+  const [enforcementMode, setEnforcementMode] = useState(summary.enforcementMode);
+  const [exportsLimit, setExportsLimit] = useState(String(summary.usageLimits.exports));
+  const [uploadGbLimit, setUploadGbLimit] = useState(String(summary.usageLimits.uploadGb));
+
+  const parsedExports = Number(exportsLimit.trim());
+  const parsedUploadGb = Number(uploadGbLimit.trim());
+  const limitsValid =
+    exportsLimit.trim() !== "" &&
+    uploadGbLimit.trim() !== "" &&
+    Number.isInteger(parsedExports) &&
+    parsedExports >= 0 &&
+    Number.isFinite(parsedUploadGb) &&
+    parsedUploadGb >= 0;
+  const dirty =
+    enforcementMode !== summary.enforcementMode ||
+    parsedExports !== summary.usageLimits.exports ||
+    parsedUploadGb !== summary.usageLimits.uploadGb;
+  const isSaving = updatePreferences.isPending;
+
+  const savePreferences = () => {
+    if (!limitsValid) return;
+    updatePreferences.mutate(
+      { enforcementMode, exports: parsedExports, uploadGb: parsedUploadGb },
+      { onSuccess: () => onSaved() },
+    );
   };
 
-  if (isLoading) {
-    return (
-      <div className="-m-2 flex flex-col">
-        <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-          <div className="flex items-center gap-2">
-            <p className="text-sm font-medium">Usage & limits</p>
-            <InfoTooltip content="Review workspace usage for the current billing period and configure export and upload limit enforcement." />
-          </div>
-          <Skeleton className="h-7 w-28 rounded-md" />
+  return (
+    <SettingsCard className="flex-1">
+      <SettingsCardHeader
+        title="Limit enforcement"
+        description="Configure export and upload thresholds for the current billing cycle."
+      />
+      <SettingsFieldRow
+        label="Enforcement mode"
+        description="Notify admins on overage or block when over limit."
+        htmlFor={`${id}-mode`}
+      >
+        <Select
+          value={enforcementMode}
+          onValueChange={(value) => setEnforcementMode(value as EnforcementMode)}
+          disabled={isSaving}
+        >
+          <SelectTrigger
+            id={`${id}-mode`}
+            className="h-9 w-full rounded-md text-body-s md:ml-auto md:max-w-[256px]"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(ENFORCEMENT_LABELS).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </SettingsFieldRow>
+      <SettingsFieldRow
+        label="Monthly thresholds"
+        description="Applies to exports and file uploads."
+        htmlFor={`${id}-exports`}
+        className="border-b-0"
+      >
+        <div className="grid w-full gap-2.5 sm:grid-cols-2 md:ml-auto md:max-w-[306px] lg:grid-cols-1 xl:grid-cols-2">
+          {[
+            {
+              id: `${id}-exports`,
+              label: "Export limit",
+              suffix: "exports / mo",
+              value: exportsLimit,
+              step: 1,
+              onChange: setExportsLimit,
+            },
+            {
+              id: `${id}-upload`,
+              label: "Upload limit in GB",
+              suffix: "GB / mo",
+              value: uploadGbLimit,
+              step: 0.1,
+              onChange: setUploadGbLimit,
+            },
+          ].map((field) => (
+            <div key={field.id} className="relative">
+              <Input
+                id={field.id}
+                type="number"
+                min={0}
+                step={field.step}
+                aria-label={field.label}
+                value={field.value}
+                disabled={isSaving}
+                onChange={(event) => field.onChange(event.target.value)}
+                className={cn(SETTINGS_INPUT_CLASS, "pr-[84px] tabular-nums")}
+              />
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-caption text-muted-foreground">
+                {field.suffix}
+              </span>
+            </div>
+          ))}
         </div>
-        <div className="flex flex-col gap-2 p-2">
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-            <Skeleton className="h-36 rounded-2xl" />
-            <Skeleton className="h-36 rounded-2xl" />
-            <Skeleton className="h-36 rounded-2xl" />
-            <Skeleton className="h-36 rounded-2xl" />
-            <Skeleton className="h-36 rounded-2xl" />
-          </div>
-          <Skeleton className="h-48 rounded-2xl" />
+        {!limitsValid ? (
+          <p className="text-label text-destructive md:text-right">
+            Enter a whole number of exports and a non-negative upload limit.
+          </p>
+        ) : null}
+      </SettingsFieldRow>
+      <SettingsCardFooter className="justify-between border-t border-separator">
+        <span className="text-label leading-4 text-muted-foreground">
+          Seat limits come from your subscription.
+        </span>
+        <Button
+          type="button"
+          onClick={savePreferences}
+          disabled={!dirty || !limitsValid || isSaving}
+          className={cn(PRIMARY_CTA_CLASS, SETTINGS_FOOTER_BUTTON_CLASS)}
+        >
+          {isSaving ? <Spinner className="size-3.5" /> : null}
+          {isSaving ? "Saving…" : "Save preferences"}
+        </Button>
+      </SettingsCardFooter>
+    </SettingsCard>
+  );
+}
+
+function SsoCard({ enabled }: { enabled: boolean }) {
+  return (
+    <SettingsCard className="lg:w-[340px] lg:shrink-0">
+      <SettingsCardHeader
+        title="SSO add-on"
+        description="Single sign-on for workspace authentication."
+        aside={
+          <SettingsDotChip tone={enabled ? "success" : "neutral"}>
+            {enabled ? "Enabled" : "Not included"}
+          </SettingsDotChip>
+        }
+      />
+      <p className="px-5 py-4 text-body-s leading-5 text-muted-foreground">
+        {enabled
+          ? "Members sign in through your identity provider, so workspace access follows your company accounts."
+          : "Add SSO to let members sign in through your identity provider. Contact Uprevit support to enable it."}
+      </p>
+      <SettingsCardFooter className="justify-start border-t border-separator">
+        <span className="text-label leading-4 text-muted-foreground">
+          Managed through your subscription plan.
+        </span>
+      </SettingsCardFooter>
+    </SettingsCard>
+  );
+}
+
+function UsageTab() {
+  const { data, isPending, isError, error, refetch } = useGetBillingSummary();
+  const [formKey, setFormKey] = useState(0);
+
+  if (isPending) {
+    return (
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-14 rounded-xl" />
+        <Skeleton className="h-48 rounded-xl" />
+        <div className="flex flex-col gap-4 lg:flex-row">
+          <Skeleton className="h-64 flex-1 rounded-xl" />
+          <Skeleton className="h-64 rounded-xl lg:w-[340px]" />
         </div>
       </div>
     );
   }
 
   if (isError || !data) {
-    const errorMessage =
-      isError && error instanceof Error ? error.message.toLowerCase() : "";
-    const isAccessFrozen = errorMessage.includes("workspace access is frozen");
-    const isUsageFrozen = errorMessage.includes("workspace usage is frozen");
-
+    const message = error instanceof Error ? error.message.toLowerCase() : "";
+    if (message.includes("workspace access is frozen")) {
+      return <FreezeNotice message="Workspace access is frozen by a platform operator." />;
+    }
+    if (message.includes("workspace usage is frozen")) {
+      return (
+        <FreezeNotice message="Workspace usage is frozen. Invites, exports, and uploads are blocked." />
+      );
+    }
     return (
-      <div className="-m-2 flex flex-col">
-        <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-          <p className="text-sm font-medium">Usage & limits</p>
-          <InfoTooltip content="Review workspace usage for the current billing period and configure export and upload limit enforcement." />
-        </div>
-        <div className="p-2">
-          {isAccessFrozen || isUsageFrozen ? (
-            <div className="flex items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/50 dark:bg-amber-950/30">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-amber-200 bg-amber-100 text-amber-700 dark:border-amber-900/50 dark:bg-amber-900/40 dark:text-amber-300">
-                <Icon icon={AlertCircleIcon} size={16} strokeWidth={2} />
-              </div>
-              <p className="text-sm text-amber-900 dark:text-amber-100">
-                {isAccessFrozen
-                  ? "Workspace access is frozen by a platform operator."
-                  : "Workspace usage is frozen. Invites, exports, and uploads are blocked."}
-              </p>
-            </div>
-          ) : (
-            <ErrorState
-              icon={AlertCircleIcon}
-              title="Failed to load usage information"
-              description="Something went wrong while fetching your usage for this period."
-              onRetry={() => refetch()}
-            />
-          )}
-        </div>
-      </div>
+      <ErrorState
+        icon={AlertCircleIcon}
+        title="Failed to load usage information"
+        description="Something went wrong while fetching your usage for this period."
+        onRetry={() => refetch()}
+      />
     );
   }
 
-  const hasOverage =
-    data.limitStatus.seats.overLimit ||
-    data.limitStatus.approverSeats.overLimit ||
-    data.limitStatus.exports.overLimit ||
-    data.limitStatus.uploadGb.overLimit;
-  const uploadVolume = formatUploadVolumeDisplay(
-    data.usage.uploadBytes,
-    data.usage.uploadGb,
-  );
-
   return (
-    <div className="-m-2 flex flex-col">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium">Usage & limits</p>
-          <InfoTooltip content="Review workspace usage for the current billing period and configure export and upload limit enforcement." />
-        </div>
-        <UsagePeriodHoverCard
-          status={data.account.status}
-          pastDue={data.account.pastDue}
-          periodStart={data.period.start}
-          periodEnd={data.period.end}
-          periodSource={data.period.source}
-          limitsEnabled={data.limitsEnabled}
-        />
-      </div>
-
-      <div className="flex flex-col gap-2 p-2">
-        {hasOverage && data.enforcementMode === "overage" ? (
-          <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-900/50 dark:bg-amber-950/30">
-            <Icon
-              icon={AlertCircleIcon}
-              size={14}
-              strokeWidth={2}
-              className="shrink-0 text-amber-700 dark:text-amber-300"
-            />
-            <p className="text-xs text-amber-900 dark:text-amber-100">
-              Usage exceeds configured limits this period.
-            </p>
-          </div>
-        ) : null}
-
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-          <UsageMetricCard
-            label="Full seats"
-            info="Active Admins and Users. Manager-only members are free and don't use a seat."
-            used={data.usage.activeSeats}
-            included={data.usageLimits.seats}
-            unit="seats"
-            usedValue={data.limitStatus.seats.used}
-            limitValue={data.limitStatus.seats.limit}
-            isOverLimit={data.limitStatus.seats.overLimit}
-            isAtLimit={
-              !data.limitStatus.seats.overLimit &&
-              data.usageLimits.seats > 0 &&
-              data.limitStatus.seats.used >= data.limitStatus.seats.limit
-            }
-            colorClass="from-sky-400 via-sky-500 to-sky-600"
-          />
-          <UsageMetricCard
-            label="Approver seats"
-            info="Active Approvers. They can view the workspace and act on workflows assigned to them."
-            used={data.usage.seatClasses.approver}
-            included={data.usageLimits.approverSeats}
-            unit="seats"
-            usedValue={data.limitStatus.approverSeats.used}
-            limitValue={data.limitStatus.approverSeats.limit}
-            isOverLimit={data.limitStatus.approverSeats.overLimit}
-            isAtLimit={
-              !data.limitStatus.approverSeats.overLimit &&
-              data.usageLimits.approverSeats > 0 &&
-              data.limitStatus.approverSeats.used >= data.limitStatus.approverSeats.limit
-            }
-            colorClass="from-violet-400 via-violet-500 to-violet-600"
-          />
-          <UsageMetricCard
-            label="Exports"
-            info="Total product exports generated during this billing period."
-            used={data.usage.exports}
-            included={data.usageLimits.exports}
-            unit="exports"
-            usedValue={data.limitStatus.exports.used}
-            limitValue={data.limitStatus.exports.limit}
-            isOverLimit={data.limitStatus.exports.overLimit}
-            isAtLimit={
-              !data.limitStatus.exports.overLimit &&
-              data.usageLimits.exports > 0 &&
-              data.limitStatus.exports.used >= data.limitStatus.exports.limit
-            }
-            colorClass="from-amber-400 via-amber-500 to-amber-600"
-          />
-          <UsageMetricCard
-            label="Upload volume"
-            info="Total source file upload volume used during this billing period."
-            used={uploadVolume.primary}
-            included={data.usageLimits.uploadGb}
-            unit="GB"
-            usedValue={data.limitStatus.uploadGb.used}
-            limitValue={data.limitStatus.uploadGb.limit}
-            secondaryUsed={`${uploadVolume.secondary}`}
-            isOverLimit={data.limitStatus.uploadGb.overLimit}
-            isAtLimit={
-              !data.limitStatus.uploadGb.overLimit &&
-              data.usageLimits.uploadGb > 0 &&
-              data.limitStatus.uploadGb.used >= data.limitStatus.uploadGb.limit
-            }
-            colorClass="from-emerald-400 via-emerald-500 to-emerald-600"
-          />
-
-          <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-background">
-            <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-              <p className="text-sm font-medium">SSO add-on</p>
-              <InfoTooltip content="Single sign-on add-on status for your workspace subscription." />
-            </div>
-            <div className="flex h-full flex-col justify-between gap-3 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-normal text-muted-foreground/60">
-                  Single sign-on status
-                </p>
-                <Badge variant="outline">
-                  {data.addOns.ssoEnabled ? "Enabled" : "Disabled"}
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Managed through your subscription plan.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <UsageLimitEnforcementForm
-          key={formResetKey}
+    <div className="flex flex-col gap-4">
+      {data.freezes?.accessFreeze.enabled ? (
+        <FreezeNotice message="Workspace access is frozen by a platform operator." />
+      ) : data.freezes?.usageFreeze.enabled ? (
+        <FreezeNotice message="Workspace usage is frozen. Invites, exports, and uploads are blocked." />
+      ) : null}
+      <UsageAlert summary={data} />
+      <BillingCycleCard summary={data} />
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
+        <LimitEnforcementCard
+          key={formKey}
           summary={data}
-          isSaving={updatePreferences.isPending}
-          onSaved={handlePreferencesSaved}
-          onSave={(input, options) => updatePreferences.mutate(input, options)}
+          onSaved={async () => {
+            await refetch();
+            setFormKey((key) => key + 1);
+          }}
         />
-
-        {(data.freezes?.usageFreeze.enabled ||
-          data.freezes?.accessFreeze.enabled) && (
-          <div className="flex items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/50 dark:bg-amber-950/30">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-amber-200 bg-amber-100 text-amber-700 dark:border-amber-900/50 dark:bg-amber-900/40 dark:text-amber-300">
-              <Icon icon={AlertCircleIcon} size={16} strokeWidth={2} />
-            </div>
-            <p className="text-sm text-amber-900 dark:text-amber-100">
-              {data.freezes.accessFreeze.enabled
-                ? "Workspace access is frozen by a platform operator."
-                : "Workspace usage is frozen. Invites, exports, and uploads are blocked."}
-            </p>
-          </div>
-        )}
+        <SsoCard enabled={data.addOns.ssoEnabled} />
       </div>
     </div>
   );

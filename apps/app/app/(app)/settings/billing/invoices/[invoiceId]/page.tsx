@@ -1,14 +1,12 @@
 "use client";
 
-import { InfoTooltip } from "@/components/common/InfoTooltip";
-import BillingInvoiceDetail from "@/features/workspace/settings/BillingInvoiceDetail";
-import { ThemeToggle } from "@uprevit/ui/components/common/ThemeToggle";
-import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
-import { isManagerProfile } from "@/utils/isAdmin";
-import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
+import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
+import BillingInvoiceDetail from "@/features/workspace/settings/BillingInvoiceDetail";
+import { isManagerProfile } from "@/utils/isAdmin";
 
 export default function BillingInvoicePage() {
   const params = useParams<{ invoiceId: string }>();
@@ -26,34 +24,16 @@ export default function BillingInvoicePage() {
   }, [auth.isAuthenticated, auth.isLoading, isManager, router]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-        <div className="flex items-center gap-2">
-          <h1 className="text-sm font-medium">Invoice details</h1>
-          <InfoTooltip content="Line items, totals, and the invoice PDF." />
-        </div>
-        <ThemeToggle />
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {!ready ? (
-          <div className="flex flex-col">
-            <Skeleton className="h-20 w-full rounded-none" />
-            <Skeleton className="h-56 w-full rounded-none" />
-          </div>
-        ) : workspaceId ? (
-          <BillingInvoiceDetail
-            workspaceId={workspaceId}
-            invoiceId={invoiceId}
-            showBackLink={false}
-            edgeConnected
-          />
-        ) : (
-          <p className="p-4 text-sm text-muted-foreground">
-            Workspace not found. Sign out and sign in again.
-          </p>
-        )}
-      </div>
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      {!ready ? (
+        <Skeleton className="h-[104px] w-full rounded-none" />
+      ) : workspaceId ? (
+        <BillingInvoiceDetail workspaceId={workspaceId} invoiceId={invoiceId} />
+      ) : (
+        <p className="p-5 text-body-s text-muted-foreground">
+          Workspace not found. Sign out and sign in again.
+        </p>
+      )}
     </div>
   );
 }

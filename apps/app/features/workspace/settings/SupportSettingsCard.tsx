@@ -1,51 +1,40 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
-import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 import { Switch } from "@uprevit/ui/components/ui/switch";
 import { useUpdateWorkspace } from "@/hooks/workspace/useUpdateWorkspace";
 import type { Workspace } from "@/types/workspace";
+import { SettingsCard, SettingsCardHeader } from "./SettingsPrimitives";
 
-export function SupportSettingsCard({
-  workspace,
-  isAdmin,
-}: {
-  workspace: Workspace;
-  isAdmin: boolean;
-}) {
+export function SupportSettingsCard({ workspace }: { workspace: Workspace }) {
   const queryClient = useQueryClient();
   const { mutate: updateWorkspace, isPending } = useUpdateWorkspace();
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-background">
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-        <p className="text-sm font-medium">Support</p>
-        <InfoTooltip content="Helps the Uprevit team troubleshoot issues reported from this workspace." />
-      </div>
-      <div className="flex items-start justify-between gap-4 p-4">
-        <div className="flex flex-col gap-2 md:max-w-xl">
-          <FormFieldLabel
+    <SettingsCard>
+      <SettingsCardHeader
+        title="Support & diagnostics"
+        aside="Privacy"
+        className="px-[18px]"
+      />
+      <div className="flex items-start justify-between gap-4 px-[18px] py-4">
+        <div className="flex flex-col gap-1">
+          <label
             htmlFor="support-replay-enabled"
-            label="Session replay for support"
-          />
-          <p className="text-sm text-muted-foreground">
-            When on, Uprevit records a masked replay of activity for signed-in
-            members of this workspace so our team can see what happened when
-            someone reports an issue. Text, form inputs, images and documents
-            are hidden in the replay. Screenshots are only sent when someone
-            adds them to a support message.
+            className="text-body-s leading-4 font-medium text-foreground"
+          >
+            Session replay for support
+          </label>
+          <p className="text-label leading-[17px] text-muted-foreground">
+            Records a masked replay of member activity so Uprevit support can
+            see what happened when someone reports an issue. Text, inputs,
+            images and documents are hidden.
           </p>
-          {!isAdmin ? (
-            <p className="text-xs text-muted-foreground/70">
-              Only workspace admins can change this setting.
-            </p>
-          ) : null}
         </div>
         <Switch
           id="support-replay-enabled"
           checked={workspace.supportReplayEnabled === true}
-          disabled={!isAdmin || isPending}
+          disabled={isPending}
           onCheckedChange={(supportReplayEnabled) =>
             updateWorkspace(
               { supportReplayEnabled },
@@ -55,8 +44,9 @@ export function SupportSettingsCard({
               },
             )
           }
+          className="mt-0.5"
         />
       </div>
-    </div>
+    </SettingsCard>
   );
 }

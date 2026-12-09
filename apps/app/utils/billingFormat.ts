@@ -10,10 +10,15 @@ export function formatBillingMoney(
   }).format(amount / 100);
 }
 
-export function invoiceStatusVariant(
+export function invoiceStatusTone(
   status: string,
-): "default" | "secondary" | "destructive" | "outline" {
-  if (status === "paid") return "default";
-  if (status === "payment_due" || status === "not_paid") return "destructive";
-  return "secondary";
+): "success" | "warning" | "info" | "neutral" {
+  if (status === "paid") return "success";
+  if (status === "payment_due" || status === "not_paid") return "warning";
+  if (status === "posted" || status === "pending") return "info";
+  return "neutral";
+}
+
+export function formatInvoiceStatus(status: string) {
+  return status.replace(/_/g, " ");
 }
