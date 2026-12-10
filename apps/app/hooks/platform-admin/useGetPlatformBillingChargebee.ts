@@ -3,7 +3,10 @@ import { useAuth } from "react-oidc-context";
 import { fetchPlatformAdmin } from "@/hooks/platform-admin/fetchPlatformAdmin";
 import type { BillingChargebeeDetail } from "@/types/billing";
 
-export function useGetPlatformBillingChargebee(workspaceId: string) {
+export function useGetPlatformBillingChargebee(
+  workspaceId: string,
+  options?: { enabled?: boolean },
+) {
   const auth = useAuth();
 
   return useQuery({
@@ -13,6 +16,6 @@ export function useGetPlatformBillingChargebee(workspaceId: string) {
         `/api/platform-admin/workspaces/${workspaceId}/chargebee`,
         { auth, signal },
       ),
-    enabled: auth.isAuthenticated && Boolean(workspaceId),
+    enabled: (options?.enabled ?? true) && auth.isAuthenticated && Boolean(workspaceId),
   });
 }

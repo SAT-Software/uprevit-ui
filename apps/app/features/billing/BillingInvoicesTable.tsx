@@ -26,9 +26,11 @@ const CELL_CLASS = "px-3 py-2 first:pl-4 last:pr-4";
 
 export function BillingInvoicesTable({
   invoices,
+  netTermDays,
   onInvoiceClick,
 }: {
   invoices: ChargebeeInvoice[];
+  netTermDays?: number;
   onInvoiceClick: (invoiceId: string) => void;
 }) {
   const [now] = useState(() => Date.now());
@@ -49,7 +51,7 @@ export function BillingInvoicesTable({
         </TableHeader>
         <TableBody>
           {invoices.map((invoice) => {
-            const statusDisplay = getInvoiceStatusDisplay(invoice, now);
+            const statusDisplay = getInvoiceStatusDisplay(invoice, now, netTermDays);
             return (
               <TableRow
                 key={invoice.id}

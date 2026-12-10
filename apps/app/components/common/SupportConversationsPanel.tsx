@@ -360,9 +360,10 @@ function SupportTicketCard({
 }) {
   const lastIsHeader = HEADER_LINE_PATTERN.test(ticket.last_message?.split("\n")[0] ?? "");
   const firstMessage = useSupportTicketFirstMessage(config, ticket.id, !lastIsHeader);
-  const summary = lastIsHeader || firstMessage.data !== undefined
-    ? getTicketSummary(lastIsHeader ? (ticket.last_message ?? "") : (firstMessage.data ?? ""))
-    : null;
+  const summary =
+    lastIsHeader || firstMessage.data !== undefined || firstMessage.isError
+      ? getTicketSummary(lastIsHeader ? (ticket.last_message ?? "") : (firstMessage.data ?? ""))
+      : null;
   const preview = lastIsHeader ? summary?.body : parseSupportMessage(ticket.last_message).body;
   const unreadCount = ticket.unread_count ?? 0;
 

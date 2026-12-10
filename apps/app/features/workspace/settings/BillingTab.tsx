@@ -78,13 +78,14 @@ function BillingTab() {
       : "Monthly";
   const openInvoice = (invoiceId: string) =>
     router.push(`/settings/billing/invoices/${encodeURIComponent(invoiceId)}`);
-  const dueSummary = getDueInvoicesSummary(invoices, account.pastDue, now);
+  const dueSummary = getDueInvoicesSummary(invoices, account.pastDue, now, account.netTermDays);
 
   return (
     <div className="flex flex-col gap-5">
       <DueInvoiceBanner
         invoices={invoices}
         accountPastDue={account.pastDue}
+        netTermDays={account.netTermDays}
         onViewInvoices={() =>
           invoicesSectionRef.current?.scrollIntoView({
             behavior: "smooth",
@@ -280,7 +281,11 @@ function BillingTab() {
             embedded
           />
         ) : (
-          <BillingInvoicesTable invoices={invoices} onInvoiceClick={openInvoice} />
+          <BillingInvoicesTable
+            invoices={invoices}
+            netTermDays={account.netTermDays}
+            onInvoiceClick={openInvoice}
+          />
         )}
         </SettingsCard>
       </div>

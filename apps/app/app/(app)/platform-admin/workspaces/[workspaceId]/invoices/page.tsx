@@ -118,7 +118,11 @@ export default function PlatformAdminWorkspaceInvoicesPage() {
                 className="min-h-48"
               />
             ) : (
-              <BillingInvoicesTable invoices={billing.invoices} onInvoiceClick={openInvoice} />
+              <BillingInvoicesTable
+                invoices={billing.invoices}
+                netTermDays={billing.account.netTermDays}
+                onInvoiceClick={openInvoice}
+              />
             )}
           </section>
         </div>

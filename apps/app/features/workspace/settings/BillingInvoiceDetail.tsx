@@ -26,8 +26,10 @@ import { DialogMarkInvoicePaid } from "@/features/platform-admin/DialogMarkInvoi
 import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { ProductPageHeader } from "@/features/workspace/products/product/ProductTabPrimitives";
 import { useDownloadBillingInvoice } from "@/hooks/billing/useDownloadBillingInvoice";
+import { useGetBillingChargebee } from "@/hooks/billing/useGetBillingChargebee";
 import { useGetBillingInvoice } from "@/hooks/billing/useGetBillingInvoice";
 import { useDownloadPlatformBillingInvoice } from "@/hooks/platform-admin/useDownloadPlatformBillingInvoice";
+import { useGetPlatformBillingChargebee } from "@/hooks/platform-admin/useGetPlatformBillingChargebee";
 import { useGetPlatformBillingInvoice } from "@/hooks/platform-admin/useGetPlatformBillingInvoice";
 import type { ChargebeeBillingAddress } from "@/types/billing";
 import {
@@ -85,6 +87,12 @@ function BillingInvoiceDetail({
     invoiceId,
     isPlatformAdmin,
   );
+  const workspaceBilling = useGetBillingChargebee({ enabled: !isPlatformAdmin });
+  const platformBilling = useGetPlatformBillingChargebee(workspaceId, {
+    enabled: isPlatformAdmin,
+  });
+  const netTermDays = (isPlatformAdmin ? platformBilling : workspaceBilling).data?.account
+    .netTermDays;
   const workspaceDownload = useDownloadBillingInvoice(workspaceId, invoiceId);
   const platformDownload = useDownloadPlatformBillingInvoice(
     workspaceId,
@@ -153,7 +161,7 @@ function BillingInvoiceDetail({
 
   const currencyCode = invoice.currencyCode;
   const money = (amount: number) => formatBillingMoney(amount, currencyCode);
-  const statusDisplay = getInvoiceStatusDisplay(invoice, now);
+  const statusDisplay = getInvoiceStatusDisplay(invoice, now, netTermDays);
   const address = invoice.billingAddress
     ? formatBillingAddress(invoice.billingAddress)
     : null;

@@ -20,17 +20,24 @@ import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 export function DueInvoiceBanner({
   invoices,
   accountPastDue,
+  netTermDays,
   variant = "billing",
   onViewInvoices,
 }: {
   invoices: ChargebeeInvoice[];
   accountPastDue: boolean;
+  netTermDays?: number;
   variant?: "billing" | "dashboard";
   onViewInvoices?: () => void;
 }) {
   const [now] = useState(() => Date.now());
-  const { hasDue, isPastDue, dueInvoices, primaryInvoice, formattedTotal } =
-    getDueInvoicesSummary(invoices, accountPastDue, now);
+  const {
+    hasDue,
+    isPastDue,
+    shownInvoices: dueInvoices,
+    primaryInvoice,
+    formattedTotal,
+  } = getDueInvoicesSummary(invoices, accountPastDue, now, netTermDays);
 
   if (!hasDue) return null;
 
@@ -117,6 +124,7 @@ export function DashboardDueInvoiceNotice() {
     <DueInvoiceBanner
       invoices={data.invoices}
       accountPastDue={data.account.pastDue}
+      netTermDays={data.account.netTermDays}
       variant="dashboard"
     />
   );
