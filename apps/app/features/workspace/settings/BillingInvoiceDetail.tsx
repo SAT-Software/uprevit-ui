@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   AlertCircleIcon,
   Download04Icon,
@@ -31,8 +32,7 @@ import { useGetPlatformBillingInvoice } from "@/hooks/platform-admin/useGetPlatf
 import type { ChargebeeBillingAddress } from "@/types/billing";
 import {
   formatBillingMoney,
-  formatInvoiceStatus,
-  invoiceStatusTone,
+  getInvoiceStatusDisplay,
 } from "@/utils/billingFormat";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 import {
@@ -73,6 +73,7 @@ function BillingInvoiceDetail({
   invoiceId,
   apiScope = "workspace",
 }: BillingInvoiceDetailProps) {
+  const [now] = useState(() => Date.now());
   const isPlatformAdmin = apiScope === "platform-admin";
   const workspaceInvoice = useGetBillingInvoice(
     workspaceId,
@@ -152,6 +153,7 @@ function BillingInvoiceDetail({
 
   const currencyCode = invoice.currencyCode;
   const money = (amount: number) => formatBillingMoney(amount, currencyCode);
+  const statusDisplay = getInvoiceStatusDisplay(invoice, now);
   const address = invoice.billingAddress
     ? formatBillingAddress(invoice.billingAddress)
     : null;
@@ -167,8 +169,8 @@ function BillingInvoiceDetail({
         title={
           <span className="flex flex-wrap items-center gap-2.5">
             Invoice {invoice.id}
-            <SettingsDotChip tone={invoiceStatusTone(invoice.status)}>
-              {formatInvoiceStatus(invoice.status)}
+            <SettingsDotChip tone={statusDisplay.tone}>
+              {statusDisplay.label}
             </SettingsDotChip>
           </span>
         }

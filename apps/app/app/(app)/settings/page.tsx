@@ -39,8 +39,10 @@ import ActivityTab from "@/features/workspace/settings/ActivityTab";
 import { InviteMembersDialog } from "@/features/workspace/settings/InviteMembersDialog";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { useGetAllUsersByWorkspace } from "@/hooks/user/useGetAllUsersByWorkspace";
+import { useGetBillingChargebee } from "@/hooks/billing/useGetBillingChargebee";
 import { useGetBillingSummary } from "@/hooks/billing/useGetBillingSummary";
 import { ADMIN_USER_TYPE_FILTER } from "@/lib/user-list-config";
+import { isInvoicePaymentDue } from "@/utils/billingFormat";
 
 const LIST_QUERY_PARAMS = ["page", "limit", "sort", "order", "filters"];
 const ADMIN_TABS = ["admins", "workspace", "activity"] as const;
@@ -51,8 +53,10 @@ const ALL_TABS = [...OPEN_TABS, ...ADMIN_TABS, ...USAGE_TABS, ...MANAGER_TABS];
 
 const HEADER_TAB_TRIGGER_CLASS = cn(
   PRODUCT_TABS_TRIGGER_CLASS,
-  "h-[42px] gap-1.5 group-data-[variant=line]/tabs-list:h-[42px] group-data-[variant=line]/tabs-list:px-[2px] group-data-[variant=line]/tabs-list:pb-0",
+  "h-[42px] gap-1.5 border-0 group-data-[orientation=horizontal]/tabs:after:bottom-0 group-data-[variant=line]/tabs-list:h-[42px] group-data-[variant=line]/tabs-list:px-[2px] group-data-[variant=line]/tabs-list:pb-0 group-data-[variant=line]/tabs-list:after:bottom-0",
 );
+
+const TAB_COUNT_CLASS = cn(PRODUCT_TAB_COUNT_CLASS, "font-sans");
 
 function isTabIn(tabs: readonly string[], tab: string | null) {
   return tab !== null && tabs.includes(tab);
@@ -114,7 +118,7 @@ function SettingsTab({
       <Icon icon={icon} size={14} strokeWidth={1.7} />
       <ProductTabLabel>{label}</ProductTabLabel>
       {typeof count === "number" ? (
-        <span className={PRODUCT_TAB_COUNT_CLASS}>{count}</span>
+        <span className={TAB_COUNT_CLASS}>{count}</span>
       ) : null}
       {attention ? (
         <span aria-label="Needs attention" className="size-1.5 shrink-0 rounded-full bg-warning" />
@@ -156,10 +160,17 @@ function SettingsPage() {
   const { data: billingSummary } = useGetBillingSummary({
     enabled: canManageBilling,
   });
+  const { data: billingChargebee } = useGetBillingChargebee({
+    enabled: isManager,
+  });
   const membersCount = membersData?.result?.pagination?.totalCount;
   const adminsCount = adminsData?.result?.pagination?.totalCount;
   const usageAttention = billingSummary
     ? getUsageAttention(billingSummary).length > 0
+    : false;
+  const billingAttention = billingChargebee
+    ? billingChargebee.account.pastDue ||
+      billingChargebee.invoices.some(isInvoicePaymentDue)
     : false;
 
   useEffect(() => {
@@ -205,7 +216,7 @@ function SettingsPage() {
         onValueChange={handleTabChange}
         className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden"
       >
-        <header className="relative flex shrink-0 flex-col overflow-hidden border-b border-separator">
+        <header className="relative flex shrink-0 flex-col overflow-hidden shadow-[inset_0_-1px_0_var(--color-separator)]">
           <div
             aria-hidden
             className="tile-dots pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_55%)]"
@@ -267,7 +278,12 @@ function SettingsPage() {
                 />
               ) : null}
               {isManager ? (
-                <SettingsTab value="billing" icon={CreditCardIcon} label="Billing" />
+                <SettingsTab
+                  value="billing"
+                  icon={CreditCardIcon}
+                  label="Billing"
+                  attention={billingAttention}
+                />
               ) : null}
             </TabsList>
           </div>
