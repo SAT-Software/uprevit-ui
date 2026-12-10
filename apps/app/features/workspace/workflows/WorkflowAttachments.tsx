@@ -175,7 +175,7 @@ export function WorkflowAttachmentGallery({
       {attachments.map((attachment) => {
         const sizeLabel = formatFileSize(attachment.sizeBytes);
         return (
-          <li key={attachment.key}>
+          <li key={attachment.key} className="max-w-full min-w-0">
             {attachment.url ? (
               <HoverCard openDelay={200} closeDelay={100}>
                 <HoverCardTrigger asChild>

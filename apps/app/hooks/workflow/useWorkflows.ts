@@ -435,9 +435,8 @@ function useDiscussionMutation<TVariables>(
     onError: (error) => {
       toast.error(getErrorMessage(error, messages.error));
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: WORKFLOWS_QUERY_KEY });
-    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: WORKFLOWS_QUERY_KEY }),
   });
 }
 
@@ -453,6 +452,21 @@ export function useAddWorkflowComment(workflowId: string) {
       body,
     }),
     { success: "Comment added", error: "Failed to add comment" },
+  );
+}
+
+export function useReplyToDiscussion(workflowId: string) {
+  return useDiscussionMutation(
+    workflowId,
+    ({
+      itemId,
+      ...body
+    }: {
+      itemId: string;
+      body: string;
+      attachments?: string[];
+    }) => ({ path: `/${itemId}/replies`, body }),
+    { success: "Reply added", error: "Failed to add reply" },
   );
 }
 

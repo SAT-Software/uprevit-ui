@@ -69,7 +69,12 @@ const SYNC_TONES: Record<UsageEventChargebeeSyncStatus, SettingsDotTone> = {
   manual_correction_required: "destructive",
 };
 
-const RETRYABLE_SYNC_STATUSES = new Set(["pending", "failed", "pending_link"]);
+const RETRYABLE_SYNC_STATUSES = new Set([
+  "pending",
+  "failed",
+  "pending_link",
+  "manual_correction_required",
+]);
 
 function eventTypeLabel(event: UsageEvent): string {
   return SOURCE_LABELS[event.source] ?? event.metric.replace(/_/g, " ");
