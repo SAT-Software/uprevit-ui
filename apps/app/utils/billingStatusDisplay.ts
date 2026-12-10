@@ -15,6 +15,17 @@ export function getBillingStatusLabel(
   return formatBillingStatusLabel(status);
 }
 
+export function getBillingStatusTone(
+  status: BillingAccountStatus | "not_set",
+  pastDue?: boolean | null,
+): "success" | "warning" | "info" | "destructive" | "neutral" {
+  if (pastDue || status === "past_due") return "destructive";
+  if (status === "active") return "success";
+  if (status === "pilot") return "info";
+  if (status === "draft") return "warning";
+  return "neutral";
+}
+
 export function billingAccountStatusVariant(
   status: BillingAccountStatus | "not_set",
   pastDue?: boolean | null,

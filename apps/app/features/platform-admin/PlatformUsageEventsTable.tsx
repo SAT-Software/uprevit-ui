@@ -1,21 +1,16 @@
 "use client";
 
-import {
-  ErrorState,
-  TABLE_BODY_STATE_MIN_HEIGHT,
-} from "@/components/common/ErrorState";
-import { EmptyState } from "@/components/common/EmptyState";
-import type { ReactNode } from "react";
+import { useEffect, useMemo } from "react";
 import {
   type ColumnDef,
   flexRender,
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { useEffect, useMemo } from "react";
-import { CheckListIcon } from "@hugeicons/core-free-icons";
-import { Badge } from "@uprevit/ui/components/ui/badge";
+import { CheckListIcon, RefreshIcon } from "@hugeicons/core-free-icons";
+import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
+import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -24,9 +19,27 @@ import {
   TableHeader,
   TableRow,
 } from "@uprevit/ui/components/ui/table";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
-import { TableBodySkeleton } from "@/components/table/TableBodySkeleton";
+import { cn } from "@uprevit/ui/lib/utils";
+import { EmptyState } from "@/components/common/EmptyState";
+import {
+  ErrorState,
+  TABLE_BODY_STATE_MIN_HEIGHT,
+} from "@/components/common/ErrorState";
 import { WorkspaceListPagination } from "@/components/table/WorkspaceListPagination";
+import { WorkspaceListPaginationSkeleton } from "@/components/table/WorkspaceListPaginationSkeleton";
+import {
+  PLATFORM_TABLE_CELL_CLASS,
+  PLATFORM_TABLE_HEAD_CLASS,
+  PLATFORM_TABLE_HEADER_CLASS,
+  PLATFORM_TABLE_ROW_CLASS,
+  PlatformPanelTitle,
+} from "@/features/platform-admin/PlatformAdminPrimitives";
+import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
+import {
+  SETTINGS_BUTTON_CLASS,
+  SettingsDotChip,
+  type SettingsDotTone,
+} from "@/features/workspace/settings/SettingsPrimitives";
 import { useGetUsageEvents } from "@/hooks/platform-admin/useGetUsageEvents";
 import { useRetryUsageEventSync } from "@/hooks/platform-admin/useRetryUsageEventSync";
 import { mapPlatformPagination } from "@/lib/platform-admin-list-query";
@@ -34,11 +47,12 @@ import {
   useWorkspaceListQuery,
   WORKSPACE_LIST_LIMIT,
 } from "@/lib/workspace-list-query";
-import type { UsageEvent, UsageEventSource } from "@/types/billing";
+import type {
+  UsageEvent,
+  UsageEventChargebeeSyncStatus,
+  UsageEventSource,
+} from "@/types/billing";
 import { formatToLocalDateTime } from "@/utils/formatDateAndTimeLocal";
-
-const USAGE_EVENTS_TOOLTIP =
-  "Ledger entries from exports, uploads, and adjustments.";
 
 const SOURCE_LABELS: Record<UsageEventSource, string> = {
   user_activation: "Seat activation",
@@ -47,13 +61,15 @@ const SOURCE_LABELS: Record<UsageEventSource, string> = {
   platform_adjustment: "Adjustment",
 };
 
-const RETRYABLE_SYNC_STATUSES = new Set([
-  "pending",
-  "failed",
-  "pending_link",
-]);
+const SYNC_TONES: Record<UsageEventChargebeeSyncStatus, SettingsDotTone> = {
+  synced: "success",
+  failed: "destructive",
+  pending: "warning",
+  pending_link: "neutral",
+  manual_correction_required: "destructive",
+};
 
-const TABLE_COLUMN_COUNT = 5;
+const RETRYABLE_SYNC_STATUSES = new Set(["pending", "failed", "pending_link"]);
 
 function eventTypeLabel(event: UsageEvent): string {
   return SOURCE_LABELS[event.source] ?? event.metric.replace(/_/g, " ");
@@ -63,13 +79,7 @@ function deduplicationId(event: UsageEvent): string {
   return event.chargebeeSync?.deduplicationId ?? event.sourceId;
 }
 
-export function PlatformUsageEventsTable({
-  workspaceId,
-  headerActions,
-}: {
-  workspaceId: string;
-  headerActions?: ReactNode;
-}) {
+export function PlatformUsageEventsTable({ workspaceId }: { workspaceId: string }) {
   const listState = useWorkspaceListQuery({
     defaultSort: "occurredAt",
     defaultOrder: "desc",
@@ -77,11 +87,11 @@ export function PlatformUsageEventsTable({
     filterColumns: [],
   });
 
-  const { data, isPending: isLoading, isError, refetch } = useGetUsageEvents(workspaceId, {
+  const { data, isPending, isError, refetch } = useGetUsageEvents(workspaceId, {
     page: listState.query.page,
     limit: WORKSPACE_LIST_LIMIT,
   });
-  const { retryEvent, retryAll } = useRetryUsageEventSync(workspaceId);
+  const { retryEvent } = useRetryUsageEventSync(workspaceId);
 
   const paginationInfo = mapPlatformPagination(data?.pagination);
 
@@ -100,69 +110,51 @@ export function PlatformUsageEventsTable({
     () => [
       {
         accessorKey: "occurredAt",
-        header: () => (
-          <span className="whitespace-nowrap text-muted-foreground/60">
-            Occurred
-          </span>
-        ),
+        header: "Occurred",
         cell: ({ row }) => (
-          <span className="whitespace-nowrap text-xs text-muted-foreground">
+          <span className="text-body-s leading-4 whitespace-nowrap text-fg-secondary tabular-nums">
             {formatToLocalDateTime(row.original.occurredAt)}
           </span>
         ),
-        size: 180,
+        size: 200,
       },
       {
         id: "event",
-        accessorFn: (row) => eventTypeLabel(row),
-        header: () => (
-          <span className="whitespace-nowrap text-muted-foreground/60">
-            Event
-          </span>
-        ),
+        header: "Event",
         cell: ({ row }) => (
-          <span className="text-sm">{eventTypeLabel(row.original)}</span>
-        ),
-        size: 140,
-      },
-      {
-        id: "chargebeeSync",
-        accessorFn: (row) => row.chargebeeSync?.status ?? "",
-        header: () => (
-          <span className="whitespace-nowrap text-muted-foreground/60">
-            Chargebee sync
+          <span className="text-body-s leading-4 font-medium text-foreground">
+            {eventTypeLabel(row.original)}
           </span>
         ),
-        cell: ({ row }) => {
-          const status = row.original.chargebeeSync?.status;
-          if (!status) {
-            return <span className="text-sm text-muted-foreground">—</span>;
-          }
-          return (
-            <Badge variant="secondary" className="capitalize">
-              {status.replace(/_/g, " ")}
-            </Badge>
-          );
-        },
         size: 160,
       },
       {
+        id: "chargebeeSync",
+        header: "Chargebee sync",
+        cell: ({ row }) => {
+          const status = row.original.chargebeeSync?.status;
+          if (!status) {
+            return <span className="text-body-s text-faint-foreground">—</span>;
+          }
+          return (
+            <SettingsDotChip tone={SYNC_TONES[status] ?? "neutral"} className="capitalize">
+              {status.replace(/_/g, " ")}
+            </SettingsDotChip>
+          );
+        },
+        size: 200,
+      },
+      {
         id: "dedupId",
-        accessorFn: (row) => deduplicationId(row),
-        header: () => (
-          <span className="whitespace-nowrap text-muted-foreground/60">
-            Dedup ID
-          </span>
-        ),
+        header: "Dedup ID",
         cell: ({ row }) => (
           <span
-            className="block truncate font-mono text-xs"
+            className="block truncate text-label leading-4 text-muted-foreground tabular-nums"
             title={deduplicationId(row.original)}
           >
             {deduplicationId(row.original)}
           </span>
         ),
-        size: 280,
       },
       {
         id: "actions",
@@ -171,17 +163,21 @@ export function PlatformUsageEventsTable({
           const status = row.original.chargebeeSync?.status;
           if (!status || !RETRYABLE_SYNC_STATUSES.has(status)) return null;
           return (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => retryEvent.mutate(row.original.id)}
-              disabled={retryEvent.isPending}
-            >
-              Retry
-            </Button>
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                className={cn(SETTINGS_BUTTON_CLASS, "h-7 px-2.5")}
+                onClick={() => retryEvent.mutate(row.original.id)}
+                disabled={retryEvent.isPending}
+              >
+                <Icon icon={RefreshIcon} size={12.5} strokeWidth={1.8} />
+                Retry
+              </Button>
+            </div>
           );
         },
-        size: 100,
+        size: 96,
       },
     ],
     [retryEvent],
@@ -195,108 +191,108 @@ export function PlatformUsageEventsTable({
     pageCount: paginationInfo?.totalPages ?? 1,
   });
 
-  if (isError && !data) {
-    return (
-      <div className="flex flex-col">
-        <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <p className="shrink-0 text-sm font-medium">Usage events</p>
-            <InfoTooltip content={USAGE_EVENTS_TOOLTIP} />
-          </div>
-          {headerActions}
-        </div>
+  return (
+    <section className={cn(WORKSPACE_PANEL_CLASS, "flex shrink-0 flex-col")}>
+      <div className="flex min-h-12 shrink-0 items-center py-2 pr-3 pl-4">
+        <PlatformPanelTitle title="Metered usage ledger" count={paginationInfo?.totalCount} />
+      </div>
+
+      {isError && !data ? (
         <ErrorState
           variant="panel"
           embedded
           icon={CheckListIcon}
           title="Failed to load usage events"
           onRetry={() => refetch()}
-          className={TABLE_BODY_STATE_MIN_HEIGHT}
+          className={cn(TABLE_BODY_STATE_MIN_HEIGHT, "border-t border-separator")}
         />
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <p className="shrink-0 text-sm font-medium">Usage events</p>
-          <InfoTooltip content={USAGE_EVENTS_TOOLTIP} />
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => retryAll.mutate()}
-            disabled={retryAll.isPending}
-          >
-            {retryAll.isPending ? "Retrying…" : "Retry failed syncs"}
-          </Button>
-          {headerActions}
-        </div>
-      </div>
-
-      <div className="w-full overflow-hidden">
-        <Table className="table-fixed w-full">
-          <TableHeader className="bg-muted">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow
-                key={headerGroup.id}
-                className="h-10 hover:bg-transparent"
-              >
-                {headerGroup.headers.map((header) => (
-                  <TableHead
-                    key={header.id}
-                    style={{ width: `${header.getSize()}px` }}
-                    className="h-10 border-r border-border text-xs font-medium text-muted-foreground/60 last:border-r-0"
-                  >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
+      ) : (
+        <>
+          <div className="w-full overflow-x-auto">
+            <Table className="w-full min-w-[820px] table-fixed">
+              <TableHeader className={PLATFORM_TABLE_HEADER_CLASS}>
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow key={headerGroup.id} className="border-b-0 hover:bg-transparent">
+                    {headerGroup.headers.map((header) => (
+                      <TableHead
+                        key={header.id}
+                        style={
+                          header.column.id === "dedupId"
+                            ? undefined
+                            : { width: `${header.getSize()}px` }
+                        }
+                        className={PLATFORM_TABLE_HEAD_CLASS}
+                      >
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(header.column.columnDef.header, header.getContext())}
+                      </TableHead>
+                    ))}
+                  </TableRow>
                 ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableBodySkeleton columnCount={TABLE_COLUMN_COUNT} />
-            ) : table.getRowModel().rows.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} className="hover:bg-muted/50">
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className="py-3">
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
+              </TableHeader>
+              <TableBody>
+                {isPending ? (
+                  Array.from({ length: 5 }).map((_, index) => (
+                    <TableRow
+                      key={index}
+                      className="h-14 border-b border-separator last:border-b-0 hover:bg-transparent"
+                    >
+                      <TableCell className={PLATFORM_TABLE_CELL_CLASS}>
+                        {index === 0 ? (
+                          <span role="status" className="sr-only">
+                            Loading…
+                          </span>
+                        ) : null}
+                        <Skeleton aria-hidden="true" className="h-3.5 w-32 rounded" />
+                      </TableCell>
+                      <TableCell className={PLATFORM_TABLE_CELL_CLASS}>
+                        <Skeleton aria-hidden="true" className="h-3.5 w-24 rounded" />
+                      </TableCell>
+                      <TableCell className={PLATFORM_TABLE_CELL_CLASS}>
+                        <Skeleton aria-hidden="true" className="h-6 w-20 rounded-sm" />
+                      </TableCell>
+                      <TableCell className={PLATFORM_TABLE_CELL_CLASS}>
+                        <Skeleton aria-hidden="true" className="h-3.5 w-48 max-w-full rounded" />
+                      </TableCell>
+                      <TableCell className={PLATFORM_TABLE_CELL_CLASS} />
+                    </TableRow>
+                  ))
+                ) : table.getRowModel().rows.length ? (
+                  table.getRowModel().rows.map((row) => (
+                    <TableRow key={row.id} className={PLATFORM_TABLE_ROW_CLASS}>
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id} className={PLATFORM_TABLE_CELL_CLASS}>
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={columns.length} className="p-0">
+                      <EmptyState
+                        embedded
+                        icon={CheckListIcon}
+                        title="No usage events recorded yet"
+                      />
                     </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={TABLE_COLUMN_COUNT} className="p-0">
-                  <EmptyState
-                    embedded
-                    icon={CheckListIcon}
-                    title="No usage events recorded yet"
-                  />
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <WorkspaceListPagination
-        pagination={paginationInfo}
-        onPageChange={listState.setPage}
-      />
-    </div>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+          {isPending ? (
+            <WorkspaceListPaginationSkeleton />
+          ) : (
+            <WorkspaceListPagination
+              pagination={paginationInfo}
+              onPageChange={listState.setPage}
+              itemLabel={{ singular: "event", plural: "events" }}
+            />
+          )}
+        </>
+      )}
+    </section>
   );
 }

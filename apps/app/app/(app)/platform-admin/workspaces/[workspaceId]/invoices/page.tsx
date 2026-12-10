@@ -1,82 +1,61 @@
 "use client";
 
-import { ErrorState } from "@/components/common/ErrorState";
-import { EmptyState } from "@/components/common/EmptyState";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
-  CheckListIcon,
   Invoice01Icon,
-  ProfileIcon,
-  Refresh04Icon,
+  RefreshIcon,
+  TimelineEventIcon,
 } from "@hugeicons/core-free-icons";
-import { PlatformAdminGuard } from "@/components/common/PlatformAdminGuard";
-import { PlatformAdminHeader } from "@/features/platform-admin/PlatformAdminHeader";
-import { PlatformAuditLogsSheet } from "@/features/platform-admin/PlatformAuditLogsSheet";
-import { BillingInvoicesTable } from "@/features/billing/BillingInvoicesTable";
-import { useGetPlatformBillingChargebee } from "@/hooks/platform-admin/useGetPlatformBillingChargebee";
-import { useGetPlatformWorkspaceDetail } from "@/hooks/platform-admin/useGetPlatformWorkspaceDetail";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
+import { cn } from "@uprevit/ui/lib/utils";
+import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
+import { PlatformAdminGuard } from "@/components/common/PlatformAdminGuard";
+import { BillingInvoicesTable } from "@/features/billing/BillingInvoicesTable";
+import {
+  PlatformAdminPageHeader,
+  PlatformLogsButton,
+  PlatformPanelTitle,
+} from "@/features/platform-admin/PlatformAdminPrimitives";
+import {
+  SECONDARY_ACTION_CLASS,
+  WORKSPACE_PANEL_CLASS,
+} from "@/features/workspace/common/WorkspaceListPrimitives";
+import { SETTINGS_BUTTON_CLASS } from "@/features/workspace/settings/SettingsPrimitives";
+import { useGetPlatformBillingChargebee } from "@/hooks/platform-admin/useGetPlatformBillingChargebee";
+import { useGetPlatformWorkspaceDetail } from "@/hooks/platform-admin/useGetPlatformWorkspaceDetail";
 
 export default function PlatformAdminWorkspaceInvoicesPage() {
-  const params = useParams<{ workspaceId: string }>();
-  const workspaceId = params.workspaceId;
+  const { workspaceId } = useParams<{ workspaceId: string }>();
   const router = useRouter();
-  const {
-    data: workspace,
-    isPending: workspaceLoading,
-    isError: workspaceError,
-  } = useGetPlatformWorkspaceDetail(workspaceId);
-  const {
-    data: billing,
-    isPending: billingLoading,
-    isError: billingError,
-    refetch,
-  } = useGetPlatformBillingChargebee(workspaceId);
+  const { data: workspace } = useGetPlatformWorkspaceDetail(workspaceId);
+  const { data: billing, isPending, isError, isFetching, refetch } =
+    useGetPlatformBillingChargebee(workspaceId);
+  const base = `/platform-admin/workspaces/${workspaceId}`;
+  const description = "Chargebee invoices for this workspace. Open one to view or download.";
 
   const openInvoice = (invoiceId: string) => {
-    router.push(
-      `/platform-admin/workspaces/${workspaceId}/invoices/${encodeURIComponent(invoiceId)}`,
-    );
+    router.push(`${base}/invoices/${encodeURIComponent(invoiceId)}`);
   };
-
-  const isLoading = workspaceLoading || billingLoading;
-  const title = isLoading
-    ? "Invoices"
-    : (workspace?.workspace.workspaceName ?? "Invoices");
-  const tooltip =
-    workspaceError || !workspace
-      ? "Chargebee invoices for this workspace."
-      : `${workspace.workspace.companyName} · Open an invoice to view or download.`;
 
   return (
     <PlatformAdminGuard>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <PlatformAdminHeader
-          title={title}
-          tooltip={tooltip}
+        <PlatformAdminPageHeader
+          title="Invoices"
+          description={
+            workspace ? `${workspace.workspace.companyName} · ${description}` : description
+          }
           actions={
             <>
-              <PlatformAuditLogsSheet
-                workspaceId={workspaceId}
-                title="Workspace audit logs"
-                tooltip="Admin and system activity for this workspace."
-                trigger={
-                  <Button type="button" variant="outline" size="sm">
-                    <Icon icon={ProfileIcon} size={16} strokeWidth={2} />
-                    Logs
-                  </Button>
-                }
-              />
-              <Button asChild size="sm" variant="outline">
-                <Link
-                  href={`/platform-admin/workspaces/${workspaceId}/usage-events`}
-                >
-                  <Icon icon={CheckListIcon} size={14} strokeWidth={2} />
+              <PlatformLogsButton workspaceId={workspaceId} />
+              <Button asChild variant="outline" className={cn(SECONDARY_ACTION_CLASS, "gap-1.5")}>
+                <Link href={`${base}/usage-events`}>
+                  <Icon icon={TimelineEventIcon} size={14} strokeWidth={1.8} className="text-icon" />
                   Usage events
                 </Link>
               </Button>
@@ -84,24 +63,32 @@ export default function PlatformAdminWorkspaceInvoicesPage() {
           }
         />
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-2">
-          <div className="overflow-hidden rounded-2xl border border-border bg-background">
-            <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-medium">Invoices</p>
-                <InfoTooltip content="Billing invoices for this workspace. Open one to view details or download." />
-              </div>
-              <Button variant="outline" size="sm" onClick={() => refetch()}>
-                <Icon icon={Refresh04Icon} size={14} strokeWidth={2} />
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          <section className={cn(WORKSPACE_PANEL_CLASS, "flex flex-col")}>
+            <div className="flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-separator py-2 pr-3 pl-4">
+              <PlatformPanelTitle title="Chargebee invoices" count={billing?.invoices.length} />
+              <Button
+                type="button"
+                variant="outline"
+                className={SETTINGS_BUTTON_CLASS}
+                onClick={() => refetch()}
+                disabled={isFetching}
+              >
+                <Icon
+                  icon={RefreshIcon}
+                  size={13}
+                  strokeWidth={1.8}
+                  className={cn(isFetching && "animate-spin")}
+                />
                 Refresh
               </Button>
             </div>
 
-            {billingLoading ? (
+            {isPending ? (
               <div className="p-4">
                 <Skeleton className="h-64 w-full rounded-xl" />
               </div>
-            ) : billingError || !billing ? (
+            ) : isError || !billing ? (
               <ErrorState
                 variant="panel"
                 embedded
@@ -111,13 +98,8 @@ export default function PlatformAdminWorkspaceInvoicesPage() {
                 className="min-h-48"
               />
             ) : billing.invoiceError ? (
-              <div className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
-                <Icon
-                  icon={AlertCircleIcon}
-                  size={14}
-                  strokeWidth={2}
-                  className="shrink-0"
-                />
+              <div className="flex items-center gap-2 px-4 py-3 text-body-s text-muted-foreground">
+                <Icon icon={AlertCircleIcon} size={14} strokeWidth={1.8} className="shrink-0" />
                 {billing.invoiceError}
               </div>
             ) : !billing.connection.customerId ? (
@@ -136,12 +118,9 @@ export default function PlatformAdminWorkspaceInvoicesPage() {
                 className="min-h-48"
               />
             ) : (
-              <BillingInvoicesTable
-                invoices={billing.invoices}
-                onInvoiceClick={openInvoice}
-              />
+              <BillingInvoicesTable invoices={billing.invoices} onInvoiceClick={openInvoice} />
             )}
-          </div>
+          </section>
         </div>
       </div>
     </PlatformAdminGuard>

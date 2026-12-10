@@ -1,37 +1,31 @@
 "use client";
 
-import {
-  ErrorState,
-  TABLE_BODY_STATE_MIN_HEIGHT,
-} from "@/components/common/ErrorState";
-import { EmptyState } from "@/components/common/EmptyState";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo } from "react";
 import {
-  type Column,
   type ColumnDef,
   flexRender,
   getCoreRowModel,
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
 import {
-  ArrowDown01Icon,
-  ArrowUp01Icon,
+  ArrowUpRight01Icon,
+  Invoice01Icon,
+  MoreHorizontalIcon,
   NewOfficeIcon,
-  Search02Icon,
-  UnfoldMoreIcon,
+  RefreshIcon,
+  TimelineEventIcon,
 } from "@hugeicons/core-free-icons";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import { Badge } from "@uprevit/ui/components/ui/badge";
+import { Button } from "@uprevit/ui/components/ui/button";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@uprevit/ui/components/ui/input-group";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@uprevit/ui/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -40,21 +34,43 @@ import {
   TableHeader,
   TableRow,
 } from "@uprevit/ui/components/ui/table";
-import { TableBodySkeleton } from "@/components/table/TableBodySkeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@uprevit/ui/components/ui/tooltip";
+import { cn } from "@uprevit/ui/lib/utils";
+import { EmptyState } from "@/components/common/EmptyState";
+import {
+  ErrorState,
+  TABLE_BODY_STATE_MIN_HEIGHT,
+} from "@/components/common/ErrorState";
 import { WorkspaceListPagination } from "@/components/table/WorkspaceListPagination";
+import { WorkspaceListPaginationSkeleton } from "@/components/table/WorkspaceListPaginationSkeleton";
 import {
-  usePlatformAdminListQuery,
-  mapPlatformPagination,
-} from "@/lib/platform-admin-list-query";
+  PLATFORM_TABLE_CELL_CLASS,
+  PLATFORM_TABLE_HEADER_CLASS,
+  PLATFORM_TABLE_ROW_CLASS,
+  PlatformBillingChip,
+  PlatformPanelTitle,
+  PlatformWorkspaceTile,
+  PlatformWorkspacesTableBodySkeleton,
+} from "@/features/platform-admin/PlatformAdminPrimitives";
+import {
+  WORKSPACE_PANEL_CLASS,
+  WorkspaceSortableHeader,
+  WorkspaceTableSearchInput,
+} from "@/features/workspace/common/WorkspaceListPrimitives";
+import {
+  SETTINGS_BUTTON_CLASS,
+  SettingsDotChip,
+} from "@/features/workspace/settings/SettingsPrimitives";
 import { useGetPlatformWorkspaces } from "@/hooks/platform-admin/useGetPlatformWorkspaces";
-import type {
-  PlatformWorkspaceListItem,
-  WorkspaceBillingPreview,
-} from "@/types/platform-admin";
 import {
-  billingAccountStatusVariant,
-  getBillingStatusLabel,
-} from "@/utils/billingStatusDisplay";
+  mapPlatformPagination,
+  usePlatformAdminListQuery,
+} from "@/lib/platform-admin-list-query";
+import type { PlatformWorkspaceListItem } from "@/types/platform-admin";
 
 const WORKSPACE_SORT_FIELDS = ["workspaceName", "companyName", "memberCount"];
 
@@ -63,113 +79,166 @@ const WORKSPACE_FILTER_COLUMNS = [
   { name: "companyName", label: "Company", type: "text" as const },
 ];
 
-const TABLE_COLUMN_COUNT = 4;
+const EMPTY_VALUE = <span className="text-body-s text-faint-foreground">—</span>;
 
-const SortableHeader = ({
-  column,
-  title,
-}: {
-  column: Column<PlatformWorkspaceListItem, unknown>;
-  title: string;
-}) => (
-  <button
-    type="button"
-    onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-    className="group flex h-8 w-full cursor-pointer items-center justify-between hover:bg-muted/50 data-[state=open]:bg-accent"
-  >
-    <div className="flex w-full items-center justify-between gap-2">
-      <span className="whitespace-nowrap text-muted-foreground/60 transition-colors duration-150 ease-out group-hover:text-muted-foreground">
-        {title}
-      </span>
-      <div className="opacity-50 transition-opacity duration-150 ease-out group-hover:opacity-100">
-        {column.getIsSorted() === "desc" ? (
-          <Icon icon={ArrowDown01Icon} className="ml-1 h-3 w-3" />
-        ) : column.getIsSorted() === "asc" ? (
-          <Icon icon={ArrowUp01Icon} className="ml-1 h-3 w-3" />
-        ) : (
-          <Icon icon={UnfoldMoreIcon} className="ml-1 h-3 w-3" />
-        )}
-      </div>
-    </div>
-  </button>
-);
-
-function BillingCell({ billing }: { billing: WorkspaceBillingPreview }) {
-  const statusLabel = getBillingStatusLabel(billing.status, billing.pastDue);
-  const statusVariant = billingAccountStatusVariant(
-    billing.status,
-    billing.pastDue,
-  );
+function WorkspaceRowActions({ workspaceId }: { workspaceId: string }) {
+  const base = `/platform-admin/workspaces/${workspaceId}`;
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <Badge variant={statusVariant} className="capitalize">
-        {statusLabel}
-      </Badge>
-      {billing.status !== "not_set" ? (
-        <Badge variant={billing.limitsEnabled ? "orange" : "gray"}>
-          {billing.limitsEnabled ? "Limits on" : "Limits off"}
-        </Badge>
-      ) : null}
+    <div className="flex justify-end" onClick={(event) => event.stopPropagation()}>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Workspace actions"
+            className="size-7 rounded-sm text-icon hover:bg-surface-hover hover:text-foreground data-[state=open]:border data-[state=open]:border-border data-[state=open]:bg-card data-[state=open]:text-foreground"
+          >
+            <Icon icon={MoreHorizontalIcon} size={15} strokeWidth={2} />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem asChild>
+            <Link href={base}>
+              <Icon icon={NewOfficeIcon} size={14} strokeWidth={1.8} />
+              Open workspace
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href={`${base}/usage-events`}>
+              <Icon icon={TimelineEventIcon} size={14} strokeWidth={1.8} />
+              Usage events
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href={`${base}/invoices`}>
+              <Icon icon={Invoice01Icon} size={14} strokeWidth={1.8} />
+              Invoices
+            </Link>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }
 
-const columns: ColumnDef<PlatformWorkspaceListItem>[] = [
-  {
-    accessorKey: "workspaceName",
-    header: ({ column }) => (
-      <SortableHeader column={column} title="Workspace" />
-    ),
-    cell: ({ row }) => (
-      <Link
-        href={`/platform-admin/workspaces/${row.original.id}`}
-        className="text-sm font-medium rounded-sm hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {row.getValue("workspaceName")}
-      </Link>
-    ),
-    size: 220,
-  },
-  {
-    accessorKey: "companyName",
-    header: ({ column }) => <SortableHeader column={column} title="Company" />,
-    cell: ({ row }) => <p className="text-sm">{row.getValue("companyName")}</p>,
-    size: 200,
-  },
-  {
-    accessorKey: "memberCount",
-    header: ({ column }) => <SortableHeader column={column} title="Users" />,
-    cell: ({ row }) => (
-      <p className="text-sm tabular-nums">{row.getValue("memberCount")}</p>
-    ),
-    size: 100,
-  },
-  {
-    id: "billing",
-    accessorFn: (row) => row.billing.status,
-    enableSorting: false,
-    header: () => (
-      <div className="flex h-8 items-center px-0">
-        <span className="text-muted-foreground/60">Billing</span>
-      </div>
-    ),
-    cell: ({ row }) => <BillingCell billing={row.original.billing} />,
-    size: 180,
-  },
-];
+function getColumns(showCadence: boolean): ColumnDef<PlatformWorkspaceListItem>[] {
+  const columns: ColumnDef<PlatformWorkspaceListItem>[] = [
+    {
+      accessorKey: "workspaceName",
+      size: 260,
+      header: ({ column }) => (
+        <WorkspaceSortableHeader column={column} title="Workspace" />
+      ),
+      cell: ({ row }) => (
+        <div className="flex min-w-0 items-center gap-2.5">
+          <PlatformWorkspaceTile
+            name={row.original.workspaceName}
+            logo={row.original.logo}
+          />
+          <Link
+            href={`/platform-admin/workspaces/${row.original.id}`}
+            onClick={(event) => event.stopPropagation()}
+            className="truncate rounded-sm text-body-s leading-4 font-medium text-foreground outline-none hover:underline hover:underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {row.original.workspaceName}
+          </Link>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "companyName",
+      header: ({ column }) => (
+        <WorkspaceSortableHeader column={column} title="Company" />
+      ),
+      cell: ({ row }) => (
+        <span className="block truncate text-body-s leading-4 text-fg-secondary">
+          {row.original.companyName || "—"}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "memberCount",
+      size: 100,
+      header: ({ column }) => (
+        <WorkspaceSortableHeader column={column} title="Users" />
+      ),
+      cell: ({ row }) => (
+        <span className="text-body-s leading-4 text-foreground tabular-nums">
+          {row.original.memberCount}
+        </span>
+      ),
+    },
+    {
+      id: "billing",
+      size: 160,
+      enableSorting: false,
+      header: ({ column }) => (
+        <WorkspaceSortableHeader column={column} title="Billing" />
+      ),
+      cell: ({ row }) => (
+        <PlatformBillingChip
+          status={row.original.billing.status}
+          pastDue={row.original.billing.pastDue}
+        />
+      ),
+    },
+    {
+      id: "limits",
+      size: 140,
+      enableSorting: false,
+      header: ({ column }) => (
+        <WorkspaceSortableHeader column={column} title="Limits" />
+      ),
+      cell: ({ row }) =>
+        row.original.billing.status === "not_set" ? (
+          EMPTY_VALUE
+        ) : (
+          <SettingsDotChip tone={row.original.billing.limitsEnabled ? "info" : "neutral"}>
+            {row.original.billing.limitsEnabled ? "Limits on" : "Limits off"}
+          </SettingsDotChip>
+        ),
+    },
+  ];
 
-type PlatformWorkspacesTableProps = {
-  embedded?: boolean;
-  headerActions?: ReactNode;
-};
+  if (showCadence) {
+    columns.push({
+      id: "cadence",
+      size: 120,
+      enableSorting: false,
+      header: ({ column }) => (
+        <WorkspaceSortableHeader column={column} title="Cadence" />
+      ),
+      cell: ({ row }) =>
+        row.original.billing.billingCadence ? (
+          <span className="text-body-s leading-4 text-fg-secondary capitalize">
+            {row.original.billing.billingCadence}
+          </span>
+        ) : (
+          EMPTY_VALUE
+        ),
+    });
+  }
+
+  columns.push({
+    id: "actions",
+    size: 56,
+    enableSorting: false,
+    header: () => <span className="sr-only">Actions</span>,
+    cell: ({ row }) => <WorkspaceRowActions workspaceId={row.original.id} />,
+  });
+
+  return columns;
+}
 
 export function PlatformWorkspacesTable({
-  embedded = false,
-  headerActions,
-}: PlatformWorkspacesTableProps) {
+  variant = "full",
+}: {
+  variant?: "overview" | "full";
+}) {
   const router = useRouter();
+  const isOverview = variant === "overview";
   const listState = usePlatformAdminListQuery({
     defaultSort: "workspaceName",
     defaultOrder: "asc",
@@ -177,20 +246,17 @@ export function PlatformWorkspacesTable({
     filterColumns: WORKSPACE_FILTER_COLUMNS,
   });
 
-  const {
-    data,
-    isPending: isLoading,
-    isError,
-    refetch,
-  } = useGetPlatformWorkspaces({
-    page: listState.query.page,
-    limit: listState.query.limit,
-    sort: listState.query.sort,
-    order: listState.query.order,
-    search: listState.query.search,
-  });
+  const { data, isPending, isError, isFetching, refetch } =
+    useGetPlatformWorkspaces({
+      page: listState.query.page,
+      limit: listState.query.limit,
+      sort: listState.query.sort,
+      order: listState.query.order,
+      search: listState.query.search,
+    });
 
   const paginationInfo = mapPlatformPagination(data?.pagination);
+  const columns = useMemo(() => getColumns(!isOverview), [isOverview]);
 
   const sorting = useMemo<SortingState>(
     () => [
@@ -217,129 +283,143 @@ export function PlatformWorkspacesTable({
     manualSorting: true,
     manualPagination: true,
     pageCount: paginationInfo?.totalPages ?? 1,
-    onSortingChange: (updater) => {
-      const nextSorting =
-        typeof updater === "function" ? updater(sorting) : updater;
-      const next = nextSorting[0];
-      if (!next) return;
-      listState.setSort(next.id, next.desc ? "desc" : "asc");
-    },
     enableSortingRemoval: false,
     state: { sorting },
+    onSortingChange: (updater) => {
+      const next = (typeof updater === "function" ? updater(sorting) : updater)[0];
+      if (next) listState.setSort(next.id, next.desc ? "desc" : "asc");
+    },
   });
 
-  const content = (
-    <>
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <p className="shrink-0 text-sm font-medium">Workspaces</p>
-          <InfoTooltip content="Search, inspect, and open any organization workspace." />
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <InputGroup className="w-48">
-            <InputGroupInput
-              value={listState.searchDraft}
-              onChange={(event) => listState.setSearchDraft(event.target.value)}
-              placeholder="Search workspaces…"
-              className="text-sm"
-            />
-            <InputGroupAddon>
-              <Icon icon={Search02Icon} size={14} strokeWidth={2} />
-            </InputGroupAddon>
-          </InputGroup>
-          {headerActions}
-        </div>
-      </div>
-
-      <div className="w-full overflow-hidden">
-        <Table className="table-fixed w-full">
-          <TableHeader className="bg-muted">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow
-                key={headerGroup.id}
-                className="h-10 hover:bg-transparent"
-              >
-                {headerGroup.headers.map((header) => (
-                  <TableHead
-                    key={header.id}
-                    style={{ width: `${header.getSize()}px` }}
-                    className="h-10 border-r border-border text-xs font-medium text-muted-foreground/60 last:border-r-0"
-                  >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableBodySkeleton columnCount={TABLE_COLUMN_COUNT} />
-            ) : isError && !data ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={TABLE_COLUMN_COUNT} className="p-0">
-                  <ErrorState
-                    variant="panel"
-                    embedded
-                    icon={NewOfficeIcon}
-                    title="Failed to load workspaces"
-                    onRetry={() => refetch()}
-                    className={TABLE_BODY_STATE_MIN_HEIGHT}
-                  />
-                </TableCell>
-              </TableRow>
-            ) : table.getRowModel().rows.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  className="cursor-pointer hover:bg-muted/50"
-                  onClick={() =>
-                    router.push(`/platform-admin/workspaces/${row.original.id}`)
-                  }
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className="py-3">
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={TABLE_COLUMN_COUNT} className="p-0">
-                  <EmptyState
-                    embedded
-                    icon={NewOfficeIcon}
-                    title="No workspaces found"
-                  />
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <WorkspaceListPagination
-        pagination={paginationInfo}
-        onPageChange={listState.setPage}
-      />
-    </>
+  const search = (
+    <WorkspaceTableSearchInput
+      value={listState.searchDraft}
+      onChange={listState.setSearchDraft}
+      placeholder={isOverview ? "Search workspaces…" : "Search workspace or company…"}
+    />
   );
 
-  if (embedded) {
-    return <div className="flex flex-col">{content}</div>;
-  }
-
   return (
-    <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-background">
-      {content}
-    </div>
+    <section className={cn(WORKSPACE_PANEL_CLASS, "flex shrink-0 flex-col")}>
+      <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 py-2 pr-3 pl-4">
+        {isOverview ? (
+          <>
+            <PlatformPanelTitle title="Customer workspaces" count={paginationInfo?.totalCount} />
+            <div className="flex items-center gap-2">
+              {search}
+              <Button asChild variant="outline" className={SETTINGS_BUTTON_CLASS}>
+                <Link href="/platform-admin/workspaces">
+                  Show all
+                  <Icon icon={ArrowUpRight01Icon} size={12} strokeWidth={1.8} />
+                </Link>
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            {search}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="Refresh workspaces"
+                  onClick={() => refetch()}
+                  disabled={isFetching}
+                  className="size-7 rounded-sm border-border bg-card text-icon shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover hover:text-foreground"
+                >
+                  <Icon
+                    icon={RefreshIcon}
+                    size={14}
+                    strokeWidth={1.8}
+                    className={cn(isFetching && "animate-spin")}
+                  />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Refresh</TooltipContent>
+            </Tooltip>
+          </>
+        )}
+      </div>
+
+      {isError && !data ? (
+        <ErrorState
+          variant="panel"
+          embedded
+          icon={NewOfficeIcon}
+          title="Failed to load workspaces"
+          onRetry={() => refetch()}
+          className={cn(TABLE_BODY_STATE_MIN_HEIGHT, "border-t border-separator")}
+        />
+      ) : (
+        <>
+          <div className="w-full overflow-x-auto">
+            <Table className="w-full min-w-[860px] table-fixed">
+              <TableHeader className={PLATFORM_TABLE_HEADER_CLASS}>
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow key={headerGroup.id} className="border-b-0 hover:bg-transparent">
+                    {headerGroup.headers.map((header) => (
+                      <TableHead
+                        key={header.id}
+                        style={
+                          header.column.id === "companyName"
+                            ? undefined
+                            : { width: `${header.getSize()}px` }
+                        }
+                        className="h-9 px-3 py-0 first:pl-4 last:pr-4"
+                      >
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(header.column.columnDef.header, header.getContext())}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableHeader>
+              <TableBody>
+                {isPending ? (
+                  <PlatformWorkspacesTableBodySkeleton showCadence={!isOverview} />
+                ) : table.getRowModel().rows.length ? (
+                  table.getRowModel().rows.map((row) => (
+                    <TableRow
+                      key={row.id}
+                      onClick={() => router.push(`/platform-admin/workspaces/${row.original.id}`)}
+                      className={cn(PLATFORM_TABLE_ROW_CLASS, "cursor-pointer")}
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id} className={PLATFORM_TABLE_CELL_CLASS}>
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={columns.length} className="p-0">
+                      <EmptyState
+                        embedded
+                        icon={NewOfficeIcon}
+                        title="No workspaces found"
+                        description={listState.query.search ? "Try a different search" : undefined}
+                      />
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+          {isPending ? (
+            <WorkspaceListPaginationSkeleton />
+          ) : (
+            <WorkspaceListPagination
+              pagination={paginationInfo}
+              onPageChange={listState.setPage}
+              itemLabel={{ singular: "workspace", plural: "workspaces" }}
+            />
+          )}
+        </>
+      )}
+    </section>
   );
 }

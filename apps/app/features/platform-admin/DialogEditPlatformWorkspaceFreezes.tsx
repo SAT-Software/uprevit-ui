@@ -15,6 +15,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import { SETTINGS_BUTTON_CLASS } from "@/features/workspace/settings/SettingsPrimitives";
 import type { WorkspaceFreezes, WorkspaceFreezesInput } from "@/types/billing";
 import { PlatformBillingConfirmDialog } from "@/features/platform-admin/PlatformBillingConfirmDialog";
 
@@ -115,8 +116,8 @@ export function DialogEditPlatformWorkspaceFreezes({
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogTrigger asChild>
-          <Button size="sm" variant="secondary" className="gap-2">
-            <Icon icon={PropertyEditIcon} size={14} strokeWidth={2} />
+          <Button variant="outline" className={SETTINGS_BUTTON_CLASS}>
+            <Icon icon={PropertyEditIcon} size={13} strokeWidth={1.8} />
             Edit freezes
           </Button>
         </DialogTrigger>

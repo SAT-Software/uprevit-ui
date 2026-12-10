@@ -1,103 +1,99 @@
 "use client";
 
-import { ErrorState } from "@/components/common/ErrorState";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import {
+  AlertCircleIcon,
+  ArrowRight01Icon,
+  CreditCardIcon,
+  PlusSignIcon,
+} from "@hugeicons/core-free-icons";
+import { Icon } from "@uprevit/ui/components/common/Icon";
+import { Button } from "@uprevit/ui/components/ui/button";
+import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
+import { Spinner } from "@uprevit/ui/components/ui/spinner";
+import { cn } from "@uprevit/ui/lib/utils";
+import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
+import { DialogEditPlatformBillingAccount } from "@/features/platform-admin/DialogEditPlatformBillingAccount";
+import { DialogEditPlatformWorkspaceFreezes } from "@/features/platform-admin/DialogEditPlatformWorkspaceFreezes";
+import { DialogPlatformBillingOperations } from "@/features/platform-admin/DialogPlatformBillingOperations";
+import { PlatformBillingChip } from "@/features/platform-admin/PlatformAdminPrimitives";
+import { PlatformChargebeeSection } from "@/features/platform-admin/PlatformChargebeeSection";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
+import {
+  SettingsCard,
+  SettingsCardFooter,
+  SettingsCardHeader,
+  SettingsDotChip,
+} from "@/features/workspace/settings/SettingsPrimitives";
+import { BillingCycleCard } from "@/features/workspace/settings/UsageTab";
 import { useCreatePlatformBillingAccount } from "@/hooks/platform-admin/useCreatePlatformBillingAccount";
 import { useGetPlatformBillingAccount } from "@/hooks/platform-admin/useGetPlatformBillingAccount";
 import { usePlatformBillingActions } from "@/hooks/platform-admin/usePlatformBillingActions";
 import { useUpdatePlatformBillingAccount } from "@/hooks/platform-admin/useUpdatePlatformBillingAccount";
-import { Badge } from "@uprevit/ui/components/ui/badge";
-import { Button } from "@uprevit/ui/components/ui/button";
-import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
-import { Icon } from "@uprevit/ui/components/common/Icon";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
-import { DialogEditPlatformBillingAccount } from "@/features/platform-admin/DialogEditPlatformBillingAccount";
-import { DialogEditPlatformWorkspaceFreezes } from "@/features/platform-admin/DialogEditPlatformWorkspaceFreezes";
-import { DialogPlatformBillingOperations } from "@/features/platform-admin/DialogPlatformBillingOperations";
-import { PlatformChargebeeSection } from "@/features/platform-admin/PlatformChargebeeSection";
-import { UsageMetricCard } from "@/features/billing/UsageMetricCard";
-import {
-  BILLING_OPERATIONS_FIELD_TOOLTIPS,
-  BILLING_SUMMARY_FIELD_TOOLTIPS,
-} from "@/features/platform-admin/platformBillingFieldTooltips";
-import { formatUploadVolumeDisplay } from "@/utils/formatUploadVolume";
-import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
-import {
-  billingAccountStatusVariant,
-  getBillingStatusLabel,
-} from "@/utils/billingStatusDisplay";
 import { getErrorMessage } from "@/lib/api-error";
-import { cn } from "@uprevit/ui/lib/utils";
-import {
-  AlertCircleIcon,
-  BanIcon,
-  Calendar03Icon,
-  CircleDollarSignIcon,
-  CircleLock01Icon,
-  MasterCardIcon,
-  Key01Icon,
-  LimitationIcon,
-  SlidersHorizontalIcon,
-  CalendarSyncIcon,
-  CreditCardIcon,
-} from "@hugeicons/core-free-icons";
-import type { IconProps } from "@uprevit/ui/components/common/Icon";
 import type { PlatformBillingDetail, WorkspaceFreezesInput } from "@/types/billing";
 import type { UpdatePlatformBillingAccountInput } from "@/types/platform-admin";
+import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 
-function fieldCellClassName() {
-  return cn(
-    "group flex items-start gap-4 p-4",
-    "border-b border-border last:border-b-0",
-    "md:[&:nth-last-child(-n+2)]:border-b-0 md:[&:nth-child(odd)]:border-r",
-  );
-}
+const DELETION_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
 
-function BillingFieldCell({
-  icon,
+function FieldCell({
   label,
-  tooltip,
-  value,
   hint,
+  children,
 }: {
-  icon: IconProps["icon"];
   label: string;
-  tooltip?: string;
-  value: ReactNode;
-  hint?: string;
+  hint?: ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <div className={fieldCellClassName()}>
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-accent/80 text-muted-foreground/60 transition-colors duration-150 ease-out group-hover:text-muted-foreground">
-        <Icon icon={icon} size={18} strokeWidth={2} />
+    <div className="flex min-w-0 flex-col gap-[5px] border-b border-separator px-5 py-4 md:[&:nth-child(odd)]:border-r last:border-b-0 md:[&:nth-last-child(-n+2)]:border-b-0">
+      <span className="text-label leading-4 text-muted-foreground">{label}</span>
+      <div className="flex text-body-s leading-[18px] font-medium text-foreground tabular-nums">
+        {children}
       </div>
-      <div className="min-w-0 space-y-0.5">
-        <div className="flex items-center gap-1.5">
-          <p className="text-sm font-normal text-muted-foreground/60">
-            {label}
-          </p>
-          {tooltip ? <InfoTooltip content={tooltip} /> : null}
-        </div>
-        <div className="text-sm font-medium text-foreground">{value}</div>
-        {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-      </div>
+      {hint ? (
+        <span className="text-label leading-[14px] text-muted-foreground">{hint}</span>
+      ) : null}
     </div>
   );
 }
 
-function OnOffBadge({ enabled }: { enabled: boolean }) {
+function OnOffChip({ enabled, on = "On", off = "Off" }: { enabled: boolean; on?: string; off?: string }) {
   return (
-    <Badge variant={enabled ? "green" : "outline"}>
-      {enabled ? "On" : "Off"}
-    </Badge>
+    <SettingsDotChip tone={enabled ? "success" : "neutral"}>
+      {enabled ? on : off}
+    </SettingsDotChip>
   );
 }
 
-function FreezeBadge({ enabled }: { enabled: boolean }) {
+function BillingUnavailable({ description }: { description: string }) {
   return (
-    <Badge variant={enabled ? "red" : "outline"}>
-      {enabled ? "Frozen" : "Off"}
-    </Badge>
+    <SettingsCard>
+      <EmptyState
+        embedded
+        icon={CreditCardIcon}
+        title="No billing account yet"
+        description={description}
+      />
+    </SettingsCard>
+  );
+}
+
+function BillingLoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  return (
+    <ErrorState
+      icon={AlertCircleIcon}
+      title="Failed to load billing account"
+      description={
+        error
+          ? getErrorMessage(error, "Please try again in a moment.")
+          : "Billing is configured for this workspace, but no account details were returned."
+      }
+      onRetry={onRetry}
+    />
   );
 }
 
@@ -111,99 +107,39 @@ function PlatformBillingNotSetState({
   const createAccount = useCreatePlatformBillingAccount(workspaceId);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-dashed border-border bg-muted/30">
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-        <p className="text-sm font-medium">Billing account</p>
-        <InfoTooltip content="Create a billing account to configure limits, freezes, and Chargebee linking." />
-      </div>
-      <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-4">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-accent/80 text-muted-foreground/60">
-            <Icon icon={CreditCardIcon} size={18} strokeWidth={2} />
-          </div>
-          <div className="space-y-0.5">
-            <p className="text-sm font-medium">No billing account yet</p>
-            <p className="max-w-prose text-sm text-muted-foreground">
-              Creating an account lets you set usage limits, enable limit
-              enforcement, and control freezes.
-            </p>
-          </div>
-        </div>
-        <Button
-          size="sm"
-          className="shrink-0"
-          onClick={() =>
-            createAccount.mutate(undefined, { onSuccess: onAccountCreated })
-          }
-          disabled={createAccount.isPending}
-        >
-          {createAccount.isPending
-            ? "Creating account…"
-            : "Create billing account"}
-        </Button>
-      </div>
-    </div>
+    <SettingsCard>
+      <SettingsCardHeader
+        title="Billing account"
+        description="Create a billing account to configure limits, freezes, and Chargebee linking."
+        aside={
+          <Button
+            className={PRIMARY_CTA_CLASS}
+            disabled={createAccount.isPending}
+            onClick={() => createAccount.mutate(undefined, { onSuccess: onAccountCreated })}
+          >
+            {createAccount.isPending ? (
+              <Spinner />
+            ) : (
+              <Icon icon={PlusSignIcon} size={14} strokeWidth={2} />
+            )}
+            {createAccount.isPending ? "Creating account…" : "Create billing account"}
+          </Button>
+        }
+      />
+      <p className="px-5 py-4 text-body-s leading-5 text-muted-foreground">
+        Creating an account lets you set usage limits, enable limit enforcement, and control freezes.
+      </p>
+    </SettingsCard>
   );
 }
 
-function BillingLoadError({
-  message,
-  onRetry,
-}: {
-  message: string;
-  onRetry: () => void;
-}) {
-  return (
-    <ErrorState
-      icon={AlertCircleIcon}
-      title="Failed to load billing account"
-      description={message}
-      onRetry={onRetry}
-    />
-  );
-}
-
-function BillingAccountUnavailable({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="flex items-start gap-4 rounded-2xl border border-dashed border-border bg-muted/30 p-4">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-accent/80 text-muted-foreground/60">
-        <Icon icon={CreditCardIcon} size={18} strokeWidth={2} />
-      </div>
-      <div className="space-y-0.5">
-        <p className="text-sm font-medium">{title}</p>
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </div>
-    </div>
-  );
-}
-
-function usePlatformBillingSectionState(
-  workspaceId: string,
-  billingStatus = "not_set",
-) {
+function usePlatformBillingSectionState(workspaceId: string, billingStatus = "not_set") {
   const [accountCreatedLocally, setAccountCreatedLocally] = useState(false);
   const hasAccount = billingStatus !== "not_set" || accountCreatedLocally;
-  const query = useGetPlatformBillingAccount(workspaceId, {
-    enabled: hasAccount,
-  });
-  const updateAccount = useUpdatePlatformBillingAccount(workspaceId);
-  const { updateFreezes, createAdjustment } =
-    usePlatformBillingActions(workspaceId);
+  const query = useGetPlatformBillingAccount(workspaceId, { enabled: hasAccount });
+  const isLoading = query.isLoading || (query.isFetching && !query.data);
 
-  return {
-    hasAccount,
-    setAccountCreatedLocally,
-    query,
-    updateAccount,
-    updateFreezes,
-    createAdjustment,
-  };
+  return { hasAccount, setAccountCreatedLocally, query, isLoading };
 }
 
 function BillingAccountCard({
@@ -216,114 +152,91 @@ function BillingAccountCard({
   onSave: (input: UpdatePlatformBillingAccountInput) => Promise<void>;
 }) {
   const { account, summary } = data;
-  const statusLabel = getBillingStatusLabel(account.status, account.pastDue);
-
-  const accountFields = [
-    {
-      id: "status",
-      icon: MasterCardIcon,
-      label: "Status",
-      tooltip: BILLING_SUMMARY_FIELD_TOOLTIPS.status,
-      value: (
-        <Badge
-          variant={billingAccountStatusVariant(account.status, account.pastDue)}
-        >
-          {statusLabel}
-        </Badge>
-      ),
-    },
-    {
-      id: "cadence",
-      icon: CalendarSyncIcon,
-      label: "Billing cadence",
-      tooltip: BILLING_SUMMARY_FIELD_TOOLTIPS.cadence,
-      value: <span className="capitalize">{account.billingCadence}</span>,
-    },
-    {
-      id: "currency",
-      icon: CircleDollarSignIcon,
-      label: "Currency",
-      tooltip: BILLING_SUMMARY_FIELD_TOOLTIPS.currency,
-      value: account.currency,
-    },
-    {
-      id: "period",
-      icon: Calendar03Icon,
-      label: "Billing period",
-      tooltip: BILLING_SUMMARY_FIELD_TOOLTIPS.currentPeriod,
-      value: (
-        <>
-          {formatToLocalDate(summary.period.start)} –{" "}
-          {formatToLocalDate(summary.period.end)}
-        </>
-      ),
-      hint:
-        summary.period.source === "chargebee"
-          ? "Chargebee subscription term"
-          : "Internal billing period",
-    },
-    {
-      id: "limits",
-      icon: LimitationIcon,
-      label: "Limit enforcement",
-      tooltip: BILLING_SUMMARY_FIELD_TOOLTIPS.limits,
-      value: <OnOffBadge enabled={account.limitsEnabled} />,
-    },
-    {
-      id: "sso",
-      icon: Key01Icon,
-      label: "SSO add-on",
-      tooltip: BILLING_SUMMARY_FIELD_TOOLTIPS.sso,
-      value: <OnOffBadge enabled={account.sso.enabled} />,
-    },
-  ] as const;
+  const isDraft = account.status === "draft";
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-background">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <p className="text-sm font-medium">Billing account</p>
-          <InfoTooltip content="Subscription status, cadence, and add-on configuration for this workspace." />
-          {account.status === "draft" ? (
-            <Badge variant="yellow">Draft</Badge>
-          ) : null}
-        </div>
-        <DialogEditPlatformBillingAccount
-          account={account}
-          summary={summary}
-          isPending={isPending}
-          onSave={onSave}
-        />
-      </div>
-
-      {account.status === "draft" ? (
-        <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5 dark:border-amber-900/50 dark:bg-amber-950/30">
-          <Icon
-            icon={AlertCircleIcon}
-            size={14}
-            strokeWidth={2}
-            className="shrink-0 text-amber-700 dark:text-amber-300"
+    <SettingsCard className="flex-1">
+      <SettingsCardHeader
+        title={
+          <>
+            Billing account
+            {isDraft ? <SettingsDotChip tone="warning">Draft</SettingsDotChip> : null}
+          </>
+        }
+        description="Subscription status, cadence, guardrails, and add-on configuration."
+        aside={
+          <DialogEditPlatformBillingAccount
+            account={account}
+            summary={summary}
+            isPending={isPending}
+            onSave={onSave}
           />
-          <p className="text-xs text-amber-900 dark:text-amber-100">
-            This account is in draft. Switch to pilot or active and turn limit
-            enforcement on when you&apos;re ready to apply usage guardrails.
-          </p>
+        }
+      />
+
+      {isDraft ? (
+        <div className="flex items-center gap-2 border-b border-separator bg-warning-soft px-5 py-2.5 text-label leading-4 text-warning-strong dark:bg-warning/10">
+          <Icon icon={AlertCircleIcon} size={14} strokeWidth={1.8} className="shrink-0" />
+          This account is in draft. Switch to pilot or active and turn limit enforcement on when
+          you&apos;re ready to apply usage guardrails.
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 md:grid-cols-2">
-        {accountFields.map((field) => (
-          <BillingFieldCell
-            key={field.id}
-            icon={field.icon}
-            label={field.label}
-            tooltip={field.tooltip}
-            value={field.value}
-            hint={"hint" in field ? field.hint : undefined}
-          />
-        ))}
+      <div className="grid flex-1 grid-cols-1 md:grid-cols-2">
+        <FieldCell label="Status">
+          <PlatformBillingChip status={account.status} pastDue={account.pastDue} />
+        </FieldCell>
+        <FieldCell label="Billing cadence">
+          <span className="capitalize">{account.billingCadence}</span>&nbsp;·&nbsp;{account.currency}
+        </FieldCell>
+        <FieldCell
+          label="Billing period"
+          hint={summary.period.source === "chargebee" ? "Chargebee subscription term" : "Internal billing period"}
+        >
+          {formatToLocalDate(summary.period.start)} – {formatToLocalDate(summary.period.end)}
+        </FieldCell>
+        <FieldCell
+          label="Enforcement mode"
+          hint={
+            summary.enforcementMode === "block"
+              ? "New usage is blocked at the limit"
+              : "Admins are notified when over limit"
+          }
+        >
+          {summary.enforcementMode === "block" ? "Block when over limit" : "Allow overage"}
+        </FieldCell>
+        <FieldCell label="Limit enforcement">
+          <OnOffChip enabled={account.limitsEnabled} />
+        </FieldCell>
+        <FieldCell label="SSO add-on">
+          <OnOffChip enabled={account.sso.enabled} on="Enabled" off="Disabled" />
+        </FieldCell>
       </div>
-    </section>
+
+      <SettingsCardFooter className="justify-start border-t border-separator text-label leading-4 text-muted-foreground">
+        All account edits are written to the platform audit log.
+      </SettingsCardFooter>
+    </SettingsCard>
+  );
+}
+
+function FreezeRow({
+  label,
+  description,
+  value,
+}: {
+  label: string;
+  description: string;
+  value: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-[5px] border-b border-separator px-5 py-[15px] last:border-b-0">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-body-s leading-4 font-medium text-foreground">{label}</span>
+        {value}
+      </div>
+      <p className="text-label leading-[17px] text-muted-foreground">{description}</p>
+    </div>
   );
 }
 
@@ -338,200 +251,82 @@ function WorkspaceFreezesCard({
 }) {
   const { freezes } = data;
   const deletionDeadline = freezes.endedAt
-    ? new Date(new Date(freezes.endedAt).getTime() + 90 * 24 * 60 * 60 * 1000).toISOString()
+    ? new Date(new Date(freezes.endedAt).getTime() + DELETION_WINDOW_MS).toISOString()
     : null;
-  const freezeFields = [
-    {
-      id: "usageFreeze",
-      icon: BanIcon,
-      label: "Usage freeze",
-      tooltip: BILLING_SUMMARY_FIELD_TOOLTIPS.usageFreeze,
-      value: <FreezeBadge enabled={freezes.usageFreeze.enabled} />,
-      hint: "Prevents new invites, exports, and source uploads. Users can still log in and view existing content.",
-    },
-    {
-      id: "accessFreeze",
-      icon: CircleLock01Icon,
-      label: "Access freeze",
-      tooltip: BILLING_SUMMARY_FIELD_TOOLTIPS.accessFreeze,
-      value: <FreezeBadge enabled={freezes.accessFreeze.enabled} />,
-      hint: "Blocks all login and usage for the workspace. Use only for full suspension scenarios.",
-    },
-    {
-      id: "endedAt",
-      icon: Calendar03Icon,
-      label: "Contract ended on",
-      tooltip: BILLING_SUMMARY_FIELD_TOOLTIPS.endedAt,
-      value: freezes.endedAt ? formatToLocalDate(freezes.endedAt) : "Active",
-      hint: deletionDeadline
-        ? `Delete workspace data by ${formatToLocalDate(deletionDeadline)}.`
-        : "Set this when the customer leaves to start the 90-day deletion deadline.",
-    },
-  ] as const;
+  const usageFrozen = freezes.usageFreeze.enabled;
+  const accessFrozen = freezes.accessFreeze.enabled;
+  const restriction =
+    usageFrozen && accessFrozen
+      ? "Usage and access are frozen for this workspace."
+      : usageFrozen
+        ? "Usage is frozen for this workspace."
+        : accessFrozen
+          ? "Access is frozen for this workspace."
+          : null;
+  const frozenChip = (enabled: boolean) => (
+    <SettingsDotChip tone={enabled ? "destructive" : "neutral"}>
+      {enabled ? "Frozen" : "Off"}
+    </SettingsDotChip>
+  );
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-background">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium">Workspace freezes</p>
-          <InfoTooltip content="Operator controls that temporarily restrict usage or block access for this workspace." />
-        </div>
-        <DialogEditPlatformWorkspaceFreezes
-          freezes={freezes}
-          isPending={isPending}
-          onSave={onSave}
+    <SettingsCard className="lg:w-[420px] lg:shrink-0">
+      <SettingsCardHeader
+        title="Workspace freezes"
+        description="Operator controls for suspension and offboarding."
+        aside={
+          <DialogEditPlatformWorkspaceFreezes freezes={freezes} isPending={isPending} onSave={onSave} />
+        }
+      />
+      <div className="flex flex-1 flex-col">
+        <FreezeRow
+          label="Usage freeze"
+          description="Blocks new invites, exports, and uploads while keeping read access open."
+          value={frozenChip(usageFrozen)}
+        />
+        <FreezeRow
+          label="Access freeze"
+          description="Blocks all sign-ins and API usage. Use only for full suspension."
+          value={frozenChip(accessFrozen)}
+        />
+        <FreezeRow
+          label="Contract ended on"
+          description={
+            deletionDeadline
+              ? `Delete workspace data by ${formatToLocalDate(deletionDeadline)}.`
+              : "Set an end date when offboarding to start the 90-day deletion window."
+          }
+          value={
+            <span className="text-body-s leading-4 font-medium text-foreground tabular-nums">
+              {freezes.endedAt ? formatToLocalDate(freezes.endedAt) : "Active"}
+            </span>
+          }
         />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3">
-        {freezeFields.map((field) => (
-          <BillingFieldCell
-            key={field.id}
-            icon={field.icon}
-            label={field.label}
-            tooltip={field.tooltip}
-            value={field.value}
-            hint={field.hint}
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function UsageMetricsGrid({ data }: { data: PlatformBillingDetail }) {
-  const { summary } = data;
-  const uploadVolume = formatUploadVolumeDisplay(
-    summary.usage.uploadBytes,
-    summary.usage.uploadGb,
-  );
-
-  return (
-    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-      <UsageMetricCard
-        label="Full seats"
-        info="Active Admins and Users. Manager-only members are free and don't use a seat."
-        used={summary.usage.activeSeats}
-        included={summary.usageLimits.seats}
-        unit="seats"
-        usedValue={summary.limitStatus.seats.used}
-        limitValue={summary.limitStatus.seats.limit}
-        isOverLimit={summary.limitStatus.seats.overLimit}
-        isAtLimit={
-          !summary.limitStatus.seats.overLimit &&
-          summary.usageLimits.seats > 0 &&
-          summary.limitStatus.seats.used >= summary.limitStatus.seats.limit
-        }
-        colorClass="from-sky-400 via-sky-500 to-sky-600"
-      />
-      <UsageMetricCard
-        label="Approver seats"
-        info="Active Approvers. They can view the workspace and act on workflows assigned to them."
-        used={summary.usage.seatClasses.approver}
-        included={summary.usageLimits.approverSeats}
-        unit="seats"
-        usedValue={summary.limitStatus.approverSeats.used}
-        limitValue={summary.limitStatus.approverSeats.limit}
-        isOverLimit={summary.limitStatus.approverSeats.overLimit}
-        isAtLimit={
-          !summary.limitStatus.approverSeats.overLimit &&
-          summary.usageLimits.approverSeats > 0 &&
-          summary.limitStatus.approverSeats.used >= summary.limitStatus.approverSeats.limit
-        }
-        colorClass="from-violet-400 via-violet-500 to-violet-600"
-      />
-      <UsageMetricCard
-        label="Exports"
-        info="Total product exports generated during this billing period."
-        used={summary.usage.exports}
-        included={summary.usageLimits.exports}
-        unit="exports"
-        usedValue={summary.limitStatus.exports.used}
-        limitValue={summary.limitStatus.exports.limit}
-        isOverLimit={summary.limitStatus.exports.overLimit}
-        isAtLimit={
-          !summary.limitStatus.exports.overLimit &&
-          summary.usageLimits.exports > 0 &&
-          summary.limitStatus.exports.used >= summary.limitStatus.exports.limit
-        }
-        colorClass="from-amber-400 via-amber-500 to-amber-600"
-      />
-      <UsageMetricCard
-        label="Upload volume"
-        info="Total source file upload volume used during this billing period."
-        used={uploadVolume.primary}
-        included={summary.usageLimits.uploadGb}
-        unit="GB"
-        usedValue={summary.limitStatus.uploadGb.used}
-        limitValue={summary.limitStatus.uploadGb.limit}
-        secondaryUsed={`${uploadVolume.secondary} used`}
-        isOverLimit={summary.limitStatus.uploadGb.overLimit}
-        isAtLimit={
-          !summary.limitStatus.uploadGb.overLimit &&
-          summary.usageLimits.uploadGb > 0 &&
-          summary.limitStatus.uploadGb.used >=
-            summary.limitStatus.uploadGb.limit
-        }
-        colorClass="from-emerald-400 via-emerald-500 to-emerald-600"
-      />
-    </div>
-  );
-}
-
-function UsageCorrectionsCard({
-  isAdjustmentPending,
-  onAdjustment,
-}: {
-  isAdjustmentPending: boolean;
-  onAdjustment: (input: {
-    metric: "completed_export" | "upload_bytes";
-    quantityDelta: number;
-  }) => Promise<void>;
-}) {
-  return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-background">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium">Usage corrections</p>
-          <InfoTooltip
-            content={BILLING_OPERATIONS_FIELD_TOOLTIPS.usageAdjustment}
-          />
-        </div>
-        <DialogPlatformBillingOperations
-          isAdjustmentPending={isAdjustmentPending}
-          onAdjustment={onAdjustment}
-        />
-      </div>
-      <div className="flex items-start gap-4 p-4">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-accent/80 text-muted-foreground/60">
-          <Icon icon={SlidersHorizontalIcon} size={18} strokeWidth={2} />
-        </div>
-        <div className="min-w-0 space-y-0.5">
-          <p className="text-sm font-medium">Manual usage adjustments</p>
-          <p className="text-sm text-muted-foreground">
-            Correct recorded exports or upload bytes for the current billing
-            period. Each change is audited.
-          </p>
-        </div>
-      </div>
-    </section>
+      <SettingsCardFooter
+        className={cn(
+          "justify-start border-t border-separator text-label leading-4",
+          restriction ? "font-medium text-destructive" : "text-muted-foreground",
+        )}
+      >
+        {restriction ?? "No active restrictions on this workspace."}
+      </SettingsCardFooter>
+    </SettingsCard>
   );
 }
 
 export function PlatformBillingOverviewSection({
   workspaceId,
-  billingStatus = "not_set",
+  billingStatus,
 }: {
   workspaceId: string;
   billingStatus?: string;
 }) {
-  const {
-    hasAccount,
-    setAccountCreatedLocally,
-    query,
-    updateAccount,
-    updateFreezes,
-  } = usePlatformBillingSectionState(workspaceId, billingStatus);
-  const { data, isLoading, isError, error, refetch, isFetching } = query;
+  const { hasAccount, setAccountCreatedLocally, query, isLoading } =
+    usePlatformBillingSectionState(workspaceId, billingStatus);
+  const updateAccount = useUpdatePlatformBillingAccount(workspaceId);
+  const { updateFreezes } = usePlatformBillingActions(workspaceId);
+  const { data, error, refetch } = query;
 
   if (!hasAccount) {
     return (
@@ -542,30 +337,19 @@ export function PlatformBillingOverviewSection({
     );
   }
 
-  if (isLoading || (isFetching && !data)) {
+  if (isLoading) {
     return (
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-56 w-full rounded-2xl" />
-        <Skeleton className="h-40 w-full rounded-2xl" />
+      <div className="flex flex-col gap-5 lg:flex-row">
+        <Skeleton className="h-[372px] flex-1 rounded-xl" />
+        <Skeleton className="h-[372px] rounded-xl lg:w-[420px]" />
       </div>
     );
   }
 
-  if (isError || !data) {
-    return (
-      <BillingLoadError
-        message={
-          isError
-            ? getErrorMessage(error, "Please try again in a moment.")
-            : "Billing is configured for this workspace, but no account details were returned."
-        }
-        onRetry={() => refetch()}
-      />
-    );
-  }
+  if (!data) return <BillingLoadError error={error} onRetry={() => refetch()} />;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
       <BillingAccountCard
         data={data}
         isPending={updateAccount.isPending}
@@ -586,101 +370,94 @@ export function PlatformBillingOverviewSection({
 
 export function PlatformBillingUsageSection({
   workspaceId,
-  billingStatus = "not_set",
+  billingStatus,
 }: {
   workspaceId: string;
   billingStatus?: string;
 }) {
-  const { hasAccount, query, createAdjustment } =
-    usePlatformBillingSectionState(workspaceId, billingStatus);
-  const { data, isLoading, isError, error, refetch, isFetching } = query;
+  const { hasAccount, query, isLoading } = usePlatformBillingSectionState(workspaceId, billingStatus);
+  const { createAdjustment } = usePlatformBillingActions(workspaceId);
+  const { data, error, refetch } = query;
 
   if (!hasAccount) {
     return (
-      <BillingAccountUnavailable
-        title="Usage unavailable"
-        description="Create a billing account from the Overview tab to track seats, exports, and upload volume."
-      />
+      <BillingUnavailable description="Create a billing account from the Overview tab to track seats, exports, and upload volume." />
     );
   }
 
-  if (isLoading || (isFetching && !data)) {
+  if (isLoading) {
     return (
-      <div className="flex flex-col gap-2">
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          <Skeleton className="h-36 rounded-2xl" />
-          <Skeleton className="h-36 rounded-2xl" />
-          <Skeleton className="h-36 rounded-2xl" />
-        </div>
-        <Skeleton className="h-28 w-full rounded-2xl" />
+      <div className="flex flex-col gap-5">
+        <Skeleton className="h-[180px] w-full rounded-xl" />
+        <Skeleton className="h-[140px] w-full rounded-xl" />
       </div>
     );
   }
 
-  if (isError || !data) {
-    return (
-      <BillingLoadError
-        message={
-          isError
-            ? getErrorMessage(error, "Please try again in a moment.")
-            : "Billing is configured for this workspace, but no account details were returned."
-        }
-        onRetry={() => refetch()}
-      />
-    );
-  }
+  if (!data) return <BillingLoadError error={error} onRetry={() => refetch()} />;
 
   return (
-    <div className="flex flex-col gap-2">
-      <UsageMetricsGrid data={data} />
-      <UsageCorrectionsCard
-        isAdjustmentPending={createAdjustment.isPending}
-        onAdjustment={async (input) => {
-          await createAdjustment.mutateAsync(input);
-        }}
-      />
+    <div className="flex flex-col gap-5">
+      <BillingCycleCard summary={data.summary} />
+      <SettingsCard>
+        <SettingsCardHeader
+          title="Usage corrections"
+          description="Correct recorded exports or upload bytes for the current billing period. Each adjustment is audited."
+          aside={
+            <DialogPlatformBillingOperations
+              isAdjustmentPending={createAdjustment.isPending}
+              onAdjustment={async (input) => {
+                await createAdjustment.mutateAsync(input);
+              }}
+            />
+          }
+        />
+        <SettingsCardFooter className="justify-between text-label leading-4 text-muted-foreground">
+          Adjustments are recorded as usage events and synced to Chargebee.
+          <Link
+            href={`/platform-admin/workspaces/${workspaceId}/usage-events`}
+            className="group/link inline-flex shrink-0 items-center gap-1 font-medium text-foreground transition-colors duration-150 ease-out hover:text-fg-secondary"
+          >
+            View usage events
+            <Icon
+              icon={ArrowRight01Icon}
+              size={12}
+              strokeWidth={2}
+              className="motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out motion-safe:group-hover/link:translate-x-0.5"
+            />
+          </Link>
+        </SettingsCardFooter>
+      </SettingsCard>
     </div>
   );
 }
 
 export function PlatformBillingChargebeeTab({
   workspaceId,
-  billingStatus = "not_set",
+  billingStatus,
 }: {
   workspaceId: string;
   billingStatus?: string;
 }) {
-  const { hasAccount, query } = usePlatformBillingSectionState(
-    workspaceId,
-    billingStatus,
-  );
-  const { data, isLoading, isError, error, refetch, isFetching } = query;
+  const { hasAccount, query, isLoading } = usePlatformBillingSectionState(workspaceId, billingStatus);
+  const { data, error, refetch } = query;
 
   if (!hasAccount) {
     return (
-      <BillingAccountUnavailable
-        title="Chargebee unavailable"
-        description="Create a billing account from the Overview tab before linking a Chargebee customer or subscription."
-      />
+      <BillingUnavailable description="Create a billing account from the Overview tab before linking a Chargebee customer or subscription." />
     );
   }
 
-  if (isLoading || (isFetching && !data)) {
-    return <Skeleton className="h-56 w-full rounded-2xl" />;
-  }
-
-  if (isError || !data) {
+  if (isLoading) {
     return (
-      <BillingLoadError
-        message={
-          isError
-            ? getErrorMessage(error, "Please try again in a moment.")
-            : "Billing is configured for this workspace, but no account details were returned."
-        }
-        onRetry={() => refetch()}
-      />
+      <div className="flex flex-col gap-5 lg:flex-row">
+        <Skeleton className="h-[300px] flex-1 rounded-xl" />
+        <Skeleton className="h-[300px] rounded-xl lg:w-[420px]" />
+      </div>
     );
   }
+
+  if (!data) return <BillingLoadError error={error} onRetry={() => refetch()} />;
 
   return (
     <PlatformChargebeeSection

@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
+import { Copy01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
+import { toast } from "sonner";
 import { NEUTRAL_BADGE_SURFACE } from "@/components/common/ProductStatusBadge";
 import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import type { User } from "@/types/user";
@@ -18,13 +21,18 @@ export const SETTINGS_SECTION_LABEL_CLASS =
 
 export function SettingsCard({
   className,
+  role,
   children,
 }: {
   className?: string;
+  role?: string;
   children: ReactNode;
 }) {
   return (
-    <section className={cn(WORKSPACE_PANEL_CLASS, "flex min-w-0 flex-col", className)}>
+    <section
+      role={role}
+      className={cn(WORKSPACE_PANEL_CLASS, "flex min-w-0 flex-col", className)}
+    >
       {children}
     </section>
   );
@@ -138,6 +146,33 @@ export function SettingsDetailRow({
         {value}
       </dd>
     </div>
+  );
+}
+
+export function SettingsCopyableId({ value }: { value: string | null }) {
+  if (!value) return <>—</>;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success("Copied to clipboard");
+    } catch {
+      toast.error("Failed to copy");
+    }
+  };
+
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1.5">
+      <span className="truncate">{value}</span>
+      <button
+        type="button"
+        aria-label={`Copy ${value}`}
+        onClick={copy}
+        className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-xs text-icon transition-colors hover:bg-surface-hover hover:text-foreground"
+      >
+        <Icon icon={Copy01Icon} size={12} strokeWidth={1.8} />
+      </button>
+    </span>
   );
 }
 

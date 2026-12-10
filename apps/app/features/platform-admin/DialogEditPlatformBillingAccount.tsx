@@ -23,6 +23,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import { SETTINGS_BUTTON_CLASS } from "@/features/workspace/settings/SettingsPrimitives";
 import type { UpdatePlatformBillingAccountInput } from "@/types/platform-admin";
 import type {
   BillingAccount,
@@ -236,9 +237,9 @@ export function DialogEditPlatformBillingAccount({
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogTrigger asChild>
-          <Button size="sm" variant="secondary">
-            <Icon icon={PropertyEditIcon} size={14} strokeWidth={2} />
-            Edit billing account
+          <Button variant="outline" className={SETTINGS_BUTTON_CLASS}>
+            <Icon icon={PropertyEditIcon} size={13} strokeWidth={1.8} />
+            Edit account
           </Button>
         </DialogTrigger>
 
