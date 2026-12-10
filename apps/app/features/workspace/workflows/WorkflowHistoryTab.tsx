@@ -10,6 +10,7 @@ import {
   FileEditIcon,
   MessageEdit01Icon,
   PlayIcon,
+  ReplyIcon,
   SentIcon,
   StopCircleIcon,
   TaskDone01Icon,
@@ -63,6 +64,10 @@ const EVENT_STYLES: Record<
     icon: Tick02Icon,
     verb: "addressed a change request",
   },
+  discussion_replied: {
+    icon: ReplyIcon,
+    verb: "replied",
+  },
   approver_replaced: {
     icon: UserSwitchIcon,
     verb: "replaced",
@@ -108,6 +113,11 @@ function eventContext(event: WorkflowEvent, workflow: WorkflowDetail) {
   }
   if (event.type === "change_request_addressed") {
     return `from ${event.data.requestedBy} · on ${product ? product.name : "the whole workflow"}`;
+  }
+  if (event.type === "discussion_replied") {
+    const subject =
+      event.data.kind === "change_request" ? "change request" : "comment";
+    return `to ${event.data.repliedTo}'s ${subject} · on ${product ? product.name : "the whole workflow"}`;
   }
   if (event.type === "content_changed") {
     const notified = event.data.notified ?? [];
