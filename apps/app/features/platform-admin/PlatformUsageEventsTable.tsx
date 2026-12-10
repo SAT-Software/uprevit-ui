@@ -51,6 +51,7 @@ const RETRYABLE_SYNC_STATUSES = new Set([
   "pending",
   "failed",
   "pending_link",
+  "manual_correction_required",
 ]);
 
 const TABLE_COLUMN_COUNT = 5;
