@@ -1,8 +1,7 @@
 "use client";
 
-import { ErrorState } from "@/components/common/ErrorState";
-import { EmptyState } from "@/components/common/EmptyState";
-import { useState } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import {
   useParams,
   usePathname,
@@ -10,37 +9,21 @@ import {
   useSearchParams,
 } from "next/navigation";
 import {
-  TimelineEventIcon,
-  DashboardBrowsingIcon,
+  CreditCardIcon,
+  DashboardSquare01Icon,
   Invoice01Icon,
-  Wallet01Icon,
   NewOfficeIcon,
-  ProfileIcon,
+  TimelineEventIcon,
   Timer01Icon,
   UserShield01Icon,
 } from "@hugeicons/core-free-icons";
-import { PlatformAdminGuard } from "@/components/common/PlatformAdminGuard";
-import { PlatformAdminHeader } from "@/features/platform-admin/PlatformAdminHeader";
-import { PlatformAuditLogsSheet } from "@/features/platform-admin/PlatformAuditLogsSheet";
-import {
-  PlatformBillingChargebeeTab,
-  PlatformBillingOverviewSection,
-  PlatformBillingUsageSection,
-} from "@/features/platform-admin/PlatformBillingSection";
-import { WorkspaceAdminInviteDialog } from "@/features/platform-admin/WorkspaceAdminInviteDialog";
-import { WorkspaceStatsRow } from "@/features/platform-admin/WorkspaceStatsRow";
-import { useGetPlatformWorkspaceDetail } from "@/hooks/platform-admin/useGetPlatformWorkspaceDetail";
-import type { PlatformWorkspaceAdmin } from "@/types/platform-admin";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import {
+  Avatar,
+  AvatarFallback,
+} from "@uprevit/ui/components/ui/avatar";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@uprevit/ui/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -49,60 +32,122 @@ import {
   TableHeader,
   TableRow,
 } from "@uprevit/ui/components/ui/table";
-import Link from "next/link";
+import { Tabs, TabsContent, TabsList } from "@uprevit/ui/components/ui/tabs";
+import { cn } from "@uprevit/ui/lib/utils";
+import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
+import { PlatformAdminGuard } from "@/components/common/PlatformAdminGuard";
+import {
+  PLATFORM_HEADER_TABS_LIST_CLASS,
+  PLATFORM_TABLE_CELL_CLASS,
+  PLATFORM_TABLE_HEAD_CLASS,
+  PLATFORM_TABLE_HEADER_CLASS,
+  PLATFORM_TABLE_ROW_CLASS,
+  PlatformAdminPageHeader,
+  PlatformAdminTab,
+  PlatformBillingChip,
+  PlatformLogsButton,
+  PlatformPanelTitle,
+  PlatformStatGridSkeleton,
+} from "@/features/platform-admin/PlatformAdminPrimitives";
+import {
+  PlatformBillingChargebeeTab,
+  PlatformBillingOverviewSection,
+  PlatformBillingUsageSection,
+} from "@/features/platform-admin/PlatformBillingSection";
+import { WorkspaceAdminInviteDialog } from "@/features/platform-admin/WorkspaceAdminInviteDialog";
+import { WorkspaceStatsRow } from "@/features/platform-admin/WorkspaceStatsRow";
+import {
+  SECONDARY_ACTION_CLASS,
+  WORKSPACE_PANEL_CLASS,
+  WorkspaceTableSearchInput,
+} from "@/features/workspace/common/WorkspaceListPrimitives";
+import {
+  SettingsChip,
+  SettingsDotChip,
+  getInitials,
+} from "@/features/workspace/settings/SettingsPrimitives";
+import { useGetPlatformWorkspaceDetail } from "@/hooks/platform-admin/useGetPlatformWorkspaceDetail";
+import type { PlatformWorkspaceAdmin } from "@/types/platform-admin";
 
 const WORKSPACE_TABS = ["overview", "usage", "chargebee", "admins"] as const;
 type WorkspaceTab = (typeof WORKSPACE_TABS)[number];
 
 function isWorkspaceTab(value: string | null): value is WorkspaceTab {
-  return (
-    value !== null && (WORKSPACE_TABS as readonly string[]).includes(value)
-  );
+  return value !== null && (WORKSPACE_TABS as readonly string[]).includes(value);
 }
 
 function WorkspaceAdminsTab({ admins }: { admins: PlatformWorkspaceAdmin[] }) {
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const filtered = useMemo(
+    () =>
+      admins.filter((admin) =>
+        `${admin.name} ${admin.email}`.toLowerCase().includes(query),
+      ),
+    [admins, query],
+  );
+
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-background">
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-muted/60 pl-3 pr-2">
-        <p className="text-sm font-medium">Organization admins</p>
-        <InfoTooltip content="Users who can manage this workspace." />
+    <section className={cn(WORKSPACE_PANEL_CLASS, "flex flex-col")}>
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 py-2 pr-3 pl-4">
+        <PlatformPanelTitle title="Organization admins" count={admins.length} />
+        <WorkspaceTableSearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Search organization admins…"
+          matchCount={query ? filtered.length : undefined}
+        />
       </div>
-      <div className="overflow-hidden border-b border-border">
-        <Table className="table-fixed">
-          <TableHeader className="bg-muted">
-            <TableRow className="h-10 hover:bg-transparent">
-              <TableHead className="h-10 border-r border-border text-xs font-medium text-muted-foreground/60 last:border-r-0">
-                Name
-              </TableHead>
-              <TableHead className="h-10 border-r border-border text-xs font-medium text-muted-foreground/60 last:border-r-0">
-                Email
-              </TableHead>
-              <TableHead className="h-10 border-r border-border text-xs font-medium text-muted-foreground/60 last:border-r-0">
-                Status
-              </TableHead>
+      <div className="w-full overflow-x-auto">
+        <Table className="w-full min-w-[720px] table-fixed">
+          <TableHeader className={PLATFORM_TABLE_HEADER_CLASS}>
+            <TableRow className="border-b-0 hover:bg-transparent">
+              <TableHead className={PLATFORM_TABLE_HEAD_CLASS}>Name</TableHead>
+              <TableHead className={PLATFORM_TABLE_HEAD_CLASS}>Email</TableHead>
+              <TableHead className={cn(PLATFORM_TABLE_HEAD_CLASS, "w-[180px]")}>Access role</TableHead>
+              <TableHead className={cn(PLATFORM_TABLE_HEAD_CLASS, "w-[140px]")}>Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {admins.length ? (
-              admins.map((admin) => (
-                <TableRow key={admin.id} className="hover:bg-muted/50">
-                  <TableCell className="font-medium">
-                    {admin.name || "—"}
+            {filtered.length ? (
+              filtered.map((admin) => (
+                <TableRow key={admin.id} className={PLATFORM_TABLE_ROW_CLASS}>
+                  <TableCell className={PLATFORM_TABLE_CELL_CLASS}>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Avatar className="size-[30px] shrink-0 border border-stroke-primary dark:border-edge-2">
+                        <AvatarFallback className="bg-muted text-caption font-medium text-foreground dark:bg-surface-3">
+                          {getInitials(admin.name || admin.email)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span title={admin.name || undefined} className="truncate text-body-s leading-4 font-medium text-foreground">
+                        {admin.name || "—"}
+                      </span>
+                    </div>
                   </TableCell>
-                  <TableCell>{admin.email}</TableCell>
-                  <TableCell className="capitalize text-sm text-muted-foreground">
-                    {admin.status}
+                  <TableCell className={PLATFORM_TABLE_CELL_CLASS}>
+                    <span title={admin.email} className="block truncate text-body-s leading-4 text-fg-secondary">
+                      {admin.email}
+                    </span>
+                  </TableCell>
+                  <TableCell className={PLATFORM_TABLE_CELL_CLASS}>
+                    <SettingsChip className="capitalize">{admin.userType ?? "admin"}</SettingsChip>
+                  </TableCell>
+                  <TableCell className={PLATFORM_TABLE_CELL_CLASS}>
+                    <SettingsDotChip tone={admin.status === "active" ? "success" : admin.status === "invited" ? "warning" : "neutral"}>
+                      {admin.status}
+                    </SettingsDotChip>
                   </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={3} className="p-0">
+                <TableCell colSpan={4} className="p-0">
                   <EmptyState
                     embedded
-                    icon={NewOfficeIcon}
-                    title="No organization admins yet"
-                    description="Use invite to add one"
+                    icon={UserShield01Icon}
+                    title={query ? "No matching admins" : "No organization admins yet"}
+                    description={query ? "Try a different search" : "Use Invite admin to add one"}
                   />
                 </TableCell>
               </TableRow>
@@ -110,24 +155,19 @@ function WorkspaceAdminsTab({ admins }: { admins: PlatformWorkspaceAdmin[] }) {
           </TableBody>
         </Table>
       </div>
-    </div>
+    </section>
   );
 }
 
 export default function PlatformAdminWorkspaceDetailPage() {
-  const params = useParams<{ workspaceId: string }>();
-  const workspaceId = params.workspaceId;
+  const { workspaceId } = useParams<{ workspaceId: string }>();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
-  const { data, isPending: isLoading, refetch } =
-    useGetPlatformWorkspaceDetail(workspaceId);
-  const hasLoadError = !isLoading && !data;
+  const { data, isPending, refetch } = useGetPlatformWorkspaceDetail(workspaceId);
 
   const tabParam = searchParams.get("tab");
-  const activeTab: WorkspaceTab = isWorkspaceTab(tabParam)
-    ? tabParam
-    : "overview";
+  const activeTab: WorkspaceTab = isWorkspaceTab(tabParam) ? tabParam : "overview";
   const [pendingTab, setPendingTab] = useState<string | null>(null);
   const [syncedActiveTab, setSyncedActiveTab] = useState(activeTab);
 
@@ -136,58 +176,59 @@ export default function PlatformAdminWorkspaceDetailPage() {
     setPendingTab(null);
   }
 
-  const tabValue = pendingTab ?? activeTab;
-
   const handleTabChange = (value: string) => {
     const nextTab = isWorkspaceTab(value) ? value : "overview";
     const nextParams = new URLSearchParams(searchParams.toString());
     setPendingTab(nextTab);
     nextParams.set("tab", nextTab);
-    const next = nextParams.toString();
-    router.replace(next ? `${pathname}?${next}` : pathname);
+    router.replace(`${pathname}?${nextParams.toString()}`);
   };
 
-  const title = isLoading
-    ? "Workspace"
-    : (data?.workspace.workspaceName ?? "Workspace");
+  const base = `/platform-admin/workspaces/${workspaceId}`;
+  const workspace = data?.workspace;
 
   return (
     <PlatformAdminGuard>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <PlatformAdminHeader
-          title={title}
-          tooltip={
-            data?.workspace.companyName
-              ? `${data.workspace.companyName}`
-              : "Inspect billing, admins, and activity for this workspace."
+      <Tabs
+        value={pendingTab ?? activeTab}
+        onValueChange={handleTabChange}
+        className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden"
+      >
+        <PlatformAdminPageHeader
+          title={isPending ? <Skeleton className="h-[34px] w-56 rounded-md" /> : (workspace?.workspaceName ?? "Workspace")}
+          badge={
+            data ? <PlatformBillingChip status={data.billing.status} pastDue={data.billing.pastDue} /> : null
+          }
+          description={
+            isPending ? (
+              <Skeleton className="h-[19px] w-72 max-w-full rounded" />
+            ) : workspace ? (
+              <>
+                {workspace.companyName} · Workspace ID{" "}
+                <span className="text-label tabular-nums">{workspace.id}</span>
+              </>
+            ) : null
           }
           actions={
-            !hasLoadError && workspaceId ? (
+            isPending ? (
               <>
-                <PlatformAuditLogsSheet
-                  workspaceId={workspaceId}
-                  title="Workspace audit logs"
-                  tooltip="Admin and system activity for this workspace."
-                  trigger={
-                    <Button type="button" variant="outline" size="sm">
-                      <Icon icon={ProfileIcon} size={16} strokeWidth={2} />
-                      Logs
-                    </Button>
-                  }
-                />
-                <Button asChild size="sm" variant="outline">
-                  <Link
-                    href={`/platform-admin/workspaces/${workspaceId}/usage-events`}
-                  >
-                    <Icon icon={TimelineEventIcon} size={14} strokeWidth={2} />
+                <Skeleton className="h-9 w-20 rounded-md" />
+                <Skeleton className="h-9 w-28 rounded-md" />
+                <Skeleton className="h-9 w-24 rounded-md" />
+                <Skeleton className="h-9 w-32 rounded-md" />
+              </>
+            ) : data ? (
+              <>
+                <PlatformLogsButton workspaceId={workspaceId} />
+                <Button asChild variant="outline" className={cn(SECONDARY_ACTION_CLASS, "gap-1.5")}>
+                  <Link href={`${base}/usage-events`}>
+                    <Icon icon={TimelineEventIcon} size={14} strokeWidth={1.8} className="text-icon" />
                     Usage events
                   </Link>
                 </Button>
-                <Button asChild size="sm" variant="outline">
-                  <Link
-                    href={`/platform-admin/workspaces/${workspaceId}/invoices`}
-                  >
-                    <Icon icon={Invoice01Icon} size={14} strokeWidth={2} />
+                <Button asChild variant="outline" className={cn(SECONDARY_ACTION_CLASS, "gap-1.5")}>
+                  <Link href={`${base}/invoices`}>
+                    <Icon icon={Invoice01Icon} size={14} strokeWidth={1.8} className="text-icon" />
                     Invoices
                   </Link>
                 </Button>
@@ -195,16 +236,34 @@ export default function PlatformAdminWorkspaceDetailPage() {
               </>
             ) : null
           }
-        />
+        >
+          {isPending ? (
+            <div className="flex h-[42px] items-center gap-5">
+              <Skeleton className="h-4 w-20 rounded" />
+              <Skeleton className="h-4 w-16 rounded" />
+              <Skeleton className="h-4 w-24 rounded" />
+              <Skeleton className="h-4 w-20 rounded" />
+            </div>
+          ) : data ? (
+            <TabsList variant="line" className={PLATFORM_HEADER_TABS_LIST_CLASS}>
+              <PlatformAdminTab value="overview" label="Overview" icon={DashboardSquare01Icon} />
+              <PlatformAdminTab value="usage" label="Usage" icon={Timer01Icon} />
+              <PlatformAdminTab value="chargebee" label="Chargebee" icon={CreditCardIcon} />
+              <PlatformAdminTab value="admins" label="Admins" icon={UserShield01Icon} count={data.admins.length} />
+            </TabsList>
+          ) : null}
+        </PlatformAdminPageHeader>
 
-        {isLoading ? (
-          <div className="flex flex-col gap-2 p-2">
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-28 w-full rounded-2xl" />
-            <Skeleton className="h-64 w-full rounded-2xl" />
-          </div>
-        ) : hasLoadError ? (
-          <div className="p-2">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          {isPending ? (
+            <div className="flex flex-col gap-5">
+              <PlatformStatGridSkeleton count={4} />
+              <div className="flex flex-col gap-5 lg:flex-row">
+                <Skeleton className="h-[372px] flex-1 rounded-xl" />
+                <Skeleton className="h-[372px] rounded-xl lg:w-[420px]" />
+              </div>
+            </div>
+          ) : !data ? (
             <ErrorState
               variant="panel"
               icon={NewOfficeIcon}
@@ -212,93 +271,27 @@ export default function PlatformAdminWorkspaceDetailPage() {
               onRetry={() => refetch()}
               className="min-h-48"
             />
-          </div>
-        ) : (
-          <Tabs
-            value={tabValue}
-            onValueChange={handleTabChange}
-            className="flex min-h-0 flex-1 flex-col overflow-hidden gap-0"
-          >
-            <div className="flex h-10 shrink-0 items-center border-b border-border px-2">
-              <TabsList variant="line">
-                <TabsTrigger value="overview">
-                  <Icon
-                    icon={DashboardBrowsingIcon}
-                    size={14}
-                    strokeWidth={2}
-                  />
-                  Overview
-                </TabsTrigger>
-                <TabsTrigger value="usage">
-                  <Icon icon={Timer01Icon} size={14} strokeWidth={2} />
-                  Usage
-                </TabsTrigger>
-                <TabsTrigger value="chargebee">
-                  <Icon icon={Wallet01Icon} size={14} strokeWidth={2} />
-                  Chargebee
-                </TabsTrigger>
-                <TabsTrigger value="admins">
-                  <Icon icon={UserShield01Icon} size={14} strokeWidth={2} />
-                  Admins
-                </TabsTrigger>
-              </TabsList>
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-y-auto">
+          ) : (
+            <>
               <TabsContent value="overview" className="mt-0">
-                {activeTab === "overview" ? (
-                  <>
-                    <WorkspaceStatsRow
-                      members={data?.counts.members ?? 0}
-                      active={data?.counts.activeMembers ?? 0}
-                      invited={data?.counts.invitedMembers ?? 0}
-                      billing={
-                        data?.billing ?? {
-                          status: "not_set",
-                          limitsEnabled: null,
-                          billingCadence: null,
-                          currency: null,
-                          pastDue: null,
-                        }
-                      }
-                    />
-                    <div className="flex flex-col gap-2 p-2">
-                      <PlatformBillingOverviewSection
-                        workspaceId={workspaceId}
-                        billingStatus={data?.billing.status}
-                      />
-                    </div>
-                  </>
-                ) : null}
+                <div className="flex flex-col gap-5">
+                  <WorkspaceStatsRow detail={data} />
+                  <PlatformBillingOverviewSection workspaceId={workspaceId} billingStatus={data.billing.status} />
+                </div>
               </TabsContent>
-
-              <TabsContent value="usage" className="mt-0 p-2">
-                {activeTab === "usage" ? (
-                  <PlatformBillingUsageSection
-                    workspaceId={workspaceId}
-                    billingStatus={data?.billing.status}
-                  />
-                ) : null}
+              <TabsContent value="usage" className="mt-0">
+                <PlatformBillingUsageSection workspaceId={workspaceId} billingStatus={data.billing.status} />
               </TabsContent>
-
-              <TabsContent value="chargebee" className="mt-0 p-2">
-                {activeTab === "chargebee" ? (
-                  <PlatformBillingChargebeeTab
-                    workspaceId={workspaceId}
-                    billingStatus={data?.billing.status}
-                  />
-                ) : null}
+              <TabsContent value="chargebee" className="mt-0">
+                <PlatformBillingChargebeeTab workspaceId={workspaceId} billingStatus={data.billing.status} />
               </TabsContent>
-
-              <TabsContent value="admins" className="mt-0 p-2">
-                {activeTab === "admins" ? (
-                  <WorkspaceAdminsTab admins={data?.admins ?? []} />
-                ) : null}
+              <TabsContent value="admins" className="mt-0">
+                <WorkspaceAdminsTab admins={data.admins} />
               </TabsContent>
-            </div>
-          </Tabs>
-        )}
-      </div>
+            </>
+          )}
+        </div>
+      </Tabs>
     </PlatformAdminGuard>
   );
 }

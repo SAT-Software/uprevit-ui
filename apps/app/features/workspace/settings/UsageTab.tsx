@@ -24,7 +24,7 @@ import type {
   LimitStatusMetric,
   WorkspaceBillingSummary,
 } from "@/types/billing";
-import { getBillingStatusLabel } from "@/utils/billingStatusDisplay";
+import { getBillingStatusLabel, getBillingStatusTone } from "@/utils/billingStatusDisplay";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 import { formatUploadVolumeDisplay } from "@/utils/formatUploadVolume";
 import {
@@ -173,16 +173,45 @@ function UsageMetricCell({
   );
 }
 
-function BillingCycleCard({ summary }: { summary: WorkspaceBillingSummary }) {
-  const { limitStatus, usage } = summary;
+export function BillingCycleProgress({
+  start,
+  end,
+  className,
+}: {
+  start: string;
+  end: string;
+  className?: string;
+}) {
   const [now] = useState(() => Date.now());
-  const start = new Date(summary.period.start).getTime();
-  const end = new Date(summary.period.end).getTime();
-  const totalDays = Math.max(Math.round((end - start) / DAY_MS), 1);
+  const startMs = new Date(start).getTime();
+  const endMs = new Date(end).getTime();
+
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
+    return null;
+  }
+
+  const totalDays = Math.max(Math.round((endMs - startMs) / DAY_MS), 1);
   const elapsedDays = Math.min(
-    Math.max(Math.ceil((now - start) / DAY_MS), 1),
+    Math.max(Math.ceil((now - startMs) / DAY_MS), 1),
     totalDays,
   );
+
+  return (
+    <div className={cn("flex w-[220px] flex-col gap-1.5", className)}>
+      <div className="flex items-baseline justify-between gap-2 tabular-nums">
+        <span>
+          <span className="font-medium text-foreground">Day {elapsedDays}</span> of{" "}
+          {totalDays}
+        </span>
+        <span>Resets {formatToLocalDate(end)}</span>
+      </div>
+      <SettingsMeter percent={(elapsedDays / totalDays) * 100} />
+    </div>
+  );
+}
+
+export function BillingCycleCard({ summary }: { summary: WorkspaceBillingSummary }) {
+  const { limitStatus, usage } = summary;
   const uploadVolume = formatUploadVolumeDisplay(usage.uploadBytes, usage.uploadGb);
   const remainingLabel = (metric: LimitStatusMetric, noun: string) =>
     metric.overLimit
@@ -200,13 +229,7 @@ function BillingCycleCard({ summary }: { summary: WorkspaceBillingSummary }) {
           <>
             Current billing cycle
             <SettingsDotChip
-              tone={
-                summary.account.pastDue
-                  ? "destructive"
-                  : summary.account.status === "active"
-                    ? "success"
-                    : "info"
-              }
+              tone={getBillingStatusTone(summary.account.status, summary.account.pastDue)}
             >
               {statusLabel}
             </SettingsDotChip>
@@ -217,16 +240,10 @@ function BillingCycleCard({ summary }: { summary: WorkspaceBillingSummary }) {
           </>
         }
         aside={
-          <div className="flex w-[220px] flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-2 tabular-nums">
-              <span>
-                <span className="font-medium text-foreground">Day {elapsedDays}</span> of{" "}
-                {totalDays}
-              </span>
-              <span>Resets {formatToLocalDate(summary.period.end)}</span>
-            </div>
-            <SettingsMeter percent={(elapsedDays / totalDays) * 100} />
-          </div>
+          <BillingCycleProgress
+            start={summary.period.start}
+            end={summary.period.end}
+          />
         }
       />
       <div className="overflow-x-auto">

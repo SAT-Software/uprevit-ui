@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
   ArrowRight01Icon,
-  Copy01Icon,
   Invoice01Icon,
   RefreshIcon,
 } from "@hugeicons/core-free-icons";
@@ -13,11 +13,12 @@ import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import { cn } from "@uprevit/ui/lib/utils";
-import { toast } from "sonner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { BillingInvoicesTable } from "@/features/billing/BillingInvoicesTable";
+import { DueInvoiceBanner } from "@/features/billing/DueInvoiceBanner";
 import { useGetBillingChargebee } from "@/hooks/billing/useGetBillingChargebee";
+import { getDueInvoicesSummary } from "@/utils/billingFormat";
 import { formatSubscriptionStatusLabel } from "@/utils/billingStatusDisplay";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 import {
@@ -26,36 +27,10 @@ import {
   SettingsCard,
   SettingsCardFooter,
   SettingsCardHeader,
+  SettingsCopyableId,
   SettingsDetailRow,
   SettingsDotChip,
 } from "./SettingsPrimitives";
-
-function CopyableId({ value }: { value: string | null }) {
-  if (!value) return <>—</>;
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      toast.success("Copied to clipboard");
-    } catch {
-      toast.error("Failed to copy");
-    }
-  };
-
-  return (
-    <span className="inline-flex min-w-0 items-center gap-1.5">
-      <span className="truncate">{value}</span>
-      <button
-        type="button"
-        aria-label={`Copy ${value}`}
-        onClick={copy}
-        className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-xs text-icon transition-colors hover:bg-surface-hover hover:text-foreground"
-      >
-        <Icon icon={Copy01Icon} size={12} strokeWidth={1.8} />
-      </button>
-    </span>
-  );
-}
 
 function BillingSkeleton() {
   return (
@@ -71,6 +46,8 @@ function BillingSkeleton() {
 
 function BillingTab() {
   const router = useRouter();
+  const invoicesSectionRef = useRef<HTMLDivElement>(null);
+  const [now] = useState(() => Date.now());
   const { data, isLoading, isError, isFetching, refetch } =
     useGetBillingChargebee();
 
@@ -101,19 +78,21 @@ function BillingTab() {
       : "Monthly";
   const openInvoice = (invoiceId: string) =>
     router.push(`/settings/billing/invoices/${encodeURIComponent(invoiceId)}`);
+  const dueSummary = getDueInvoicesSummary(invoices, account.pastDue, now, account.netTermDays);
 
   return (
     <div className="flex flex-col gap-5">
-      {account.pastDue ? (
-        <div
-          role="status"
-          className="flex items-center gap-2.5 rounded-xl border border-warning/30 bg-warning-soft px-5 py-3.5 text-body-s text-warning-strong dark:bg-warning/10"
-        >
-          <Icon icon={AlertCircleIcon} size={15} strokeWidth={1.8} className="shrink-0" />
-          An invoice is past due. Check the invoices below, or contact Uprevit
-          support if you&apos;ve already paid.
-        </div>
-      ) : null}
+      <DueInvoiceBanner
+        invoices={invoices}
+        accountPastDue={account.pastDue}
+        netTermDays={account.netTermDays}
+        onViewInvoices={() =>
+          invoicesSectionRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          })
+        }
+      />
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
         <SettingsCard className="flex-1">
@@ -226,11 +205,11 @@ function BillingTab() {
           <dl className="flex flex-col gap-3 border-t border-separator px-5 py-4">
             <SettingsDetailRow
               label="Customer ID"
-              value={<CopyableId value={connection.customerId} />}
+              value={<SettingsCopyableId value={connection.customerId} />}
             />
             <SettingsDetailRow
               label="Subscription ID"
-              value={<CopyableId value={connection.subscriptionId} />}
+              value={<SettingsCopyableId value={connection.subscriptionId} />}
             />
           </dl>
           <SettingsCardFooter className="justify-start border-t border-separator">
@@ -241,19 +220,29 @@ function BillingTab() {
         </SettingsCard>
       </div>
 
-      <SettingsCard>
-        <SettingsCardHeader
-          className="py-3"
-          title={
-            <>
-              Invoice history
-              {invoices.length > 0 ? (
-                <span className="rounded-sm bg-muted px-1.5 py-px text-caption font-medium text-muted-foreground tabular-nums dark:bg-surface-3">
-                  {invoices.length}
-                </span>
-              ) : null}
-            </>
-          }
+      <div ref={invoicesSectionRef}>
+        <SettingsCard>
+          <SettingsCardHeader
+            className="py-3"
+            title={
+              <>
+                Invoice history
+                {invoices.length > 0 ? (
+                  <span className="rounded-sm bg-muted px-1.5 py-px text-caption font-medium text-muted-foreground tabular-nums dark:bg-surface-3">
+                    {invoices.length}
+                  </span>
+                ) : null}
+                {dueSummary.overdueCount > 0 ? (
+                  <SettingsDotChip tone="destructive">
+                    {dueSummary.overdueCount} past due
+                  </SettingsDotChip>
+                ) : dueSummary.dueInvoices.length > 0 ? (
+                  <SettingsDotChip tone="warning">
+                    {dueSummary.dueInvoices.length} payment due
+                  </SettingsDotChip>
+                ) : null}
+              </>
+            }
           aside={
             <Button
               type="button"
@@ -292,9 +281,14 @@ function BillingTab() {
             embedded
           />
         ) : (
-          <BillingInvoicesTable invoices={invoices} onInvoiceClick={openInvoice} />
+          <BillingInvoicesTable
+            invoices={invoices}
+            netTermDays={account.netTermDays}
+            onInvoiceClick={openInvoice}
+          />
         )}
-      </SettingsCard>
+        </SettingsCard>
+      </div>
     </div>
   );
 }

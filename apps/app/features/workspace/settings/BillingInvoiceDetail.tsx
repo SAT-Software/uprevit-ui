@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   AlertCircleIcon,
   Download04Icon,
@@ -25,14 +26,15 @@ import { DialogMarkInvoicePaid } from "@/features/platform-admin/DialogMarkInvoi
 import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { ProductPageHeader } from "@/features/workspace/products/product/ProductTabPrimitives";
 import { useDownloadBillingInvoice } from "@/hooks/billing/useDownloadBillingInvoice";
+import { useGetBillingChargebee } from "@/hooks/billing/useGetBillingChargebee";
 import { useGetBillingInvoice } from "@/hooks/billing/useGetBillingInvoice";
 import { useDownloadPlatformBillingInvoice } from "@/hooks/platform-admin/useDownloadPlatformBillingInvoice";
+import { useGetPlatformBillingChargebee } from "@/hooks/platform-admin/useGetPlatformBillingChargebee";
 import { useGetPlatformBillingInvoice } from "@/hooks/platform-admin/useGetPlatformBillingInvoice";
 import type { ChargebeeBillingAddress } from "@/types/billing";
 import {
   formatBillingMoney,
-  formatInvoiceStatus,
-  invoiceStatusTone,
+  getInvoiceStatusDisplay,
 } from "@/utils/billingFormat";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 import {
@@ -73,6 +75,7 @@ function BillingInvoiceDetail({
   invoiceId,
   apiScope = "workspace",
 }: BillingInvoiceDetailProps) {
+  const [now] = useState(() => Date.now());
   const isPlatformAdmin = apiScope === "platform-admin";
   const workspaceInvoice = useGetBillingInvoice(
     workspaceId,
@@ -84,6 +87,12 @@ function BillingInvoiceDetail({
     invoiceId,
     isPlatformAdmin,
   );
+  const workspaceBilling = useGetBillingChargebee({ enabled: !isPlatformAdmin });
+  const platformBilling = useGetPlatformBillingChargebee(workspaceId, {
+    enabled: isPlatformAdmin,
+  });
+  const netTermDays = (isPlatformAdmin ? platformBilling : workspaceBilling).data?.account
+    .netTermDays;
   const workspaceDownload = useDownloadBillingInvoice(workspaceId, invoiceId);
   const platformDownload = useDownloadPlatformBillingInvoice(
     workspaceId,
@@ -152,6 +161,7 @@ function BillingInvoiceDetail({
 
   const currencyCode = invoice.currencyCode;
   const money = (amount: number) => formatBillingMoney(amount, currencyCode);
+  const statusDisplay = getInvoiceStatusDisplay(invoice, now, netTermDays);
   const address = invoice.billingAddress
     ? formatBillingAddress(invoice.billingAddress)
     : null;
@@ -167,8 +177,8 @@ function BillingInvoiceDetail({
         title={
           <span className="flex flex-wrap items-center gap-2.5">
             Invoice {invoice.id}
-            <SettingsDotChip tone={invoiceStatusTone(invoice.status)}>
-              {formatInvoiceStatus(invoice.status)}
+            <SettingsDotChip tone={statusDisplay.tone}>
+              {statusDisplay.label}
             </SettingsDotChip>
           </span>
         }

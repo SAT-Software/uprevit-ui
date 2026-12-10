@@ -1,15 +1,27 @@
 "use client";
 
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@uprevit/ui/components/common/Icon";
 import { useGetBillingSummary } from "@/hooks/billing/useGetBillingSummary";
 import { useGetAllUsersByWorkspace } from "@/hooks/user/useGetAllUsersByWorkspace";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import type { LimitStatusMetric } from "@/types/billing";
+import { getBillingStatusLabel, getBillingStatusTone } from "@/utils/billingStatusDisplay";
+import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 import { MembersTable } from "./MembersTable";
-import { SettingsCard, SettingsMeter } from "./SettingsPrimitives";
+import {
+  SettingsCard,
+  SettingsCardHeader,
+  SettingsChip,
+  SettingsDotChip,
+  SettingsMeter,
+} from "./SettingsPrimitives";
+import { BillingCycleProgress } from "./UsageTab";
 
 function SeatCell({ label, metric }: { label: string; metric: LimitStatusMetric }) {
   const percent = metric.limit > 0 ? Math.round((metric.used / metric.limit) * 100) : 0;
   const available = Math.max(metric.limit - metric.used, 0);
+  const tone = metric.overLimit ? "destructive" : percent >= 80 ? "warning" : "neutral";
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2 border-separator px-5 py-4 max-md:border-b md:border-r">
@@ -27,10 +39,7 @@ function SeatCell({ label, metric }: { label: string; metric: LimitStatusMetric 
           of {metric.limit} seats used · {percent}%
         </span>
       </div>
-      <SettingsMeter
-        percent={percent}
-        tone={metric.overLimit ? "destructive" : "neutral"}
-      />
+      <SettingsMeter percent={percent} tone={tone} />
     </div>
   );
 }
@@ -47,26 +56,54 @@ function SeatSummary() {
   if (!summary) return null;
 
   const pendingCount = invited?.result?.pagination?.totalCount ?? 0;
+  const statusLabel = getBillingStatusLabel(
+    summary.account.status,
+    summary.account.pastDue,
+  );
 
   return (
-    <SettingsCard className="flex-col md:flex-row">
-      <SeatCell label="Full seats" metric={summary.limitStatus.seats} />
-      <SeatCell label="Approver seats" metric={summary.limitStatus.approverSeats} />
-      <div className="flex shrink-0 flex-col gap-2 px-5 py-4 md:w-[260px]">
-        <span className="text-label leading-4 font-medium text-muted-foreground">
-          Pending invitations
-        </span>
-        <div className="flex items-baseline gap-1.5">
-          <span className="font-sans text-[22px] leading-7 font-semibold tracking-[-0.025em] text-foreground tabular-nums">
-            {pendingCount}
+    <SettingsCard>
+      <SettingsCardHeader
+        title={
+          <>
+            Seat usage
+            <SettingsDotChip
+              tone={getBillingStatusTone(summary.account.status, summary.account.pastDue)}
+            >
+              {statusLabel}
+            </SettingsDotChip>
+            <SettingsChip className="font-normal text-fg-secondary tabular-nums">
+              <Icon icon={Calendar03Icon} size={12} strokeWidth={1.8} className="text-icon" />
+              {formatToLocalDate(summary.period.start)} → {formatToLocalDate(summary.period.end)}
+            </SettingsChip>
+          </>
+        }
+        aside={
+          <BillingCycleProgress
+            start={summary.period.start}
+            end={summary.period.end}
+          />
+        }
+      />
+      <div className="flex flex-col md:flex-row">
+        <SeatCell label="Full seats" metric={summary.limitStatus.seats} />
+        <SeatCell label="Approver seats" metric={summary.limitStatus.approverSeats} />
+        <div className="flex shrink-0 flex-col gap-2 px-5 py-4 md:w-[260px]">
+          <span className="text-label leading-4 font-medium text-muted-foreground">
+            Pending invitations
           </span>
-          <span className="text-body-s leading-4 text-muted-foreground">
-            awaiting acceptance
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-sans text-[22px] leading-7 font-semibold tracking-[-0.025em] text-foreground tabular-nums">
+              {pendingCount}
+            </span>
+            <span className="text-body-s leading-4 text-muted-foreground">
+              awaiting acceptance
+            </span>
+          </div>
+          <span className="text-label leading-4 text-muted-foreground">
+            {invited?.result?.users[0]?.name ?? "No open invitations"}
           </span>
         </div>
-        <span className="text-label leading-4 text-muted-foreground">
-          {invited?.result?.users[0]?.name ?? "No open invitations"}
-        </span>
       </div>
     </SettingsCard>
   );

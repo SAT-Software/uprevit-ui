@@ -16,6 +16,7 @@ import {
   UserAdd01Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 
 export function ProvisionInviteDialog() {
@@ -50,13 +51,13 @@ export function ProvisionInviteDialog() {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button size="sm">
-          <Icon icon={UserAdd01Icon} size={14} strokeWidth={2} />
-          Invite new org admin
+        <Button className={PRIMARY_CTA_CLASS}>
+          <Icon icon={UserAdd01Icon} size={14} strokeWidth={1.8} />
+          Provision workspace
         </Button>
       </DialogTrigger>
       <AppDialogContent
-        title="Invite new org admin"
+        title="Provision workspace"
         description="Invite a new organization admin who will create their workspace on first login."
         subtitle="Sends an invite for a new organization admin. They will set up their own workspace the first time they log in."
         variant="form"

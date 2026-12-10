@@ -2,7 +2,7 @@
 
 import { GuardedLink } from "@/components/common/GuardedLink";
 import { useGetCurrentSourceFilesFolder } from "@/hooks/source-files/useGetCurrentSourceFilesFolder";
-import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
@@ -149,11 +149,11 @@ export function HeaderBackNav() {
     <Button
       asChild
       variant="outline"
-      size="sm"
-      className="max-w-[min(100%,16rem)]"
+      size="none"
+      className="h-7 max-w-[min(100%,16rem)] gap-1.5 rounded-md border-stroke-primary bg-card px-2.5 text-label leading-4 font-medium text-fg-secondary shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[color,background-color,transform] duration-150 ease-out hover:bg-surface-hover hover:text-foreground active:scale-[0.98] dark:border-edge-2 dark:bg-surface-2 dark:hover:bg-surface-3 [&_svg]:text-icon hover:[&_svg]:text-foreground"
     >
       <GuardedLink href={nav.href} className="min-w-0">
-        <Icon icon={ArrowLeft02Icon} />
+        <Icon icon={ArrowLeft01Icon} size={13} strokeWidth={2} />
         <span className="truncate">{nav.label}</span>
       </GuardedLink>
     </Button>
