@@ -1,3 +1,4 @@
+// Write/style-only (unmaintained SheetJS 0.18 fork); parse untrusted files with `xlsx` below.
 import XLSX from "xlsx-js-style";
 import * as SheetJS from "xlsx";
 import type {
