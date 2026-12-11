@@ -39,7 +39,6 @@ import {
 
 type BillingAccountForm = {
   status: BillingAccount["status"];
-  billingCadence: BillingAccount["billingCadence"];
   currency: string;
   netTermDays: string;
   limitsEnabled: boolean;
@@ -53,7 +52,6 @@ type BillingAccountForm = {
 function accountToForm(account: BillingAccount): BillingAccountForm {
   return {
     status: account.status,
-    billingCadence: account.billingCadence,
     currency: account.currency,
     netTermDays: String(account.netTermDays),
     limitsEnabled: account.limitsEnabled,
@@ -90,8 +88,6 @@ function buildUpdatePayload(
   const isPastDueStatus = account.pastDue || account.status === "past_due";
   if (!isPastDueStatus && form.status !== account.status)
     payload.status = form.status;
-  if (form.billingCadence !== account.billingCadence)
-    payload.billingCadence = form.billingCadence;
 
   const currency = form.currency.trim();
   if (currency && currency !== account.currency) payload.currency = currency;
@@ -121,11 +117,6 @@ function describeChanges(
   const changes: string[] = [];
   if (form.status !== account.status)
     changes.push(`Status: ${account.status} → ${form.status}`);
-  if (form.billingCadence !== account.billingCadence) {
-    changes.push(
-      `Cadence: ${account.billingCadence} → ${form.billingCadence}`,
-    );
-  }
   if (form.currency.trim() !== account.currency) {
     changes.push(`Currency: ${account.currency} → ${form.currency.trim()}`);
   }
@@ -277,9 +268,9 @@ export function DialogEditPlatformBillingAccount({
               <section className="space-y-4 rounded-lg border bg-muted/30 p-4">
                 <div className="flex items-center gap-1">
                   <h4 className="text-sm font-medium">Billing terms</h4>
-                  <InfoTooltip content="Account status, billing cadence, currency, and payment terms." />
+                  <InfoTooltip content="Account status, currency, and payment terms." />
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-3">
                   <Field>
                     <Label htmlFor="billing-status">Status</Label>
                     {isPastDueStatus ? (
@@ -328,31 +319,6 @@ export function DialogEditPlatformBillingAccount({
                         </SelectContent>
                       </Select>
                     )}
-                  </Field>
-
-                  <Field>
-                    <Label htmlFor="billing-cadence">Cadence</Label>
-                    <Select
-                      value={form.billingCadence}
-                      onValueChange={(billingCadence) =>
-                        patchForm({
-                          billingCadence:
-                            billingCadence as BillingAccount["billingCadence"],
-                        })
-                      }
-                    >
-                      <SelectTrigger
-                        id="billing-cadence"
-                        size="md"
-                        className="w-full bg-background"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="monthly">Monthly</SelectItem>
-                        <SelectItem value="yearly">Yearly</SelectItem>
-                      </SelectContent>
-                    </Select>
                   </Field>
 
                   <Field>

@@ -2,7 +2,7 @@ export const BILLING_ACCOUNT_FIELD_TOOLTIPS = {
   status:
     "Lifecycle state of the billing account. Draft and pilot are pre-production; active is billable; cancelled ends billing. past_due is set automatically from Chargebee when invoices are overdue.",
   cadence:
-    "How often the workspace is billed. Monthly and yearly cadences roll forward from the billing account creation date.",
+    "How often the workspace is billed. Workspaces are billed monthly, rolling forward from the billing account creation date.",
   currency: "Currency used for account display and later provider handoff for this workspace.",
   netTerms:
     "Number of days after invoice issue before payment is due. Used for offline and manual payment workflows.",

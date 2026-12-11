@@ -69,13 +69,10 @@ function BillingTab() {
   const planName =
     subscription?.planName ??
     subscription?.planId
-      ?.replace(/-[A-Z]{3}-(Monthly|Yearly)$/, "")
+      ?.replace(/-[A-Z]{3}-Monthly$/, "")
       .replace(/-/g, " ") ??
     "No plan";
-  const cadence =
-    (subscription?.billingCadence ?? account.billingCadence) === "yearly"
-      ? "Yearly"
-      : "Monthly";
+  const cadence = "Monthly";
   const openInvoice = (invoiceId: string) =>
     router.push(`/settings/billing/invoices/${encodeURIComponent(invoiceId)}`);
   const dueSummary = getDueInvoicesSummary(invoices, account.pastDue, now, account.netTermDays);
