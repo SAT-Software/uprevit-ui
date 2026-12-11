@@ -115,7 +115,6 @@ export type PaginatedResponse<T> = {
 
 export type UpdatePlatformBillingAccountInput = {
   status?: BillingAccountStatus;
-  billingCadence?: BillingCadence;
   currency?: string;
   netTermDays?: number;
   limitsEnabled?: boolean;
