@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "check-types": "tsc --noEmit",
+    "check-types": "next typegen && tsc --noEmit",
     "postinstall": "fumadocs-mdx && node scripts/copy-pdf-assets.mjs"
   },
   "dependencies": {
@@ -26,13 +26,12 @@
     "fumadocs-core": "^16.18.4",
     "fumadocs-mdx": "15.5.3",
     "motion": "^12.43.0",
-    "next": "16.4.6",
+    "next": "16.5.1",
     "next-themes": "^0.4.6",
-    "next-video": "^2.8.3",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "pixelmatch": "^8.0.0",
-    "posthog-js": "^1.447.9",
+    "posthog-js": "^1.458.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "^3.7.0",
@@ -46,7 +45,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.1",
     "shadcn": "^4.23.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3"
