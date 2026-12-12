@@ -124,6 +124,9 @@ function fromLegacyUniverSheets(
   });
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+
 function toWorkbookSchema(
   schema: ProductDataTableSchema | undefined,
 ): ProductDataTableSchema | undefined {
@@ -132,11 +135,12 @@ function toWorkbookSchema(
     return schema;
   }
   const isLegacy =
-    !!sheets &&
-    typeof sheets === "object" &&
-    !Array.isArray(sheets) &&
+    isRecord(sheets) &&
     Object.keys(sheets).length > 0 &&
-    Object.values(sheets).every((sheet) => sheet && typeof sheet === "object");
+    Object.values(sheets).every(
+      (sheet) =>
+        isRecord(sheet) && (sheet.cellData === undefined || isRecord(sheet.cellData)),
+    );
   return {
     ...schema,
     sheets: isLegacy
