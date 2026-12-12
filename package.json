@@ -20,6 +20,6 @@
     "check-types:marketing": "turbo check-types --filter=@uprevit/marketing"
   },
   "devDependencies": {
-    "turbo": "^2.11.10"
+    "turbo": "^2.11.14"
   }
 }

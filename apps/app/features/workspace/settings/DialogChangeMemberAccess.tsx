@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "react-oidc-context";
+import { useRenewSession } from "@/hooks/auth/useSessionRenewal";
 import {
   Alert02Icon,
   ArrowUpRight01Icon,
@@ -69,6 +70,7 @@ export function DialogChangeMemberAccess({
   const [selected, setSelected] = useState<AccessOptionValue>(current);
   const { mutate: updateAccess, isPending } = useUpdateUserAccess();
   const auth = useAuth();
+  const { renewSession } = useRenewSession();
 
   const next: MemberAccess = getMemberAccessOption(selected).access;
   const changed = selected !== current;
@@ -97,7 +99,7 @@ export function DialogChangeMemberAccess({
         onSuccess: () => {
           onOpenChange(false);
           if (user.cognitoSub && user.cognitoSub === auth.user?.profile?.sub) {
-            void auth.signinSilent().catch(() => undefined);
+            void renewSession("manual");
           }
         },
         onError: (error) => {

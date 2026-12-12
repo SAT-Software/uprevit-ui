@@ -47,7 +47,7 @@ function NotificationsPage() {
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
       <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 p-2 pl-3">
         <div className="flex items-center gap-2">
-          <p className="text-sm font-medium">Notifications</p>
+          <h1 className="text-sm font-medium">Notifications</h1>
           <InfoTooltip content="Updates about products you own or contribute to. Open one to go to its product." />
         </div>
         <Button
