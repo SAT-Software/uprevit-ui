@@ -47,6 +47,10 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
   skipTrailingSlashRedirect: true,
   transpilePackages: ["@uprevit/ui"],
   images: {
