@@ -213,7 +213,7 @@ export function WorkbookTextFormatToolbar({
               variant="ghost"
               disabled={disabled}
               onClick={() => onDecimals(-1)}
-              className="size-7 rounded-sm font-mono text-[11px] leading-[14px] text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+              className="size-7 rounded-sm font-ui tabular-nums text-[11px] leading-[14px] text-muted-foreground hover:bg-surface-hover hover:text-foreground"
             >
               .0
             </Button>
@@ -228,7 +228,7 @@ export function WorkbookTextFormatToolbar({
               variant="ghost"
               disabled={disabled}
               onClick={() => onDecimals(1)}
-              className="size-7 rounded-sm font-mono text-[11px] leading-[14px] text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+              className="size-7 rounded-sm font-ui tabular-nums text-[11px] leading-[14px] text-muted-foreground hover:bg-surface-hover hover:text-foreground"
             >
               .00
             </Button>

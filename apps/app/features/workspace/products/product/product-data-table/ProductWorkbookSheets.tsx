@@ -491,7 +491,7 @@ function WorkbookSheets(
           {selectionCounts[active] > 1 && (
             <span
               role="status"
-              className="shrink-0 px-2 font-mono text-[11px] text-muted-foreground tabular-nums"
+              className="shrink-0 px-2 font-ui text-[11px] text-muted-foreground tabular-nums"
             >
               {selectionCounts[active]} cells selected
             </span>

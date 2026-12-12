@@ -47,7 +47,7 @@ export function AppHeader() {
   return (
     <header
       className={cn(
-        "fixed top-0 z-50 flex shrink-0 items-center justify-between gap-2 border-b border-separator bg-background px-5 transition-[width,height,left] duration-200 ease-linear",
+        "fixed top-0 z-50 flex shrink-0 items-center justify-between gap-2 border-b border-separator bg-background px-3 transition-[width,height,left] duration-200 ease-linear sm:px-5",
         "left-0 right-0",
         "md:left-[var(--sidebar-width)] md:w-[calc(100%-var(--sidebar-width))]",
         "md:group-has-[[data-collapsible=icon]]/sidebar-wrapper:left-[var(--sidebar-width-icon)] md:group-has-[[data-collapsible=icon]]/sidebar-wrapper:w-[calc(100%-var(--sidebar-width-icon))]",
@@ -64,9 +64,9 @@ export function AppHeader() {
           {isNestedRoute ? (
             <HeaderBackNav />
           ) : pageTitle ? (
-            <h1 className="truncate text-body-s leading-4 font-medium text-fg-secondary">
+            <p className="truncate text-body-s leading-4 font-medium text-fg-secondary">
               {pageTitle}
-            </h1>
+            </p>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">

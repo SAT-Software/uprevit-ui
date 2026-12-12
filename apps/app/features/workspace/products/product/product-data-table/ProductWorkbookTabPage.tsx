@@ -250,7 +250,7 @@ export function ProductWorkbookTabPage({
                     onSelect={() => instantExportRef.current?.()}
                   >
                     <span>Download Excel (instant)</span>
-                    <span className="ml-auto text-[11px] text-faint-foreground tabular-nums">
+                    <span className="ml-auto font-ui tabular-nums text-[11px] text-faint-foreground">
                       .xlsx
                     </span>
                   </DropdownMenuItem>
@@ -260,7 +260,7 @@ export function ProductWorkbookTabPage({
                     onSelect={() => queueExport("excel")}
                   >
                     <span>Excel (saved version)</span>
-                    <span className="ml-auto text-[11px] text-faint-foreground tabular-nums">
+                    <span className="ml-auto font-ui tabular-nums text-[11px] text-faint-foreground">
                       .xlsx
                     </span>
                   </DropdownMenuItem>
@@ -269,7 +269,7 @@ export function ProductWorkbookTabPage({
                     onSelect={() => queueExport("pdf")}
                   >
                     <span>PDF (saved version)</span>
-                    <span className="ml-auto text-[11px] text-faint-foreground tabular-nums">
+                    <span className="ml-auto font-ui tabular-nums text-[11px] text-faint-foreground">
                       .pdf
                     </span>
                   </DropdownMenuItem>

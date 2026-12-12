@@ -106,7 +106,7 @@ export function BlogArticleSidebar({ items }: { items: BlogTocItem[] }) {
     >
       {items.length > 0 && (
         <div className="flex flex-col gap-3.5">
-          <div className="font-mono text-caption uppercase tracking-label text-faint-foreground">
+          <div className="font-ui tabular-nums text-caption uppercase tracking-label text-faint-foreground">
             On this page
           </div>
           <nav aria-label="On this page" className="border-l border-separator">
@@ -139,7 +139,7 @@ export function BlogArticleSidebar({ items }: { items: BlogTocItem[] }) {
       <div className="h-px bg-separator" />
 
       <div className="flex flex-col items-start gap-3">
-        <div className="font-mono text-caption uppercase tracking-label text-faint-foreground">
+        <div className="font-ui tabular-nums text-caption uppercase tracking-label text-faint-foreground">
           Share
         </div>
         <CopyArticleLinkButton />

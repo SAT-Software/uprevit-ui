@@ -25,6 +25,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         style={{ "--sidebar-width": "15.5rem" } as React.CSSProperties}
       >
       <GlobalSearchProvider>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:font-ui focus:text-sm focus:font-medium focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          Skip to content
+        </a>
         <AppSidebar />
         <SidebarInset>
           <AppHeader />

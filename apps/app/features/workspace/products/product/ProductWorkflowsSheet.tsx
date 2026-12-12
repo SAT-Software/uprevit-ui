@@ -257,7 +257,7 @@ export function ProductWorkflowsSheet({
                         <div className="flex min-w-0 flex-1 flex-col gap-1">
                           <div className="flex items-center justify-between gap-2.5">
                             <div className="flex min-w-0 items-center gap-1.5 text-caption leading-[14px] text-muted-foreground tabular-nums">
-                              <span className="truncate font-mono">
+                              <span className="truncate font-ui tabular-nums">
                                 {workflow.numberLabel}
                               </span>
                               {version !== undefined ? (
@@ -268,7 +268,7 @@ export function ProductWorkflowsSheet({
                                   >
                                     ›
                                   </span>
-                                  <span className="font-mono">v{version}</span>
+                                  <span className="font-ui tabular-nums">v{version}</span>
                                 </>
                               ) : null}
                             </div>

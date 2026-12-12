@@ -558,7 +558,7 @@ function WorkspacePreviewCard({
               <div className="flex h-9 items-center px-3 font-ui text-[10.5px]">
                 <div className="flex w-[210px] flex-col">
                   <span className="font-medium text-foreground">IV Extension Set, 150 cm</span>
-                  <span className="font-mono text-[9px] text-placeholder">PX-2042</span>
+                  <span className="font-ui tabular-nums text-[9px] text-placeholder">PX-2042</span>
                 </div>
                 <span className="w-[130px] text-muted-foreground">IV Sets · EU MDR</span>
                 <span className="flex w-[96px] items-center gap-1.5 text-muted-foreground">
@@ -571,7 +571,7 @@ function WorkspacePreviewCard({
                   </StatusBadge>
                 </span>
                 <span className="w-[56px]">
-                  <span className="rounded-sm border border-stroke-primary bg-muted px-1.5 py-0.5 font-mono text-[9.5px] text-fg-secondary dark:border-edge-2 dark:bg-surface-3">
+                  <span className="rounded-sm border border-stroke-primary bg-muted px-1.5 py-0.5 font-ui tabular-nums text-[9.5px] text-fg-secondary dark:border-edge-2 dark:bg-surface-3">
                     v4
                   </span>
                 </span>
@@ -579,7 +579,7 @@ function WorkspacePreviewCard({
                   <span className="h-1 w-10 overflow-hidden rounded-full bg-warning/25">
                     <span className="block h-full w-[72%] rounded-full bg-warning" />
                   </span>
-                  <span className="font-mono text-[9.5px] text-muted-foreground">72%</span>
+                  <span className="font-ui tabular-nums text-[9.5px] text-muted-foreground">72%</span>
                 </span>
               </div>
             </div>

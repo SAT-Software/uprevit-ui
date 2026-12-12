@@ -263,7 +263,7 @@ function ProjectsPage() {
           />
         ),
         cell: ({ row }) => (
-          <span className="block truncate font-mono text-label leading-4 text-icon">
+          <span className="block truncate font-ui tabular-nums text-label leading-4 text-icon">
             {row.original.project_number || "—"}
           </span>
         ),
@@ -646,7 +646,7 @@ function ProjectsPage() {
                 matchCount={
                   debouncedSearch && !isLoading ? totalCount : undefined
                 }
-                className="w-[260px]"
+                className="w-full max-w-[260px] min-w-0"
               />
               {!isError && (
                 <WorkspaceListControls

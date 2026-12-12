@@ -405,7 +405,7 @@ export function WorkflowSummaryTab({
 
         <div className="grid grid-cols-1 sm:grid-cols-3">
           <DetailCell label="Number" className="sm:border-r">
-            <span className="font-mono text-body-s leading-4 text-foreground">
+            <span className="font-ui tabular-nums text-body-s leading-4 text-foreground">
               {workflow.numberLabel}
             </span>
           </DetailCell>
@@ -554,13 +554,13 @@ export function WorkflowSummaryTab({
                           >
                             {product.name}
                           </Link>
-                          <span className="truncate font-mono text-caption leading-[14px] text-muted-foreground">
+                          <span className="truncate font-ui tabular-nums text-caption leading-[14px] text-muted-foreground">
                             {product.planNumber}
                           </span>
                         </div>
                       </div>
                       <div className="flex w-12 shrink-0 items-center">
-                        <span className="rounded-[5px] bg-muted px-1.5 py-0.5 font-mono text-[11.5px] leading-[14px] font-medium text-fg-secondary dark:bg-surface-3">
+                        <span className="rounded-[5px] bg-muted px-1.5 py-0.5 font-ui tabular-nums text-[11.5px] leading-[14px] font-medium text-fg-secondary dark:bg-surface-3">
                           v{product.version}
                         </span>
                       </div>

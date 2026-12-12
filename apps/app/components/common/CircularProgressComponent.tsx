@@ -40,14 +40,10 @@ const CircularProgress = forwardRef<
         strokeLinecap="round"
         strokeDasharray={circumference}
         strokeDashoffset={offset}
-        className={cn("transition-[stroke-dashoffset] duration-300 ease-out", {
-          "stroke-primary": colorClass.includes("primary"),
-          "stroke-emerald-500": colorClass.includes("emerald"),
-          "stroke-sky-500": colorClass.includes("sky"),
-          "stroke-amber-500": colorClass.includes("amber"),
-          "stroke-slate-400": colorClass.includes("slate"),
-          "stroke-violet-500": colorClass.includes("violet"),
-        })}
+        className={cn(
+          "transition-[stroke-dashoffset] duration-300 ease-out",
+          colorClass,
+        )}
       />
     </svg>
   );

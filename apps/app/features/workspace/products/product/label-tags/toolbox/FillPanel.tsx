@@ -112,7 +112,7 @@ const FillPanelBody = ({
             <Label className="text-xs font-medium text-foreground">
               Fill opacity
             </Label>
-            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            <span className="font-ui text-[11px] text-muted-foreground tabular-nums">
               {fillState.isTransparent ? "No fill" : `${fillOpacityPercent}%`}
             </span>
           </div>

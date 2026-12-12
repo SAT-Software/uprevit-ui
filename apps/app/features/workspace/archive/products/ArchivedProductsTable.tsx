@@ -329,7 +329,7 @@ export function ArchivedProductsTable({
             value={searchValue}
             onChange={onSearchChange}
             placeholder="Search archived products"
-            className="w-[260px]"
+            className="w-full max-w-[260px] min-w-0"
           />
           <WorkspaceListControls
             filters={filters}

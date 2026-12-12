@@ -139,8 +139,8 @@ export function AppLoadingScreen({
                 strokeLinejoin="round"
                 initial={
                   prefersReducedMotion
-                    ? { pathLength: 1, pathOffset: 0, opacity: 1 }
-                    : { pathLength: 0, pathOffset: 0, opacity: 0 }
+                    ? { pathLength: 1, pathOffset: 0, pathSpacing: 1, opacity: 1 }
+                    : { pathLength: 0, pathOffset: 0, pathSpacing: 1, opacity: 0 }
                 }
                 animate={
                   prefersReducedMotion
@@ -168,8 +168,8 @@ export function AppLoadingScreen({
                 strokeLinejoin="round"
                 initial={
                   prefersReducedMotion
-                    ? { pathLength: 1, pathOffset: 0, opacity: 1 }
-                    : { pathLength: 0, pathOffset: 0, opacity: 0 }
+                    ? { pathLength: 1, pathOffset: 0, pathSpacing: 1, opacity: 1 }
+                    : { pathLength: 0, pathOffset: 0, pathSpacing: 1, opacity: 0 }
                 }
                 animate={
                   prefersReducedMotion
@@ -197,8 +197,8 @@ export function AppLoadingScreen({
                 strokeLinejoin="round"
                 initial={
                   prefersReducedMotion
-                    ? { pathLength: 1, pathOffset: 0, opacity: 1 }
-                    : { pathLength: 0, pathOffset: 0, opacity: 0 }
+                    ? { pathLength: 1, pathOffset: 0, pathSpacing: 1, opacity: 1 }
+                    : { pathLength: 0, pathOffset: 0, pathSpacing: 1, opacity: 0 }
                 }
                 animate={
                   prefersReducedMotion

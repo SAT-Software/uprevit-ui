@@ -1,7 +1,7 @@
 "use client";
 
 import CreateDepartmentDialog from "@/features/workspace/departments/CreateDepartmentDialog";
-import type { DepartmentsProps } from "@/features/workspace/common/DepartmentCard";
+import type { DepartmentsProps } from "@/types/department";
 import { useGetAllDepartments } from "@/hooks/department/useGetAllDepartments";
 import { NewOfficeIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@uprevit/ui/components/ui/button";

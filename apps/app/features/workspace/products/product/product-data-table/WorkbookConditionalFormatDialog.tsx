@@ -123,7 +123,7 @@ export function WorkbookConditionalFormatDialog({
             >
               <Icon icon={Grid2x2CheckIcon} size={14} strokeWidth={1.85} />
               {rules.length > 0 && (
-                <span className="font-mono text-[11px] tabular-nums">
+                <span className="font-ui text-[11px] tabular-nums">
                   {rules.length}
                 </span>
               )}

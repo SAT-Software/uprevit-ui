@@ -400,7 +400,7 @@ export function ExportJobsSheet({
   const renderIndicator = () => {
     if (activeCount > 0) {
       return (
-        <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-tile bg-warning px-[5px] text-[10.5px] leading-[14px] font-semibold text-white tabular-nums">
+        <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-tile bg-warning-soft px-[5px] text-[10.5px] leading-[14px] font-semibold text-warning-foreground tabular-nums">
           {activeCount}
         </span>
       );

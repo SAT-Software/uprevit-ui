@@ -80,7 +80,7 @@ export function ResourceComingSoonSection({
               <Icon icon={icon} size={20} strokeWidth={1.8} />
             </span>
             <div className="flex flex-col gap-0.5">
-              <span className="font-mono text-caption uppercase tracking-label text-faint-foreground">
+              <span className="font-ui tabular-nums text-caption uppercase tracking-label text-faint-foreground">
                 {badge}
               </span>
               <h2

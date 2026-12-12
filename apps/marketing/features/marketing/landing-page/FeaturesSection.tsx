@@ -522,7 +522,7 @@ export function SymbolLibrary({
               exit={{ opacity: 0, filter: "blur(4px)" }}
               transition={{ duration: 0.2, ease: EASE_OUT }}
             >
-              <span className="font-mono text-[10px] leading-3 text-white/60">{symbol.code}</span>
+              <span className="font-ui tabular-nums text-[10px] leading-3 text-white/60">{symbol.code}</span>
               <span className="font-ui text-[12px] font-medium leading-4 text-tooltip-foreground">{symbol.label}</span>
             </motion.span>
           </AnimatePresence>
@@ -542,7 +542,7 @@ export function SymbolLibrary({
 function VersionTag({ children, style }: { children: React.ReactNode; style: React.CSSProperties }) {
   return (
     <span
-      className="absolute flex h-[18px] items-center rounded-[5px] border border-border bg-muted px-1.5 font-mono text-[10px] leading-3 text-muted-foreground dark:border-edge-2 dark:bg-surface-3"
+      className="absolute flex h-[18px] items-center rounded-[5px] border border-border bg-muted px-1.5 font-ui tabular-nums text-[10px] leading-3 text-muted-foreground dark:border-edge-2 dark:bg-surface-3"
       style={style}
     >
       {children}
@@ -950,7 +950,7 @@ export function SourceLibrary({
               <span className="font-ui text-[11px] leading-[14px] text-faint-foreground">›</span>
               <span className="flex-1 font-ui text-[11px] font-medium leading-[14px] text-foreground">All files</span>
               {compact ? (
-                <span className="font-mono text-[9.5px] leading-3 text-faint-foreground">8 files · Synced</span>
+                <span className="font-ui tabular-nums text-[9.5px] leading-3 text-faint-foreground">8 files · Synced</span>
               ) : (
                 <span className="flex gap-[3px]">
                   {[0, 1, 2].map((dot) => (

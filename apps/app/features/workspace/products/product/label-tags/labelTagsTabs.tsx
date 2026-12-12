@@ -1029,7 +1029,7 @@ export default function LabelTagsTabs({
                     <ProductTabLabel>{type}</ProductTabLabel>
                   )}
                   {tabCount > 1 && (
-                    <span className="inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-sm bg-muted px-1 font-mono text-[10.5px] leading-none font-medium text-muted-foreground tabular-nums">
+                    <span className="inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-sm bg-muted px-1 font-ui text-[10.5px] leading-none font-medium text-muted-foreground tabular-nums">
                       {tabCount}
                     </span>
                   )}
@@ -1045,7 +1045,7 @@ export default function LabelTagsTabs({
               role="group"
               aria-label="Navigate labels in this category"
             >
-              <span className="flex items-center gap-0.5 px-2.5 font-mono text-[11px] leading-none text-muted-foreground tabular-nums select-none">
+              <span className="flex items-center gap-0.5 px-2.5 font-ui text-[11px] leading-none text-muted-foreground tabular-nums select-none">
                 <span className="font-medium text-foreground">
                   {activeLabelIndex + 1}
                 </span>
@@ -1154,7 +1154,7 @@ export default function LabelTagsTabs({
                       <div className="flex h-[44px] shrink-0 items-center justify-between gap-3 border-b border-separator bg-subtle px-5">
                         <div className="flex min-w-0 items-center gap-2">
                           {currentTabData.length > 1 && (
-                            <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[4px] border border-stroke-primary bg-card px-1 font-mono text-[10.5px] font-medium text-muted-foreground tabular-nums dark:border-edge-2 dark:bg-surface-2">
+                            <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[4px] border border-stroke-primary bg-card px-1 font-ui text-[10.5px] font-medium text-muted-foreground tabular-nums dark:border-edge-2 dark:bg-surface-2">
                               {idx + 1}
                             </span>
                           )}

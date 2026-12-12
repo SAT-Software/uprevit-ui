@@ -116,7 +116,7 @@ export function Loader({ label }: { label: string }) {
         ))}
       </span>
       <Shimmer className="text-[13px] font-medium">{label}</Shimmer>
-      <span className="font-mono text-xs text-fd-muted-foreground tabular-nums">
+      <span className="font-ui text-xs text-fd-muted-foreground tabular-nums">
         {(elapsed / 1000).toFixed(1)}s
       </span>
     </div>

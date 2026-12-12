@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+  push:
+    branches: [develop, main, demo]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +29,8 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+
+      - run: pnpm audit --prod --audit-level=high
 
       - run: pnpm lint
 

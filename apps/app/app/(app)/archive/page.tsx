@@ -160,7 +160,7 @@ function ArchivePage() {
             ) : null}
           </div>
 
-          <div className="relative flex items-center px-5">
+          <div className="relative flex items-center overflow-x-auto px-5">
             <TabsList
               variant="line"
               className="h-[42px] shrink-0 justify-start gap-5 bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-[42px]"

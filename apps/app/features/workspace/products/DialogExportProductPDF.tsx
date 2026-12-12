@@ -120,7 +120,7 @@ export default function DialogExportProductPDF({
               {product.product_plan_number ? (
                 <>
                   <span className="text-faint-foreground">•</span>
-                  <span className="text-label text-muted-foreground tabular-nums">
+                  <span className="font-ui tabular-nums text-label text-muted-foreground">
                     {product.product_plan_number}
                   </span>
                 </>

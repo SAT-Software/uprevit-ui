@@ -10,19 +10,10 @@ import {
 } from "@uprevit/ui/components/ui/tooltip";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { UserRemove01Icon } from "@hugeicons/core-free-icons";
+import { getInitials } from "@/utils/getInitials";
 import { cn } from "@uprevit/ui/lib/utils";
 import type { ProductTeamMember } from "@/types/product";
 import { formatShortName } from "@/features/workspace/common/WorkspaceListPrimitives";
-
-function getInitials(name?: string | null) {
-  if (!name) return "";
-  return name
-    .trim()
-    .split(/\s+/)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("")
-    .slice(0, 2);
-}
 
 export function ProductMemberAvatar({
   member,

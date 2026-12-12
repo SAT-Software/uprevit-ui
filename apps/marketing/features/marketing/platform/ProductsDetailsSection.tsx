@@ -147,7 +147,7 @@ function TabCompletionCard({ reduceMotion }: { reduceMotion: boolean }) {
               </svg>
               {totalDone} / 7 tabs complete
             </span>
-            <span className="flex h-5 items-center gap-1 rounded-full border border-stroke-primary bg-subtle px-2 font-mono text-[10px] font-medium text-foreground dark:border-edge-2 dark:bg-surface-3">
+            <span className="flex h-5 items-center gap-1 rounded-full border border-stroke-primary bg-subtle px-2 font-ui tabular-nums text-[10px] font-medium text-foreground dark:border-edge-2 dark:bg-surface-3">
               <span
                 className={cn(
                   "size-1.5 rounded-full transition-colors duration-300",
