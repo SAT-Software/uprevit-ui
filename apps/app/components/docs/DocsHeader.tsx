@@ -36,7 +36,7 @@ function DocsThemeSwitch() {
 
   return (
     <div
-      role="radiogroup"
+      role="group"
       aria-label="Theme"
       className="flex h-8 items-center gap-0.5 rounded-md border border-stroke-strong bg-card p-[3px] shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-edge-3 dark:bg-surface-2"
     >
@@ -46,8 +46,7 @@ function DocsThemeSwitch() {
           <button
             key={option.value}
             type="button"
-            role="radio"
-            aria-checked={active}
+            aria-pressed={active}
             aria-label={option.label}
             onClick={() => setTheme(option.value)}
             className={cn(
