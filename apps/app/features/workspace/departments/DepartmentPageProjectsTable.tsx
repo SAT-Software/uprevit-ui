@@ -249,7 +249,7 @@ export default function DepartmentPageProjectsTable({
           />
         ),
         cell: ({ row }) => (
-          <span className="block truncate font-mono text-label leading-4 text-icon">
+          <span className="block truncate font-ui tabular-nums text-label leading-4 text-icon">
             {row.original.project_number || "—"}
           </span>
         ),

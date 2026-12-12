@@ -195,7 +195,7 @@ const columns: ColumnDef<Item>[] = [
     cell: ({ row }) => {
       const ppn = row.getValue("product_plan_number");
       return (
-        <div className="truncate font-mono text-label leading-4 text-muted-foreground">
+        <div className="truncate font-ui tabular-nums text-label leading-4 text-muted-foreground">
           {ppn as string}
         </div>
       );

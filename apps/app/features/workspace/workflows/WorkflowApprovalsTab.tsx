@@ -699,11 +699,11 @@ export function WorkflowApprovalsTab({
                           >
                             {product.name}
                           </span>
-                          <span className="shrink-0 rounded-[5px] border border-stroke-primary bg-muted px-1.5 py-px font-mono text-[10.5px] leading-[14px] font-medium text-fg-secondary tabular-nums dark:border-edge-2 dark:bg-surface-3">
+                          <span className="shrink-0 rounded-[5px] border border-stroke-primary bg-muted px-1.5 py-px font-ui text-[10.5px] leading-[14px] font-medium text-fg-secondary tabular-nums dark:border-edge-2 dark:bg-surface-3">
                             v{product.version}
                           </span>
                         </div>
-                        <span className="truncate font-mono text-caption leading-[14px] text-muted-foreground">
+                        <span className="truncate font-ui tabular-nums text-caption leading-[14px] text-muted-foreground">
                           {product.planNumber}
                         </span>
                       </div>

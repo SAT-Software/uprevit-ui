@@ -116,7 +116,7 @@ export default function UpdateProductDialog({
                   id={`${id}-ppn`}
                   defaultValue={product.product_plan_number || ""}
                   type="text"
-                  className="font-mono"
+                  className="font-ui tabular-nums"
                   disabled
                 />
               </InputGroup>
@@ -209,7 +209,7 @@ export default function UpdateProductDialog({
                     id={`${id}-version`}
                     defaultValue={String(product.version ?? "")}
                     type="text"
-                    className="font-mono"
+                    className="font-ui tabular-nums"
                     disabled
                   />
                 </InputGroup>

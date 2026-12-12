@@ -162,7 +162,7 @@ export function WorkbookHeaderMenu({
                 <DropdownMenuItem onSelect={() => onHeight(false)}>
                   <span className="flex-1">Row height</span>
                   {rowHeight !== undefined && (
-                    <span className="font-mono text-[11.5px] text-faint-foreground tabular-nums">
+                    <span className="font-ui text-[11.5px] text-faint-foreground tabular-nums">
                       {rowHeight} px
                     </span>
                   )}

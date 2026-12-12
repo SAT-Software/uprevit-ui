@@ -101,7 +101,7 @@ function WorkspaceHierarchy({ reduceMotion }: { reduceMotion: boolean }) {
                 <Icon icon={level.icon} size={14} strokeWidth={2} className="shrink-0" />
                 <span className="font-ui text-[13px] leading-4">{level.label}</span>
               </span>
-              <span className={cn("font-mono text-[10px] leading-[13px]", level.metaClassName)}>
+              <span className={cn("font-ui tabular-nums text-[10px] leading-[13px]", level.metaClassName)}>
                 {level.code}
               </span>
             </motion.div>
@@ -119,7 +119,7 @@ function WorkspaceHierarchy({ reduceMotion }: { reduceMotion: boolean }) {
                 </span>
                 <span className="font-ui text-[13px] font-semibold leading-4 text-foreground">Uprevit</span>
               </span>
-              <span className="font-mono text-[10px] uppercase leading-[13px] text-placeholder">Workspace</span>
+              <span className="font-ui tabular-nums text-[10px] uppercase leading-[13px] text-placeholder">Workspace</span>
             </div>
           </motion.div>
         </div>
@@ -136,7 +136,7 @@ function WorkspaceHierarchy({ reduceMotion }: { reduceMotion: boolean }) {
         >
           <Icon icon={Tick02Icon} size={14} strokeWidth={2.4} className="shrink-0 text-foreground" />
           <span className="font-ui text-[12px] font-medium leading-4 text-foreground">Products</span>
-          <span className="flex h-4 items-center rounded-full bg-foreground/[0.08] px-[5px] font-mono text-[9px] leading-3 text-foreground shadow-[inset_0_0_0_1px_rgba(23,23,23,0.14)] dark:shadow-[inset_0_0_0_1px_rgba(237,237,237,0.14)]">
+          <span className="flex h-4 items-center rounded-full bg-foreground/[0.08] px-[5px] font-ui tabular-nums text-[9px] leading-3 text-foreground shadow-[inset_0_0_0_1px_rgba(23,23,23,0.14)] dark:shadow-[inset_0_0_0_1px_rgba(237,237,237,0.14)]">
             4/4
           </span>
         </motion.div>

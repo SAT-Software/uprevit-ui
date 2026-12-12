@@ -37,6 +37,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@uprevit/ui/components/ui/tooltip";
+import { getInitials } from "@/utils/getInitials";
 import { cn } from "@uprevit/ui/lib/utils";
 import { pluralize } from "@/utils/pluralize";
 import type { Column } from "@tanstack/react-table";
@@ -56,16 +57,6 @@ export const HERO_CHIP_CLASS =
 
 export const HOVER_CARD_FOOTER_LINK_CLASS =
   "group/link inline-flex w-full cursor-pointer items-center justify-between gap-1 text-label leading-4 font-medium text-fg-secondary transition-colors duration-150 ease-out hover:text-foreground";
-
-function getInitials(name?: string | null) {
-  if (!name) return "";
-  return name
-    .trim()
-    .split(/\s+/)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("")
-    .slice(0, 2);
-}
 
 export function WorkspaceMembersChip({
   users,

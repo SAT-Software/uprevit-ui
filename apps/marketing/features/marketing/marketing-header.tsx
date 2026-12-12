@@ -195,7 +195,7 @@ function MobileMenuSection({
         bordered && "border-t border-separator pt-4",
       )}
     >
-      <div className="mb-1.5 px-2 font-mono text-caption uppercase tracking-label text-muted-foreground">
+      <div className="mb-1.5 px-2 font-ui tabular-nums text-caption uppercase tracking-label text-muted-foreground">
         {label}
       </div>
       {items.map((item) => (

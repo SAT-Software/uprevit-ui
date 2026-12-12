@@ -187,7 +187,7 @@ export default function ProjectDetailPage() {
                   <span
                     className={cn(
                       HERO_CHIP_CLASS,
-                      "font-mono text-label text-fg-secondary tabular-nums",
+                      "font-ui text-label text-fg-secondary tabular-nums",
                     )}
                   >
                     {project.project_number}

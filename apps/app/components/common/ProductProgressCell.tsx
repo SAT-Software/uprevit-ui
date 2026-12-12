@@ -77,7 +77,7 @@ export function ProductProgressCell({
   return (
     <ProductProgressHoverCard
       percentage={percentage}
-      colorClass="primary"
+      colorClass="stroke-primary"
       size={18}
       strokeWidth={2}
       progress={progress}

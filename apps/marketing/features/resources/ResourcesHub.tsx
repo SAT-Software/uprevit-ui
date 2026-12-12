@@ -132,8 +132,8 @@ export default function ResourcesHub() {
                 <span
                   className={
                     resource.available
-                      ? "inline-flex h-6 shrink-0 items-center rounded-sm bg-primary/10 px-2 font-mono text-caption font-medium text-primary-700 dark:bg-primary-soft dark:text-primary-text"
-                      : "inline-flex h-6 shrink-0 items-center rounded-sm bg-muted px-2 font-mono text-caption text-muted-foreground dark:bg-surface-4"
+                      ? "inline-flex h-6 shrink-0 items-center rounded-sm bg-primary/10 px-2 font-ui tabular-nums text-caption font-medium text-primary-700 dark:bg-primary-soft dark:text-primary-text"
+                      : "inline-flex h-6 shrink-0 items-center rounded-sm bg-muted px-2 font-ui tabular-nums text-caption text-muted-foreground dark:bg-surface-4"
                   }
                 >
                   {resource.available ? "Available" : "Coming soon"}

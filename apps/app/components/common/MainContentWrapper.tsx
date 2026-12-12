@@ -21,6 +21,7 @@ export function MainContentWrapper({ children }: MainContentWrapperProps) {
 
   return (
     <div
+      id="main-content"
       className={cn(
         "flex flex-1 flex-col bg-background min-h-0 overflow-auto",
         // Dynamic top padding based on header height

@@ -289,7 +289,7 @@ function ChangePackageFlow({ reduceMotion }: { reduceMotion: boolean }) {
           <span className="font-ui text-[11.5px] font-semibold leading-3.5 text-foreground">
             Released
           </span>
-          <span className="flex items-center gap-1 font-mono text-[9.5px] leading-3 text-muted-foreground">
+          <span className="flex items-center gap-1 font-ui tabular-nums text-[9.5px] leading-3 text-muted-foreground">
             <span className="size-1.5 rounded-full bg-stage-released" />
             4 products
           </span>

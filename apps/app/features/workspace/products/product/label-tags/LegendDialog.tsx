@@ -194,7 +194,7 @@ function ColorMetricControl({
     <Field className="gap-2.5">
       <div className="flex h-5 items-center justify-between gap-2">
         <FormFieldLabel label={label} className="w-auto min-w-0" />
-        <span className="shrink-0 whitespace-nowrap font-mono text-[11px] leading-4 text-muted-foreground tabular-nums">
+        <span className="shrink-0 whitespace-nowrap font-ui text-[11px] leading-4 text-muted-foreground tabular-nums">
           {disabled && allowTransparent
             ? "N/A"
             : isTransparent && allowTransparent
@@ -218,7 +218,7 @@ function ColorMetricControl({
               className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-l-[5px] px-2 text-left transition-colors hover:bg-surface-hover/70 focus-visible:outline-none"
             >
               <SwatchChip color={color} theme={theme} role={role} />
-              <span className="truncate font-mono text-[11.5px] leading-4 text-foreground">
+              <span className="truncate font-ui tabular-nums text-[11.5px] leading-4 text-foreground">
                 {displayColorLabel}
               </span>
             </button>
@@ -322,7 +322,7 @@ function ColorMetricControl({
                         setHexDraft(isTransparent ? "" : color.toUpperCase());
                       }
                     }}
-                    className="w-[62px] bg-transparent font-mono text-[11.5px] uppercase text-foreground outline-none placeholder:text-faint-foreground"
+                    className="w-[62px] bg-transparent font-ui tabular-nums text-[11.5px] uppercase text-foreground outline-none placeholder:text-faint-foreground"
                   />
                 </div>
               </div>
@@ -339,7 +339,7 @@ function ColorMetricControl({
           )}
         >
           {metricDisabled ? (
-            <span className="font-mono text-label text-faint-foreground select-none">
+            <span className="font-ui tabular-nums text-label text-faint-foreground select-none">
               —
             </span>
           ) : (
@@ -353,9 +353,9 @@ function ColorMetricControl({
                 value={metricValue}
                 disabled={disabled}
                 onChange={(e) => handleNumberChange(e.target.value)}
-                className="w-7 bg-transparent text-right font-mono text-label text-foreground outline-none tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                className="w-7 bg-transparent text-right font-ui text-label text-foreground outline-none tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
-              <span className="font-mono text-[11px] text-faint-foreground select-none">
+              <span className="font-ui tabular-nums text-[11px] text-faint-foreground select-none">
                 {metricUnit}
               </span>
             </>

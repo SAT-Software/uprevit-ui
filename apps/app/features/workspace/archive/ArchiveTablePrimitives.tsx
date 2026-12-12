@@ -19,6 +19,7 @@ import {
   formatShortName,
 } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { useGetAllUsersByWorkspace } from "@/hooks/user/useGetAllUsersByWorkspace";
+import { getInitials } from "@/utils/getInitials";
 import { toast } from "sonner";
 
 export function useWorkspaceUserAvatarLookup() {
@@ -50,16 +51,6 @@ export function useWorkspaceUserAvatarLookup() {
     },
     [avatarByKey],
   );
-}
-
-function getInitials(name?: string | null) {
-  if (!name) return "";
-  return name
-    .trim()
-    .split(/\s+/)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("")
-    .slice(0, 2);
 }
 
 function formatShortTime(isoDate?: string | Date | null) {

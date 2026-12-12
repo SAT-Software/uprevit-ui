@@ -7,7 +7,7 @@ import { Button } from "@uprevit/ui/components/ui/button";
 import { Progress } from "@uprevit/ui/components/ui/progress";
 import type { ImportCreateResult } from "@/types/product-import";
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+import { pluralize as plural } from "@/utils/pluralize";
 
 export function ProductImportProgress({ done, total }: { done: number; total: number }) {
   return (
@@ -34,7 +34,7 @@ export function ProductImportResult({ results, onRetry, onImportAnother }: Produ
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 md:py-10">
       <div className="flex gap-3">
-        <div className={failed.length && !created ? "text-destructive" : "text-emerald-600 dark:text-emerald-500"}>
+        <div className={failed.length && !created ? "text-destructive" : "text-success-foreground"}>
           <Icon icon={failed.length && !created ? AlertCircleIcon : CheckmarkCircle02Icon} size={24} />
         </div>
         <div className="space-y-1">

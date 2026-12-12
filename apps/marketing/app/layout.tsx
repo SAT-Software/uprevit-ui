@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fragment_Mono, Geist, Outfit } from "next/font/google";
+import { Geist, Outfit } from "next/font/google";
 
 import "./globals.css";
 import { ThemeProvider } from "@uprevit/ui/lib/theme-provider";
@@ -18,12 +18,6 @@ const outfit = Outfit({
 const geist = Geist({
   variable: "--font-geist",
   subsets: ["latin"],
-});
-
-const fragmentMono = Fragment_Mono({
-  variable: "--font-fragment-mono",
-  subsets: ["latin"],
-  weight: "400",
 });
 
 const homeTitle = "Uprevit: Medical Device Labeling Management Software";
@@ -69,7 +63,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${outfit.variable} ${geist.variable} ${fragmentMono.variable}`}
+      className={`${outfit.variable} ${geist.variable}`}
       suppressHydrationWarning
     >
       <body className="antialiased">

@@ -118,11 +118,11 @@ function WorkflowProductsCell({ workflow }: { workflow: Workflow }) {
                   <p className="truncate text-label leading-4 font-medium text-foreground group-hover/item:underline underline-offset-2">
                     {product.name}
                   </p>
-                  <p className="truncate font-mono text-caption leading-3.5 text-muted-foreground">
+                  <p className="truncate font-ui tabular-nums text-caption leading-3.5 text-muted-foreground">
                     {product.planNumber}
                   </p>
                 </div>
-                <span className="shrink-0 rounded-[5px] bg-muted px-1.5 py-0.5 font-mono text-caption leading-3.5 font-medium text-fg-secondary dark:bg-surface-3">
+                <span className="shrink-0 rounded-[5px] bg-muted px-1.5 py-0.5 font-ui tabular-nums text-caption leading-3.5 font-medium text-fg-secondary dark:bg-surface-3">
                   v{product.version}
                 </span>
               </Link>
@@ -296,7 +296,7 @@ export function WorkflowsTable({
               className="group h-[56px] cursor-pointer border-b border-separator transition-colors duration-150 ease-out last:border-b-0 hover:bg-surface-hover"
               onClick={() => router.push(`/workflows/${workflow._id}`)}
             >
-              <TableCell className="px-4 py-0 font-mono text-label leading-4 whitespace-nowrap text-muted-foreground">
+              <TableCell className="px-4 py-0 font-ui tabular-nums text-label leading-4 whitespace-nowrap text-muted-foreground">
                 {workflow.numberLabel}
               </TableCell>
               <TableCell className="px-3 py-0">

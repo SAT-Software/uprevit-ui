@@ -105,7 +105,7 @@ function TableFooter({ countWidth = 48 }: { countWidth?: number }) {
       <span className={cn("h-1", BAR_SOFT)} style={{ width: countWidth }} />
       <div className="flex items-center gap-1">
         <span className="size-3.5 rounded-[4px] border border-[#E5E5E5] dark:border-edge-2" />
-        <span className="flex size-3.5 items-center justify-center rounded-[4px] border border-foreground/25 bg-[#F5F5F5] font-mono text-[7px] text-foreground dark:bg-surface-3">
+        <span className="flex size-3.5 items-center justify-center rounded-[4px] border border-foreground/25 bg-[#F5F5F5] font-ui tabular-nums text-[7px] text-foreground dark:bg-surface-3">
           1
         </span>
         <span className="size-3.5 rounded-[4px] border border-[#E5E5E5] dark:border-edge-2" />
@@ -361,14 +361,14 @@ function LabelComponentsView() {
 function MiniSymbolGlyph({ kind }: { kind: number }) {
   if (kind === 0) {
     return (
-      <span className="rounded-[2px] border border-foreground/75 px-0.5 font-mono text-[6px] font-semibold leading-[9px] text-foreground/80">
+      <span className="rounded-[2px] border border-foreground/75 px-0.5 font-ui tabular-nums text-[6px] font-semibold leading-[9px] text-foreground/80">
         MD
       </span>
     );
   }
   if (kind === 1) {
     return (
-      <span className="rounded-[2px] border border-foreground/75 px-0.5 font-mono text-[6px] font-semibold leading-[9px] text-foreground/80">
+      <span className="rounded-[2px] border border-foreground/75 px-0.5 font-ui tabular-nums text-[6px] font-semibold leading-[9px] text-foreground/80">
         EO
       </span>
     );
@@ -530,7 +530,7 @@ function WorkbookChrome({
               <span className={cn("h-1", i === 0 ? BAR_STRONG : BAR_SOFT)} style={{ width: w }} />
             </span>
           ))}
-          <span className="flex size-4 items-center justify-center rounded-[4px] border border-[#E6E6E6] font-mono text-[8px] text-muted-foreground dark:border-edge-2">
+          <span className="flex size-4 items-center justify-center rounded-[4px] border border-[#E6E6E6] font-ui tabular-nums text-[8px] text-muted-foreground dark:border-edge-2">
             +
           </span>
         </div>
@@ -586,7 +586,7 @@ function ProductSpecsView() {
             key={idx}
             className="grid flex-1 grid-cols-[20px_1.3fr_1fr_0.5fr_0.9fr] sm:grid-cols-[20px_1.3fr_1fr_0.45fr_0.85fr_1.1fr]"
           >
-            <div className={cn("flex items-center justify-center border-r font-mono text-[8px] text-placeholder", LINE)}>
+            <div className={cn("flex items-center justify-center border-r font-ui tabular-nums text-[8px] text-placeholder", LINE)}>
               {idx + 1}
             </div>
             <div className={cn("flex items-center border-r px-2", LINE)}>
@@ -662,7 +662,7 @@ function OperationalParamsView() {
             key={idx}
             className="grid flex-1 grid-cols-[20px_1.35fr_0.95fr_0.45fr_0.75fr] sm:grid-cols-[20px_1.35fr_0.9fr_0.75fr_0.45fr_0.75fr]"
           >
-            <div className={cn("flex items-center justify-center border-r font-mono text-[8px] text-placeholder", LINE)}>
+            <div className={cn("flex items-center justify-center border-r font-ui tabular-nums text-[8px] text-placeholder", LINE)}>
               {idx + 1}
             </div>
             <div className={cn("flex items-center border-r px-2", LINE)}>
@@ -800,7 +800,7 @@ function LabelTagsView() {
               </div>
             </div>
 
-            <span className="absolute bottom-2 right-2 flex h-4 items-center rounded-[4px] border border-[#E5E5E5] bg-white px-1.5 font-mono text-[8px] text-muted-foreground dark:border-edge-2 dark:bg-surface-2">
+            <span className="absolute bottom-2 right-2 flex h-4 items-center rounded-[4px] border border-[#E5E5E5] bg-white px-1.5 font-ui tabular-nums text-[8px] text-muted-foreground dark:border-edge-2 dark:bg-surface-2">
               100%
             </span>
           </div>
@@ -811,7 +811,7 @@ function LabelTagsView() {
             <div className="flex items-center justify-between pb-1">
               <div className="flex items-center gap-1.5">
                 <span className={cn("h-1.5 w-11", BAR_STRONG)} />
-                <span className="flex size-3.5 items-center justify-center rounded-full bg-[#F2F2F2] font-mono text-[7px] text-muted-foreground dark:bg-surface-3">
+                <span className="flex size-3.5 items-center justify-center rounded-full bg-[#F2F2F2] font-ui tabular-nums text-[7px] text-muted-foreground dark:bg-surface-3">
                   4
                 </span>
               </div>
@@ -949,7 +949,7 @@ function RecordBrowser({ reduceMotion }: { reduceMotion: boolean }) {
 
       <div aria-hidden="true" className="flex items-center gap-2 p-1.5 sm:p-2">
         <div className="flex h-[26px] min-w-0 flex-1 items-center overflow-hidden rounded-[14px] bg-tile px-3">
-          <span className="truncate font-mono text-[11px] leading-4 text-[#6A6A6A] dark:text-muted-foreground">
+          <span className="truncate font-ui tabular-nums text-[11px] leading-4 text-[#6A6A6A] dark:text-muted-foreground">
             <span className="hidden sm:inline">app.uprevit.com</span>/products/PX-2042/
             <AnimatePresence initial={false} mode="popLayout">
               <motion.span
@@ -1030,7 +1030,7 @@ function RecordBrowser({ reduceMotion }: { reduceMotion: boolean }) {
           <div className="flex flex-col gap-2 rounded-lg bg-card p-2.5 shadow-[inset_0_0_0_1px_rgba(23,23,23,0.06)] dark:bg-surface-3/60 dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
             <div className="flex items-center justify-between">
               <span className="h-1 w-16 rounded-full bg-[#6A6A6A40] dark:bg-foreground/20" />
-              <span className="font-mono text-[9px] leading-3 text-foreground tabular-nums">
+              <span className="font-ui text-[9px] leading-3 text-foreground tabular-nums">
                 {tab.progress}%
               </span>
             </div>

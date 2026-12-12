@@ -15,7 +15,7 @@ export function SessionExpiredBanner({
     <div
       role="alert"
       aria-live="assertive"
-      className="fixed bottom-4 left-1/2 z-[100] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 rounded-xl border border-amber-200 bg-amber-50/95 px-4 py-3 text-amber-950 shadow-lg backdrop-blur-sm dark:border-amber-900/60 dark:bg-amber-950/95 dark:text-amber-100"
+      className="fixed bottom-4 left-1/2 z-[100] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-foreground shadow-lg backdrop-blur-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-sm">
@@ -23,7 +23,7 @@ export function SessionExpiredBanner({
             icon={AlertCircleIcon}
             size={16}
             strokeWidth={2}
-            className="shrink-0 text-amber-700 dark:text-amber-300"
+            className="shrink-0 text-warning-foreground"
           />
           <span>
             Your session expired. Copy any unsaved changes, then sign in again
@@ -36,7 +36,7 @@ export function SessionExpiredBanner({
           variant="outline"
           disabled={isRedirecting}
           onClick={onSignInAgain}
-          className="border-amber-300 bg-background/90 text-foreground hover:bg-background dark:border-amber-800"
+          className="border-warning/40 bg-background/90 text-foreground hover:bg-background"
         >
           {isRedirecting ? "Signing in..." : "Sign in again"}
         </Button>

@@ -199,7 +199,7 @@ function SourceList({ sources }: { sources: Source[] }) {
                   <span className="min-w-0 flex-1 truncate font-medium text-fd-foreground">
                     {source.title}
                   </span>
-                  <span className="max-w-[45%] shrink-0 truncate ps-2 font-mono text-[10.5px]">
+                  <span className="max-w-[45%] shrink-0 truncate ps-2 font-ui tabular-nums text-[10.5px]">
                     {source.url}
                   </span>
                 </Link>

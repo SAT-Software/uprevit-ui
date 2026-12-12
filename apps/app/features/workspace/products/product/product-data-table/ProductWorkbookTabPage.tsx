@@ -224,7 +224,7 @@ export function ProductWorkbookTabPage({
                     onSelect={() => queueExport("excel")}
                   >
                     <span>Excel (saved version)</span>
-                    <span className="ml-auto font-mono text-[11px] text-faint-foreground">
+                    <span className="ml-auto font-ui tabular-nums text-[11px] text-faint-foreground">
                       .xlsx
                     </span>
                   </DropdownMenuItem>
@@ -233,7 +233,7 @@ export function ProductWorkbookTabPage({
                     onSelect={() => queueExport("pdf")}
                   >
                     <span>PDF (saved version)</span>
-                    <span className="ml-auto font-mono text-[11px] text-faint-foreground">
+                    <span className="ml-auto font-ui tabular-nums text-[11px] text-faint-foreground">
                       .pdf
                     </span>
                   </DropdownMenuItem>

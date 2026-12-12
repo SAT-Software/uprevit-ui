@@ -78,7 +78,7 @@ function OpacitySliderRow({
           {label}
         </Label>
         {disabled ? (
-          <span className="font-mono text-[11px] text-muted-foreground">
+          <span className="font-ui tabular-nums text-[11px] text-muted-foreground">
             {disabledLabel ?? "N/A"}
           </span>
         ) : (
@@ -95,9 +95,9 @@ function OpacitySliderRow({
                 if (!Number.isFinite(parsed)) return;
                 onChange(Math.max(0, Math.min(100, Math.round(parsed))));
               }}
-              className="w-8 bg-transparent text-right font-mono text-xs text-foreground outline-none tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              className="w-8 bg-transparent text-right font-ui text-xs text-foreground outline-none tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
-            <span className="font-mono text-[11px] text-faint-foreground select-none">
+            <span className="font-ui tabular-nums text-[11px] text-faint-foreground select-none">
               %
             </span>
           </div>

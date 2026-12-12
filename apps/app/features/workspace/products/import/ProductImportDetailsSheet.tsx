@@ -76,7 +76,7 @@ export function ProductImportDetailsSheet({ row, excludedColumns, onOpenChange, 
                     <li key={index} className="flex gap-2 text-sm">
                       <Icon
                         icon={issue.level === "error" ? AlertCircleIcon : Alert02Icon}
-                        className={issue.level === "error" ? "mt-0.5 shrink-0 text-destructive" : "mt-0.5 shrink-0 text-amber-600 dark:text-amber-500"}
+                        className={issue.level === "error" ? "mt-0.5 shrink-0 text-destructive" : "mt-0.5 shrink-0 text-warning-foreground"}
                       />
                       <span className="text-pretty">
                         <span className="sr-only">{issue.level === "error" ? "Error: " : "Warning: "}</span>

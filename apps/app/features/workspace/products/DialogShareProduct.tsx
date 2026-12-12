@@ -80,7 +80,7 @@ export default function DialogShareProduct({
               <InputGroupInput
                 id="product-link"
                 value={productLink}
-                className="font-mono text-label text-muted-foreground"
+                className="font-ui tabular-nums text-label text-muted-foreground"
                 readOnly
               />
             </InputGroup>
@@ -105,7 +105,7 @@ export default function DialogShareProduct({
             <h4 className="text-body-s leading-4 font-medium text-foreground">
               {product.product_name}
             </h4>
-            <p className="font-mono text-[11.5px] leading-[14px] text-muted-foreground">
+            <p className="font-ui tabular-nums text-[11.5px] leading-[14px] text-muted-foreground">
               Product ID: {product._id}
             </p>
           </div>

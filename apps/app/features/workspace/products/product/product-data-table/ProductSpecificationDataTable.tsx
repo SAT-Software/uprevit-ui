@@ -2576,7 +2576,7 @@ export function WorkbookSheetGrid({
             {searchQuery && (
               <InputGroupAddon align="inline-end" className="gap-0.5 pr-1">
                 <span
-                  className="px-1 font-mono text-[11px] text-muted-foreground whitespace-nowrap tabular-nums"
+                  className="px-1 font-ui text-[11px] text-muted-foreground whitespace-nowrap tabular-nums"
                   role="status"
                   aria-live="polite"
                 >
@@ -2723,7 +2723,7 @@ export function WorkbookSheetGrid({
                 <div
                   role="rowheader"
                   aria-colindex={1}
-                  className="sticky left-0 z-40 bg-muted dark:bg-surface-1 border-r border-b border-separator flex items-center justify-center font-mono text-[11px] text-faint-foreground select-none"
+                  className="sticky left-0 z-40 bg-muted dark:bg-surface-1 border-r border-b border-separator flex items-center justify-center font-ui tabular-nums text-[11px] text-faint-foreground select-none"
                   style={{
                     width: ROW_NUMBER_WIDTH,
                     height: HEADER_ROW_HEIGHT,
@@ -2899,7 +2899,7 @@ export function WorkbookSheetGrid({
                   <div
                     role="rowheader"
                     aria-colindex={1}
-                    className="group/row-gutter sticky left-0 z-20 bg-background hover:bg-surface-hover border-r border-b border-separator flex items-center justify-center font-mono text-[11px] text-faint-foreground transition-colors select-none"
+                    className="group/row-gutter sticky left-0 z-20 bg-background hover:bg-surface-hover border-r border-b border-separator flex items-center justify-center font-ui tabular-nums text-[11px] text-faint-foreground transition-colors select-none"
                     style={{
                       width: ROW_NUMBER_WIDTH,
                       minWidth: ROW_NUMBER_WIDTH,

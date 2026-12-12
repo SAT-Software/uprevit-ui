@@ -1697,7 +1697,7 @@ export function HeroProductPreview({ spotlight = null }: HeroProductPreviewProps
                                 "bg-warning-soft/50",
                             )}
                           >
-                            <div className="w-[76px] shrink-0 pl-3.5 font-mono text-[10.5px] leading-4 text-muted-foreground">
+                            <div className="w-[76px] shrink-0 pl-3.5 font-ui tabular-nums text-[10.5px] leading-4 text-muted-foreground">
                               {row.ppn}
                             </div>
                             <div className="min-w-0 flex-1 truncate pl-2 font-ui text-[11.5px] font-medium leading-4 text-foreground">
@@ -1727,7 +1727,7 @@ export function HeroProductPreview({ spotlight = null }: HeroProductPreviewProps
                               )}
                             </div>
                             <div className="hidden w-[66px] shrink-0 items-center gap-1 pl-2 lg:flex">
-                              <span className="inline-flex h-[18px] items-center rounded-sm border border-stroke-primary bg-muted px-1.5 font-mono text-[10px] leading-3.5 text-fg-secondary dark:border-edge-2 dark:bg-surface-3">
+                              <span className="inline-flex h-[18px] items-center rounded-sm border border-stroke-primary bg-muted px-1.5 font-ui tabular-nums text-[10px] leading-3.5 text-fg-secondary dark:border-edge-2 dark:bg-surface-3">
                                 {row.version}
                               </span>
                               {row.hasApprovedBadge && (
