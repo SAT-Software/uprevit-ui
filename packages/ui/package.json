@@ -60,7 +60,7 @@
     "radix-ui": "^1.8.4",
     "react-day-picker": "^10.0.2",
     "react-use-measure": "^2.1.7",
-    "recharts": "2.15.4",
+    "recharts": "3.11.3",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3"
   },
