@@ -639,7 +639,7 @@ function DepartmentsPage() {
                 onChange={setSearchInput}
                 placeholder="Search departments"
                 matchCount={debouncedSearch && !isLoading ? totalCount : undefined}
-                className="w-[260px]"
+                className="w-full max-w-[260px] min-w-0"
               />
               {!isError && (
                 <WorkspaceListControls

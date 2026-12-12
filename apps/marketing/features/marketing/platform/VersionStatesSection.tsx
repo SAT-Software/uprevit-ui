@@ -253,7 +253,7 @@ function LifecycleDiagram({ reduceMotion }: { reduceMotion: boolean }) {
         aria-hidden="true"
         className="pointer-events-none invisible absolute flex h-[32px] items-center gap-2 whitespace-nowrap px-3.5"
       >
-        <span className="font-mono text-[10.5px] leading-3">{activeState.version}</span>
+        <span className="font-ui tabular-nums text-[10.5px] leading-3">{activeState.version}</span>
         <span className="font-ui text-[11.5px] font-medium leading-4">{activeState.caption}</span>
       </span>
 
@@ -291,7 +291,7 @@ function LifecycleDiagram({ reduceMotion }: { reduceMotion: boolean }) {
               transition={{ duration: 0.2, ease: EASE_OUT }}
               className="flex items-center gap-2 whitespace-nowrap px-3.5"
             >
-              <span className="font-mono text-[10.5px] leading-3 text-white/55 tabular-nums">
+              <span className="font-ui text-[10.5px] leading-3 text-white/55 tabular-nums">
                 {activeState.version}
               </span>
               <span className="font-ui text-[11.5px] font-medium leading-4 text-tooltip-foreground">

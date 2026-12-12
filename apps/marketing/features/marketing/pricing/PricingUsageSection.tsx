@@ -71,7 +71,7 @@ export default function PricingUsageSection() {
                   <h3 className="font-ui text-label font-medium uppercase leading-4 tracking-label text-faint-foreground">
                     {card.eyebrow}
                   </h3>
-                  <span className="inline-flex shrink-0 items-center rounded-sm border border-stroke-primary bg-muted px-2 py-[3px] font-mono text-caption uppercase leading-[14px] text-muted-foreground dark:border-edge-2 dark:bg-surface-2">
+                  <span className="inline-flex shrink-0 items-center rounded-sm border border-stroke-primary bg-muted px-2 py-[3px] font-ui tabular-nums text-caption uppercase leading-[14px] text-muted-foreground dark:border-edge-2 dark:bg-surface-2">
                     {card.tag}
                   </span>
                 </div>

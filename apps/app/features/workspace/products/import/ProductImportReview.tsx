@@ -49,7 +49,7 @@ const EMPTY_FILTER_TEXT: Record<Filter, string> = {
   excluded: "No product is left out.",
 };
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+import { pluralize as plural } from "@/utils/pluralize";
 
 function contentsSummary(row: ImportRow) {
   const { product } = row;

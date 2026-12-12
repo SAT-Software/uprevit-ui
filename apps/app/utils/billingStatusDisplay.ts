@@ -29,12 +29,12 @@ export function getBillingStatusTone(
 export function billingAccountStatusVariant(
   status: BillingAccountStatus | "not_set",
   pastDue?: boolean | null,
-): "default" | "secondary" | "destructive" | "outline" | "green" | "blue" | "yellow" | "gray" | "red" | "orange" {
-  if (pastDue || status === "past_due") return "red";
-  if (status === "active") return "green";
-  if (status === "pilot") return "blue";
-  if (status === "draft") return "yellow";
-  if (status === "cancelled") return "gray";
+): "default" | "secondary" | "destructive" | "outline" | "success" | "info" | "warning" | "muted" {
+  if (pastDue || status === "past_due") return "destructive";
+  if (status === "active") return "success";
+  if (status === "pilot") return "info";
+  if (status === "draft") return "warning";
+  if (status === "cancelled") return "muted";
   if (status === "not_set") return "outline";
   return "secondary";
 }

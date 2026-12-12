@@ -330,7 +330,7 @@ export default function CreateProductDialog({
                   placeholder="PPN1234567"
                   type="text"
                   maxLength={10}
-                  className="font-mono"
+                  className="font-ui tabular-nums"
                   aria-invalid={errors.ppn ? "true" : "false"}
                   {...register("ppn", {
                     required: "PPN is required",
@@ -349,7 +349,7 @@ export default function CreateProductDialog({
                   })}
                 />
                 <InputGroupAddon align="inline-end" className="gap-1.5 pr-2.5">
-                  <InputGroupText className="font-mono text-[11.5px] leading-[14px] text-muted-foreground tabular-nums">
+                  <InputGroupText className="font-ui text-[11.5px] leading-[14px] text-muted-foreground tabular-nums">
                     {ppnValue.length}/10
                   </InputGroupText>
                   {isPpnValid ? (
@@ -403,7 +403,7 @@ export default function CreateProductDialog({
                 </div>
                 <p className="text-[11.5px] leading-[14px] text-faint-foreground">
                   Example:{" "}
-                  <span className="font-mono text-muted-foreground">
+                  <span className="font-ui tabular-nums text-muted-foreground">
                     PPN1234567
                   </span>{" "}
                   · Must be unique in workspace and cannot be changed after creation.
@@ -653,7 +653,7 @@ export default function CreateProductDialog({
                     id={`${id}-version`}
                     value="1.0"
                     type="text"
-                    className="font-mono"
+                    className="font-ui tabular-nums"
                     disabled
                     {...register("version")}
                   />

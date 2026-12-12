@@ -5,10 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState, type UIEvent } from "react";
 import {
   getCompletedProductTabs,
-  getProductProgressBar,
   getProductTab,
   PRODUCT_TABS,
 } from "@/lib/product-tabs";
+import { getProductProgressColor } from "@/utils/product/product-lifecycle";
 
 import { Button } from "@uprevit/ui/components/ui/button";
 import {
@@ -342,7 +342,7 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
     0,
     Math.min(100, Math.round(completionPercentage || 0)),
   );
-  const progressBar = getProductProgressBar(status, clampedPercentage);
+  const progressBar = getProductProgressColor(clampedPercentage, status);
 
   const isCurrentTabCompleted = currentTab
     ? tabsCompleted.includes(currentTab)

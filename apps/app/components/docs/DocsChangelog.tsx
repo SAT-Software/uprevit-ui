@@ -9,9 +9,9 @@ import { cn } from "@uprevit/ui/lib/utils";
 import { DocsIcon } from "@/components/docs/DocsIcon";
 
 const GROUPS = {
-  new: { label: "New", icon: SparklesIcon, variant: "green" },
-  improved: { label: "Improved", icon: ArrowUp02Icon, variant: "blue" },
-  fixed: { label: "Fixed", icon: Wrench01Icon, variant: "orange" },
+  new: { label: "New", icon: SparklesIcon, variant: "success" },
+  improved: { label: "Improved", icon: ArrowUp02Icon, variant: "info" },
+  fixed: { label: "Fixed", icon: Wrench01Icon, variant: "warning" },
 } as const;
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -40,7 +40,7 @@ export function DocsChangelogRelease({
           >
             {dateFormatter.format(new Date(date))}
           </time>
-          {latest ? <Badge variant="green">Latest</Badge> : null}
+          {latest ? <Badge variant="success">Latest</Badge> : null}
         </div>
       </div>
       <div

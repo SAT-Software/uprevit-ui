@@ -258,7 +258,7 @@ export default function ProjectPageProductsTable({
           />
         ),
         cell: ({ row }) => (
-          <span className="block truncate font-mono text-label leading-4 text-fg-secondary tabular-nums">
+          <span className="block truncate font-ui text-label leading-4 text-fg-secondary tabular-nums">
             {row.original.product_plan_number}
           </span>
         ),

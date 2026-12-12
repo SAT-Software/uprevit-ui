@@ -559,7 +559,7 @@ export function ActivityLogsPanel({ scopeType, scopeId }: ActivityLogsPanelProps
             value={search}
             onChange={withPageReset(setSearch)}
             placeholder="Search logs by record or person…"
-            className="w-[260px]"
+            className="w-full max-w-[260px] min-w-0"
           />
           <div className="flex flex-wrap items-center gap-1.5">
             <FilterSelect

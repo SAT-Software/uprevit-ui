@@ -69,7 +69,7 @@ function ProductNameCell({ product }: { product: WorkflowProductDetail }) {
         >
           {product.name}
         </Link>
-        <span className="truncate font-mono text-[11.5px] leading-[14px] text-muted-foreground">
+        <span className="truncate font-ui tabular-nums text-[11.5px] leading-[14px] text-muted-foreground">
           {product.planNumber}
           {warning ? (
             <span className="font-ui text-warning-strong"> · {warning}</span>
@@ -233,7 +233,7 @@ export function WorkflowProductsTab({ workflow }: { workflow: WorkflowDetail }) 
                     <ProductNameCell product={product} />
                   </TableCell>
                   <TableCell className="px-3 py-[13px]">
-                    <span className="inline-flex rounded-[5px] bg-muted px-1.5 py-0.5 font-mono text-[11.5px] leading-[14px] font-medium text-fg-secondary dark:bg-surface-3">
+                    <span className="inline-flex rounded-[5px] bg-muted px-1.5 py-0.5 font-ui tabular-nums text-[11.5px] leading-[14px] font-medium text-fg-secondary dark:bg-surface-3">
                       v{product.version}
                     </span>
                   </TableCell>

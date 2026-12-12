@@ -63,7 +63,7 @@ const WORKFLOW_TAB_TRIGGER_CLASS = cn(
 );
 
 const TAB_COUNT_PILL_CLASS =
-  "inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-sm bg-muted px-1 font-mono text-[10.5px] leading-none font-medium text-muted-foreground tabular-nums";
+  "inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-sm bg-muted px-1 font-ui text-[10.5px] leading-none font-medium text-muted-foreground tabular-nums";
 
 function WorkflowDetailSkeleton() {
   return (
@@ -256,7 +256,7 @@ function WorkflowDetail() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-[22px] items-center rounded-sm border border-stroke-primary bg-muted px-[7px] font-mono text-[11.5px] leading-[14px] text-fg-secondary dark:border-edge-2 dark:bg-surface-3">
+              <span className="inline-flex h-[22px] items-center rounded-sm border border-stroke-primary bg-muted px-[7px] font-ui tabular-nums text-[11.5px] leading-[14px] text-fg-secondary dark:border-edge-2 dark:bg-surface-3">
                 {workflow.numberLabel}
               </span>
               <WorkflowStatusBadge status={workflow.status} />

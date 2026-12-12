@@ -16,7 +16,7 @@ import type {
 import { PRODUCT_STATUS_LABELS } from "@/utils/product/product-lifecycle";
 
 const LINK_CLASS_NAME =
-  "rounded-sm font-mono text-label leading-4 font-medium text-foreground underline underline-offset-2 hover:text-fg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "rounded-sm font-ui tabular-nums text-label leading-4 font-medium text-foreground underline underline-offset-2 hover:text-fg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function LifecycleHoverCard({
   trigger,
@@ -125,7 +125,7 @@ export function ProductVersionCell({
   return (
     <LifecycleHoverCard
       trigger={
-        <span className="inline-flex h-5 shrink-0 items-center rounded-sm border border-stroke-primary bg-muted px-1.5 font-mono text-caption leading-4 text-fg-secondary dark:border-edge-2 dark:bg-surface-3">
+        <span className="inline-flex h-5 shrink-0 items-center rounded-sm border border-stroke-primary bg-muted px-1.5 font-ui tabular-nums text-caption leading-4 text-fg-secondary dark:border-edge-2 dark:bg-surface-3">
           v{version}
         </span>
       }

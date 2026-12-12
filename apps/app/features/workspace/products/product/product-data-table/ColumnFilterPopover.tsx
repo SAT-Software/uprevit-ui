@@ -153,7 +153,7 @@ export function ColumnFilterPopover({
             }
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="h-[30px] rounded-sm border-border bg-card px-2.5 font-mono text-label text-foreground shadow-none focus-visible:border-foreground focus-visible:ring-[3px] focus-visible:ring-foreground/[0.06] dark:border-edge-2 dark:bg-surface-2 dark:focus-visible:ring-foreground/10"
+            className="h-[30px] rounded-sm border-border bg-card px-2.5 font-ui tabular-nums text-label text-foreground shadow-none focus-visible:border-foreground focus-visible:ring-[3px] focus-visible:ring-foreground/[0.06] dark:border-edge-2 dark:bg-surface-2 dark:focus-visible:ring-foreground/10"
             type={dataType === "number" ? "number" : "text"}
             onKeyDown={(e) => e.key === "Enter" && handleApply()}
           />

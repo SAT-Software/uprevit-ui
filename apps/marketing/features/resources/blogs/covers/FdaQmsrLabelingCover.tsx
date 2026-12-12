@@ -233,7 +233,7 @@ export function FdaQmsrLabelingCover() {
               <StatusBadge tone="released" size="sm">
                 Released
               </StatusBadge>
-              <span className="font-mono text-[10.5px] leading-[14px] text-muted-foreground tabular-nums">
+              <span className="font-ui text-[10.5px] leading-[14px] text-muted-foreground tabular-nums">
                 Feb 2026
               </span>
             </div>

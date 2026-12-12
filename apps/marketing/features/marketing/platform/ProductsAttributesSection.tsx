@@ -195,12 +195,12 @@ function ProductInfoCompliance({ reduceMotion }: { reduceMotion: boolean }) {
                 <span className="font-ui text-[12.5px] font-semibold leading-4 text-foreground">
                   IV Extension Set
                 </span>
-                <span className="font-mono text-[10px] leading-[14px] text-muted-foreground">
+                <span className="font-ui tabular-nums text-[10px] leading-[14px] text-muted-foreground">
                   PX-2042 · 150 cm
                 </span>
               </div>
             </div>
-            <span className="flex h-5 items-center gap-1 rounded-full border border-stroke-primary bg-subtle px-2 font-mono text-[10px] font-medium text-foreground dark:border-edge-2 dark:bg-surface-3">
+            <span className="flex h-5 items-center gap-1 rounded-full border border-stroke-primary bg-subtle px-2 font-ui tabular-nums text-[10px] font-medium text-foreground dark:border-edge-2 dark:bg-surface-3">
               <span className="size-1.5 rounded-full bg-stage-released" />
               v4
             </span>
@@ -209,7 +209,7 @@ function ProductInfoCompliance({ reduceMotion }: { reduceMotion: boolean }) {
           <div className="flex items-center justify-between rounded-[10px] border border-separator bg-subtle/80 px-3 py-2.5 dark:border-edge-1 dark:bg-surface-3/40">
             <div className="flex flex-col gap-0.5">
               <span className="font-ui text-[10px] leading-3 text-muted-foreground">Basic UDI-DI</span>
-              <span className="font-mono text-[11px] font-medium leading-4 text-foreground">
+              <span className="font-ui tabular-nums text-[11px] font-medium leading-4 text-foreground">
                 08714729004218X9
               </span>
             </div>
@@ -225,7 +225,7 @@ function ProductInfoCompliance({ reduceMotion }: { reduceMotion: boolean }) {
             </div>
             <div className="flex flex-col gap-0.5 rounded-[10px] border border-separator bg-subtle/80 px-2.5 py-2 dark:border-edge-1 dark:bg-surface-3/40">
               <span className="font-ui text-[10px] leading-3 text-muted-foreground">EMDN</span>
-              <span className="font-mono text-[11.5px] font-medium leading-4 text-foreground">A030101</span>
+              <span className="font-ui tabular-nums text-[11.5px] font-medium leading-4 text-foreground">A030101</span>
             </div>
           </div>
 
@@ -296,7 +296,7 @@ function ProductInfoCompliance({ reduceMotion }: { reduceMotion: boolean }) {
                 className="flex h-[26px] items-center justify-center gap-1.5 rounded-md border border-separator bg-subtle/80 px-1.5 dark:border-edge-1 dark:bg-surface-3/40"
               >
                 <MiniFlag colors={lang.colors} vertical={lang.code === "FR" || lang.code === "IT"} />
-                <span className="font-mono text-[10px] font-medium leading-3 text-foreground">
+                <span className="font-ui tabular-nums text-[10px] font-medium leading-3 text-foreground">
                   {lang.code}
                 </span>
               </span>
@@ -351,7 +351,7 @@ const ARC_SPRING = { type: "spring" as const, duration: 0.72, bounce: 0.05 };
 function IsoGlyph({ index }: { index: number }) {
   if (index === 3) {
     return (
-      <span className="flex h-[18px] items-center justify-center rounded-[2px] border-[1.5px] border-current px-1 font-mono text-[9.5px] leading-3 tracking-[-0.04em]">
+      <span className="flex h-[18px] items-center justify-center rounded-[2px] border-[1.5px] border-current px-1 font-ui tabular-nums text-[9.5px] leading-3 tracking-[-0.04em]">
         REF
       </span>
     );
@@ -572,7 +572,7 @@ function LabelComponentsSymbols({ reduceMotion }: { reduceMotion: boolean }) {
                   <span className="truncate font-ui text-[12px] font-semibold leading-4 text-foreground">
                     {comp.title}
                   </span>
-                  <span className="whitespace-nowrap font-mono text-[9.5px] leading-[13px] text-muted-foreground">
+                  <span className="whitespace-nowrap font-ui tabular-nums text-[9.5px] leading-[13px] text-muted-foreground">
                     {comp.meta}
                   </span>
                 </span>
@@ -653,7 +653,7 @@ function LabelComponentsSymbols({ reduceMotion }: { reduceMotion: boolean }) {
         aria-hidden="true"
         className="pointer-events-none invisible absolute flex h-[32px] items-center gap-1.5 whitespace-nowrap px-3"
       >
-        <span className="font-mono text-[10px] leading-3">{symbol.code}</span>
+        <span className="font-ui tabular-nums text-[10px] leading-3">{symbol.code}</span>
         <span className="font-ui text-[11.5px] font-medium leading-4">{symbol.label}</span>
       </span>
 
@@ -686,7 +686,7 @@ function LabelComponentsSymbols({ reduceMotion }: { reduceMotion: boolean }) {
               transition={{ duration: 0.24, ease: EASE_OUT }}
               className="flex items-center gap-1.5 whitespace-nowrap px-3"
             >
-              <span className="font-mono text-[10px] leading-3 text-tooltip-foreground/65">{symbol.code}</span>
+              <span className="font-ui tabular-nums text-[10px] leading-3 text-tooltip-foreground/65">{symbol.code}</span>
               <span className="font-ui text-[11.5px] font-medium leading-4 text-tooltip-foreground">{symbol.label}</span>
             </motion.span>
           </AnimatePresence>
@@ -901,7 +901,7 @@ function SpecsWorkbookTile({ reduceMotion }: { reduceMotion: boolean }) {
                   >
                     <span
                       className={cn(
-                        "flex items-center justify-center border-r border-separator font-mono text-[10px] dark:border-edge-1",
+                        "flex items-center justify-center border-r border-separator font-ui tabular-nums text-[10px] dark:border-edge-1",
                         isRowActive ? "bg-[#F0F0F0] font-semibold text-foreground dark:bg-surface-3" : "text-placeholder",
                       )}
                     >
@@ -919,8 +919,8 @@ function SpecsWorkbookTile({ reduceMotion }: { reduceMotion: boolean }) {
                             "relative flex cursor-pointer items-center px-2.5 text-left outline-none transition-[background-color,transform] duration-150 hover:bg-foreground/[0.025] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:scale-[0.98]",
                             cIdx < 2 && "border-r border-separator dark:border-edge-1",
                             cIdx === 0 && (isRowActive ? "font-ui text-[11px] font-semibold text-foreground" : "font-ui text-[11px] text-foreground/85"),
-                            cIdx === 1 && "font-mono text-[11px] text-foreground",
-                            cIdx === 2 && "font-mono text-[10.5px] text-muted-foreground",
+                            cIdx === 1 && "font-ui tabular-nums text-[11px] text-foreground",
+                            cIdx === 2 && "font-ui tabular-nums text-[10.5px] text-muted-foreground",
                           )}
                         >
                           {isCellSelected && (
@@ -962,7 +962,7 @@ function SpecsWorkbookTile({ reduceMotion }: { reduceMotion: boolean }) {
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, filter: "blur(3px)" }}
               transition={{ duration: 0.2, ease: EASE_OUT }}
-              className="flex items-center gap-2 whitespace-nowrap font-mono text-[10.5px] leading-3 text-tooltip-foreground"
+              className="flex items-center gap-2 whitespace-nowrap font-ui tabular-nums text-[10.5px] leading-3 text-tooltip-foreground"
             >
               <span className="text-tooltip-foreground/65">{cellRef}</span>
               <span>{noteText}</span>
@@ -1243,10 +1243,10 @@ function AnnotatedLabelTagsTile({ reduceMotion }: { reduceMotion: boolean }) {
               animate={{ backgroundColor: activeColor }}
               transition={{ duration: 0.25 }}
             />
-            <span className="font-mono text-[9.5px] text-muted-foreground">Color</span>
+            <span className="font-ui tabular-nums text-[9.5px] text-muted-foreground">Color</span>
           </span>
           <span className="mx-0.5 h-3.5 w-px bg-separator dark:bg-edge-2" />
-          <span className="px-1 font-mono text-[10px] text-muted-foreground">100%</span>
+          <span className="px-1 font-ui tabular-nums text-[10px] text-muted-foreground">100%</span>
         </div>
 
         {/* Main canvas frame (thin p-[5px] landing-page ring) */}
@@ -1279,7 +1279,7 @@ function AnnotatedLabelTagsTile({ reduceMotion }: { reduceMotion: boolean }) {
                   );
                 })}
               </div>
-              <span className="font-mono text-[10px] text-muted-foreground">{preset.dimensions}</span>
+              <span className="font-ui tabular-nums text-[10px] text-muted-foreground">{preset.dimensions}</span>
             </div>
 
             <div className="relative flex h-[238px] items-center gap-3 p-3.5">
@@ -1301,7 +1301,7 @@ function AnnotatedLabelTagsTile({ reduceMotion }: { reduceMotion: boolean }) {
                     ref={(el) => {
                       zoneRefs.current[0] = el;
                     }}
-                    className="relative flex h-6 shrink-0 items-center gap-1 rounded-[5px] px-1.5 font-mono text-[8.5px]"
+                    className="relative flex h-6 shrink-0 items-center gap-1 rounded-[5px] px-1.5 font-ui tabular-nums text-[8.5px]"
                   >
                     <span className="rounded-[2px] border border-foreground/50 px-0.5 text-[7px]">
                       {labelTab === "carton" ? "QTY 5" : labelTab === "device" ? "6F" : "REF"}
@@ -1321,20 +1321,20 @@ function AnnotatedLabelTagsTile({ reduceMotion }: { reduceMotion: boolean }) {
                   >
                     {labelTab === "carton" ? (
                       <>
-                        <span className="font-mono text-[7.5px] font-semibold">5°C–40°C</span>
-                        <span className="rounded-[2px] border border-foreground/60 px-1 font-mono text-[7px]">DRY</span>
+                        <span className="font-ui tabular-nums text-[7.5px] font-semibold">5°C–40°C</span>
+                        <span className="rounded-[2px] border border-foreground/60 px-1 font-ui tabular-nums text-[7px]">DRY</span>
                       </>
                     ) : labelTab === "device" ? (
                       <>
-                        <span className="rounded-full border border-foreground/70 px-1 font-mono text-[7px]">②</span>
+                        <span className="rounded-full border border-foreground/70 px-1 font-ui tabular-nums text-[7px]">②</span>
                         <span className="font-ui text-[8px] font-bold">CE 0123</span>
                       </>
                     ) : (
                       <>
-                        <span className="rounded-[2px] border border-foreground/70 px-1 font-mono text-[7px] font-semibold">
+                        <span className="rounded-[2px] border border-foreground/70 px-1 font-ui tabular-nums text-[7px] font-semibold">
                           STERILE | EO
                         </span>
-                        <span className="rounded-[2px] border border-foreground/70 px-0.5 font-mono text-[7px] font-semibold">
+                        <span className="rounded-[2px] border border-foreground/70 px-0.5 font-ui tabular-nums text-[7px] font-semibold">
                           MD
                         </span>
                         <span className="font-ui text-[8px] font-bold">CE 0123</span>
@@ -1346,7 +1346,7 @@ function AnnotatedLabelTagsTile({ reduceMotion }: { reduceMotion: boolean }) {
                     ref={(el) => {
                       zoneRefs.current[2] = el;
                     }}
-                    className="relative flex h-10 flex-col justify-center rounded-md px-2 font-mono text-[8px] leading-[11px] text-foreground"
+                    className="relative flex h-10 flex-col justify-center rounded-md px-2 font-ui tabular-nums text-[8px] leading-[11px] text-foreground"
                   >
                     <span>{labelTab === "carton" ? "EC REP · DE" : "LOT 26K084-IE"}</span>
                     <span>{labelTab === "device" ? "SN 004192" : "EXP 2029-11-30"}</span>
@@ -1364,7 +1364,7 @@ function AnnotatedLabelTagsTile({ reduceMotion }: { reduceMotion: boolean }) {
                       <span key={i} className="h-full bg-foreground" style={{ width: w }} />
                     ))}
                   </div>
-                  <span className="font-mono text-[7.5px] leading-3 text-muted-foreground">
+                  <span className="font-ui tabular-nums text-[7.5px] leading-3 text-muted-foreground">
                     {labelTab === "carton"
                       ? "(01)18401234567897(17)291130(30)05"
                       : "(01)08401234567890(17)291130(10)26K084"}
@@ -1474,7 +1474,7 @@ function AnnotatedLabelTagsTile({ reduceMotion }: { reduceMotion: boolean }) {
                 <div className="flex flex-1 flex-col gap-1.5 rounded-xl border border-border bg-white p-2.5 shadow-[0_6px_16px_-10px_rgba(0,0,0,0.1)] dark:border-edge-2 dark:bg-surface-2">
                   <div className="flex items-center justify-between pb-1">
                     <span className="font-ui text-[10.5px] font-semibold text-foreground">Legend</span>
-                    <span className="font-mono text-[9.5px] text-muted-foreground tabular-nums">
+                    <span className="font-ui text-[9.5px] text-muted-foreground tabular-nums">
                       {effectiveLegendCount} / 4
                     </span>
                   </div>

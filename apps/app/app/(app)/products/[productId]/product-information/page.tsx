@@ -768,7 +768,7 @@ export default function Page() {
                             {projectData.project.project_name}
                           </p>
                           {projectData.project.project_number ? (
-                            <span className="shrink-0 font-mono text-caption text-faint-foreground">
+                            <span className="shrink-0 font-ui tabular-nums text-caption text-faint-foreground">
                               {projectData.project.project_number}
                             </span>
                           ) : null}

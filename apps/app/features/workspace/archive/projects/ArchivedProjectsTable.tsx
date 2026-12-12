@@ -317,7 +317,7 @@ export function ArchivedProjectsTable({
             value={searchValue}
             onChange={onSearchChange}
             placeholder="Search archived projects"
-            className="w-[260px]"
+            className="w-full max-w-[260px] min-w-0"
           />
           <WorkspaceListControls
             filters={filters}

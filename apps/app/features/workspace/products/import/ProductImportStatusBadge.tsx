@@ -13,7 +13,7 @@ const errorCount = (row: ImportRow) => row.issues.filter((issue) => issue.level 
 export function ProductImportStatusBadge({ row }: { row: ImportRow }) {
   if (row.status === "excluded") {
     return (
-      <Badge variant="gray">
+      <Badge variant="muted">
         <Icon icon={MinusSignCircleIcon} size={12} />
         Left out
       </Badge>
@@ -22,7 +22,7 @@ export function ProductImportStatusBadge({ row }: { row: ImportRow }) {
   if (row.status === "error") {
     const count = errorCount(row);
     return (
-      <Badge variant="red">
+      <Badge variant="destructive">
         <Icon icon={AlertCircleIcon} size={12} />
         {count === 1 ? "1 error" : `${count} errors`}
       </Badge>
@@ -30,14 +30,14 @@ export function ProductImportStatusBadge({ row }: { row: ImportRow }) {
   }
   if (row.status === "needs-project") {
     return (
-      <Badge variant="yellow">
+      <Badge variant="warning">
         <Icon icon={FolderAddIcon} size={12} />
         Needs project
       </Badge>
     );
   }
   return (
-    <Badge variant="green">
+    <Badge variant="success">
       <Icon icon={CheckmarkCircle02Icon} size={12} />
       Ready
     </Badge>

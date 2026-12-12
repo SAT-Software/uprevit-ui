@@ -297,7 +297,7 @@ export function ArchivedDepartmentsTable({
             value={searchValue}
             onChange={onSearchChange}
             placeholder="Search archived departments"
-            className="w-[260px]"
+            className="w-full max-w-[260px] min-w-0"
           />
           <WorkspaceListControls
             filters={filters}

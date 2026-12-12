@@ -198,7 +198,7 @@ const StrokePanelBody = ({
             min={0}
             max={50}
             step={1}
-            className="h-7 w-16 px-2 text-right font-mono text-xs tabular-nums"
+            className="h-7 w-16 px-2 text-right font-ui text-xs tabular-nums"
             onChange={(ev) => handleStrokeWidthChange(ev.target.valueAsNumber)}
           />
         </div>
@@ -270,7 +270,7 @@ const StrokePanelBody = ({
           <Label className="text-xs font-medium text-foreground">
             Border opacity
           </Label>
-          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          <span className="font-ui text-[11px] text-muted-foreground tabular-nums">
             {borderOpacityDisabled ? "No border" : `${borderOpacityPercent}%`}
           </span>
         </div>
