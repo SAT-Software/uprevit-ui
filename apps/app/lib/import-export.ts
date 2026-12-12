@@ -22,16 +22,83 @@ import {
   validateCellCount,
 } from "./import-validation";
 
-const RAW_VALUE_NOTE_PREFIX = "uprevit:raw:";
+const META_SHEET_NAME = "_uprevit_meta";
+const META_CHUNK_SIZE = 30000;
+const MAX_META_CHUNKS = 2000;
 const EXPORT_HEADER_FORMATS: CellFormat[] = [
+  { bold: true, textColor: "#171717", bgColor: "#f6f6f6", alignment: "left", verticalAlignment: "middle" },
+  { italic: true, textColor: "#5b5b5b", bgColor: "#fafafa", alignment: "left", verticalAlignment: "middle" },
+];
+const LEGACY_EXPORT_HEADER_FORMATS: CellFormat[] = [
   { bold: true, textColor: "#3b0764", bgColor: "#f5f0ff", alignment: "left", verticalAlignment: "middle" },
   { italic: true, textColor: "#6b7280", bgColor: "#fbf8ff", alignment: "left", verticalAlignment: "middle" },
 ];
-const EXPORT_HEADER_BORDER = { style: "thin", color: { rgb: "D8C4FF" } };
+const EXPORT_HEADER_BORDER = { style: "thin", color: { rgb: "D4D4D4" } };
+const matchesHeaderFormat = (expected: CellFormat | undefined, format: CellFormat) =>
+  !!expected &&
+  Object.keys(format).length === Object.keys(expected).length &&
+  Object.entries(expected).every(([key, value]) => format[key as keyof CellFormat] === value);
 const isExportHeaderFormat = (row: number, format: CellFormat) =>
-  !!EXPORT_HEADER_FORMATS[row] &&
-  Object.keys(format).length === Object.keys(EXPORT_HEADER_FORMATS[row]).length &&
-  Object.entries(EXPORT_HEADER_FORMATS[row]).every(([key, value]) => format[key as keyof CellFormat] === value);
+  matchesHeaderFormat(EXPORT_HEADER_FORMATS[row], format) ||
+  matchesHeaderFormat(LEGACY_EXPORT_HEADER_FORMATS[row], format);
+
+interface WorkbookMetaPayload {
+  version: 1;
+  sheets: Record<
+    string,
+    {
+      layout: number;
+      raw?: Record<string, { value: string; date1904?: boolean }>;
+    }
+  >;
+}
+
+interface ResolvedWorkbookMeta {
+  sheetName: string;
+  payload: WorkbookMetaPayload;
+}
+
+function readWorkbookMeta(workbook: SheetJS.WorkBook): ResolvedWorkbookMeta | null {
+  const hiddenByName = new Map(
+    (workbook.Workbook?.Sheets ?? []).map((entry) => [
+      entry.name?.toLowerCase(),
+      entry.Hidden ?? 0,
+    ]),
+  );
+  for (const name of workbook.SheetNames) {
+    if (!name.toLowerCase().startsWith(META_SHEET_NAME)) continue;
+    const hidden = hiddenByName.get(name.toLowerCase());
+    if (hiddenByName.size > 0 && hidden !== 1 && hidden !== 2) continue;
+    const sheet = workbook.Sheets[name];
+    if (!sheet) continue;
+    const refEndRow = sheet["!ref"]
+      ? Math.min(SheetJS.utils.decode_range(sheet["!ref"]).e.r + 1, MAX_META_CHUNKS)
+      : MAX_META_CHUNKS;
+    let serialized = "";
+    for (let row = 1; row <= refEndRow; row++) {
+      const cell = sheet[`A${row}`];
+      if (!cell || cell.v == null) break;
+      serialized += String(cell.v);
+    }
+    if (!serialized) continue;
+    try {
+      const parsed = JSON.parse(serialized) as Partial<WorkbookMetaPayload>;
+      if (parsed && parsed.version === 1 && parsed.sheets && typeof parsed.sheets === "object") {
+        return { sheetName: name, payload: parsed as WorkbookMetaPayload };
+      }
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+function getVisibleSheetNames(
+  workbook: SheetJS.WorkBook,
+  metaSheetName?: string,
+): string[] {
+  return workbook.SheetNames.filter((name) => name !== metaSheetName);
+}
 
 interface ExportData extends WorkbookMetadata {
   headers: Record<number, string>;
@@ -149,11 +216,14 @@ const LAYOUT_NOTE = "uprevit:layout:v1:";
 export function inspectWorkbookLayouts(file: ArrayBuffer) {
   validateFileSize(file);
   const workbook = SheetJS.read(file, { cellStyles: true });
-  return workbook.SheetNames.map((name) => {
+  const resolvedMeta = readWorkbookMeta(workbook);
+  return getVisibleSheetNames(workbook, resolvedMeta?.sheetName).map((name) => {
     const sheet = workbook.Sheets[name];
+    const metaLayout = resolvedMeta?.payload.sheets?.[name]?.layout;
     const marker = sheet.A1?.c?.find((comment: SheetJS.Comment) => comment.t?.includes(LAYOUT_NOTE))?.t;
-    const count = Number(marker?.split(LAYOUT_NOTE)[1]?.split("\n")[0]);
-    return { name, rows: sheet["!ref"] ? SheetJS.utils.decode_range(sheet["!ref"]).e.r + 1 : 0, offset: marker && [0, 1, 2].includes(count) ? count : 0, known: !!marker && [0, 1, 2].includes(count) };
+    const count = metaLayout !== undefined ? metaLayout : Number(marker?.split(LAYOUT_NOTE)[1]?.split("\n")[0]);
+    const known = (metaLayout !== undefined || !!marker) && [0, 1, 2].includes(count);
+    return { name, rows: sheet["!ref"] ? SheetJS.utils.decode_range(sheet["!ref"]).e.r + 1 : 0, offset: known ? count : 0, known };
   });
 }
 
@@ -167,17 +237,20 @@ export function parseWorkbookToTableData(file: ArrayBuffer, layouts: Record<stri
     bookFiles: true,
   });
 
-  if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+  const resolvedMeta = readWorkbookMeta(workbook);
+  const visibleSheetNames = getVisibleSheetNames(workbook, resolvedMeta?.sheetName);
+  if (visibleSheetNames.length === 0) {
     throw new Error("The file contains no sheets");
   }
 
   let totalCells = 0;
-  const sheets: WorkbookSheet[] = workbook.SheetNames.map((name, index) => {
+  const sheets: WorkbookSheet[] = visibleSheetNames.map((name, index) => {
     const worksheet = workbook.Sheets[name];
     if (!worksheet) throw new Error(`Sheet "${name}" is missing`);
     if (worksheet["!merges"]?.length) throw new Error(`Sheet "${name}" contains merged cells. Unmerge them in Excel before importing; merged ranges cannot yet be edited safely.`);
+    const sheetMeta = resolvedMeta?.payload.sheets?.[name];
     const marker = worksheet.A1?.c?.find((comment: SheetJS.Comment) => comment.t?.includes(LAYOUT_NOTE))?.t;
-    const offset = layouts[name] ?? (marker ? Number(marker.split(LAYOUT_NOTE)[1]?.split("\n")[0]) : 0);
+    const offset = layouts[name] ?? (sheetMeta?.layout !== undefined ? sheetMeta.layout : marker ? Number(marker.split(LAYOUT_NOTE)[1]?.split("\n")[0]) : 0);
     if (![0, 1, 2].includes(offset)) throw new Error(`Invalid layout for sheet "${name}"`);
     const headers: Record<number, string> = {};
     const columnTypes: ProductDataTableSchema["columnTypes"] = {};
@@ -198,8 +271,13 @@ export function parseWorkbookToTableData(file: ArrayBuffer, layouts: Record<stri
       validateDataBoundaries(Math.max(0, r + 1 - offset), c + 1);
       maxRow = Math.max(maxRow, r); maxCol = Math.max(maxCol, c);
       const workbookDate1904 = !!workbook.Workbook?.WBProps?.date1904;
-      const originalDate1904 = cell.c?.some((comment: SheetJS.Comment) => comment.t?.includes("uprevit:date1904")) || workbookDate1904;
-      const original = cell.c?.map((comment: SheetJS.Comment) => comment.t?.match(/(?:^|\n)[ \t]*uprevit:raw:([^\r\n]*)/)?.[1]).find((value: string | undefined) => value !== undefined);
+      const metaRaw = sheetMeta?.raw?.[address];
+      const originalDate1904 =
+        metaRaw?.date1904 ??
+        (cell.c?.some((comment: SheetJS.Comment) => comment.t?.includes("uprevit:date1904")) || workbookDate1904);
+      const original =
+        metaRaw?.value ??
+        cell.c?.map((comment: SheetJS.Comment) => comment.t?.match(/(?:^|\n)[ \t]*uprevit:raw:([^\r\n]*)/)?.[1]).find((value: string | undefined) => value !== undefined);
       const matchesOriginal = original !== undefined && (format.dateFormat
         ? (workbookDateSerial(original, originalDate1904) ?? NaN) + (originalDate1904 ? 1462 : 0) === Number(cell.v) + (workbookDate1904 ? 1462 : 0)
         : workbookNumber(original) === cell.v);
@@ -248,16 +326,41 @@ export function parseWorkbookToTableData(file: ArrayBuffer, layouts: Record<stri
 
 export function exportWorkbookSheets(sheets: WorkbookSheet[], filename: string) {
   const workbook = XLSX.utils.book_new();
+  const meta: WorkbookMetaPayload = { version: 1, sheets: {} };
   sheets.forEach((sheet) => {
     const columnSizing = Object.fromEntries(Object.entries(sheet.data.columnWidths ?? {}).map(([col, width]) => [`col-${col}`, width]));
-    XLSX.utils.book_append_sheet(workbook, tableToWorksheet({ ...sheet.data, columnCount: 150, columnSizing }), sheet.name);
+    const { worksheet, headerOffset, rawMeta } = tableToWorksheet({ ...sheet.data, columnCount: 150, columnSizing });
+    XLSX.utils.book_append_sheet(workbook, worksheet, sheet.name);
+    meta.sheets[sheet.name] = {
+      layout: headerOffset,
+      ...(Object.keys(rawMeta).length ? { raw: rawMeta } : {}),
+    };
   });
+  const serialized = JSON.stringify(meta);
+  const metaRows: string[][] = [];
+  for (let offset = 0; offset < serialized.length && metaRows.length < MAX_META_CHUNKS; offset += META_CHUNK_SIZE) {
+    metaRows.push([serialized.slice(offset, offset + META_CHUNK_SIZE)]);
+  }
+  const existingNames = new Set(sheets.map((sheet) => sheet.name.toLowerCase()));
+  let metaSheetName = META_SHEET_NAME;
+  for (let suffix = 2; existingNames.has(metaSheetName.toLowerCase()); suffix++) {
+    metaSheetName = `${META_SHEET_NAME}_${suffix}`;
+  }
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(metaRows), metaSheetName);
+  workbook.Workbook = {
+    ...workbook.Workbook,
+    Sheets: [
+      ...sheets.map((sheet) => ({ name: sheet.name, Hidden: 0 as const })),
+      { name: metaSheetName, Hidden: 2 as const },
+    ],
+  };
   XLSX.writeFile(workbook, filename, { compression: true });
 }
 
 export function exportTableToWorkbook(data: ExportData, filename: string) {
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, tableToWorksheet(data), "Sheet1");
+  const { worksheet } = tableToWorksheet(data);
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Sheet1");
   XLSX.writeFile(workbook, filename, { compression: true });
 }
 
@@ -348,6 +451,7 @@ function tableToWorksheet(data: ExportData) {
       }
     });
   }
+  const rawMeta: Record<string, { value: string; date1904?: boolean }> = {};
   const formatKeys = new Set([
     ...Object.keys(exportFormats),
     ...(conditionalRules.length ? Object.keys(cells) : []),
@@ -381,14 +485,14 @@ function tableToWorksheet(data: ExportData) {
     if (numberFormat && number !== undefined) {
       cell.t = "n";
       cell.v = number;
-      cell.c = [{ a: "Uprevit", t: RAW_VALUE_NOTE_PREFIX + raw }];
+      rawMeta[address] = { value: raw };
     }
     const serial = format.dateFormat ? workbookDateSerial(raw, format.date1904) : undefined;
     if (serial !== undefined) {
       cell.t = "n";
       cell.v = serial + (format.date1904 ? 1462 : 0);
       cell.z = format.dateFormat;
-      cell.c = [{ a: "Uprevit", t: RAW_VALUE_NOTE_PREFIX + raw }, ...(format.date1904 ? [{ a: "Uprevit", t: "uprevit:date1904" }] : [])];
+      rawMeta[address] = { value: raw, ...(format.date1904 ? { date1904: true } : {}) };
     }
     cell.s = {
       font: {
@@ -420,12 +524,10 @@ function tableToWorksheet(data: ExportData) {
       return rows;
     }, []);
   Object.entries(data.headerRows?.heights ?? {}).forEach(([row, height]) => { worksheet["!rows"]![Number(row)] = { hpt: height * 0.75 }; });
-  worksheet.A1 ??= { t: "s", v: "" };
-  worksheet.A1.c = [...(worksheet.A1.c ?? []), { a: "Uprevit", t: LAYOUT_NOTE + headerOffset }];
   if (!omitHeaders && columns.length)
     worksheet["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: headerOffset - 1, c: 0 }, e: { r: headerOffset + maxRow, c: columns.length - 1 } }) };
   worksheet["!cols"] = columns.map((col) => ({
     wpx: columnSizing[`col-${col}`] ?? 150,
   }));
-  return worksheet;
+  return { worksheet, headerOffset, rawMeta };
 }

@@ -12,8 +12,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@uprevit/ui/components/ui/dropdown-menu";
+import { useGetProductTabData } from "@/hooks/product/useGetProductTabData";
 import { useProductAccess } from "@/hooks/product/useProductAccess";
 import { useExportWorkbookTab } from "@/hooks/product/useExportWorkbookTab";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
@@ -28,7 +30,7 @@ import {
 import { useRegisterProductWorkbookGuard } from "@/lib/product-workbook-unsaved-guard";
 import { type ProductDataTableSchema } from "@/types/product-data-table";
 import { parseProductSpecDataFromDatabase } from "@/utils/product/product-spec";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert01Icon, Download04Icon, SaveIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
@@ -78,9 +80,29 @@ export function ProductWorkbookTabPage({
   const { lockedMessage } = useProductAccess();
   const { canEdit: canExport } = useWorkspaceAccess();
   const { mutate: exportTab, isPending: isExportPending } = useExportWorkbookTab();
+  const { data: productInfo } = useGetProductTabData(
+    productId,
+    "product-information",
+  );
+  const instantExportRef = useRef<(() => void) | null>(null);
+  const registerInstantExport = useCallback((fn: (() => void) | null) => {
+    instantExportRef.current = fn;
+  }, []);
   const [redlineMode, setRedlineMode] = useState<"highlight" | "inline">(
     "inline",
   );
+  const productInfoRecord = productInfo?.result?.data as
+    | { product_plan_number?: string; product_name?: string }
+    | undefined;
+  const safePlan = (
+    productInfoRecord?.product_plan_number ||
+    productInfoRecord?.product_name ||
+    "product"
+  )
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const instantExportFilename = `${safePlan || "product"}-${tab}.xlsx`;
 
   const editor = useProductWorkbookEditor({
     productId,
@@ -213,12 +235,26 @@ export function ProductWorkbookTabPage({
                     Export
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-[260px]">
-                  {editor.hasEditableUnsavedChanges && (
-                    <DropdownMenuLabel className="px-2.5 py-2 text-[11.5px] leading-[15px] font-normal text-warning-strong">
-                      Save your changes first. Tracked exports use the saved version.
+                <DropdownMenuContent align="end" className="w-[270px]">
+                  {isRedlineView && (
+                    <DropdownMenuLabel className="px-2.5 py-2 text-[11.5px] leading-[15px] font-normal text-muted-foreground">
+                      Exports use the saved version, not the redline diff.
                     </DropdownMenuLabel>
                   )}
+                  {editor.hasEditableUnsavedChanges && (
+                    <DropdownMenuLabel className="px-2.5 py-2 text-[11.5px] leading-[15px] font-normal text-warning-strong">
+                      Save your changes first for tracked exports, or download instant Excel.
+                    </DropdownMenuLabel>
+                  )}
+                  <DropdownMenuItem
+                    onSelect={() => instantExportRef.current?.()}
+                  >
+                    <span>Download Excel (instant)</span>
+                    <span className="ml-auto font-ui tabular-nums text-[11px] text-faint-foreground">
+                      .xlsx
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem
                     disabled={editor.hasEditableUnsavedChanges}
                     onSelect={() => queueExport("excel")}
@@ -297,6 +333,8 @@ export function ProductWorkbookTabPage({
         isSavePending={editor.isSavePending}
         redlineMode={redlineMode}
         redlineBaseData={isTabLoading ? undefined : redlineBaseData}
+        onRegisterExport={registerInstantExport}
+        exportFilename={instantExportFilename}
       />
     </div>
   );

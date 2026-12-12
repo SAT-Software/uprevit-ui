@@ -9,9 +9,10 @@ import { toast } from "sonner";
 const EXPORT_SECTIONS = [
   "Product Information",
   "Compliance Information",
+  "Languages",
   "Label Components",
   "Symbols & Graphics",
-  "Product Data",
+  "Product Specifications",
   "Operational Parameters",
   "Label Tags",
 ];

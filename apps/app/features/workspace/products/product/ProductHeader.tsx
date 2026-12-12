@@ -48,6 +48,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import ConfirmSubmitProductDialog from "./ConfirmSubmitProductDialog";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import DialogExportProductPDF from "../DialogExportProductPDF";
+import ExportJobsSheet from "@/features/workspace/exports/ExportJobsSheet";
 import { ExportFormatButton } from "@/features/workspace/exports/ExportFormatButton";
 import ToggleTabCompletionDialog from "./ToggleTabCompletionDialog";
 import { ProductProgressHoverCard } from "@/components/common/ProductProgressHoverCard";
@@ -883,12 +884,15 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
         ) : null}
 
         {canExport ? (
-          <ExportFormatButton
-            format="pdf"
-            tooltip={isExportLocked ? "An export is already in progress" : "Export product as PDF"}
-            onClick={() => setShowExportPDFDialog(true)}
-            disabled={isExportLocked}
-          />
+          <>
+            <ExportFormatButton
+              format="pdf"
+              tooltip={isExportLocked ? "An export is already in progress" : "Export product as PDF"}
+              onClick={() => setShowExportPDFDialog(true)}
+              disabled={isExportLocked}
+            />
+            <ExportJobsSheet resource="products" showTrigger />
+          </>
         ) : null}
 
         {renderStatusControls()}

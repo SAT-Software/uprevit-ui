@@ -114,7 +114,6 @@ import {
   ArrowUp01Icon,
   Cancel01Icon,
   DragDropVerticalIcon,
-  File01Icon,
   PaintBucketIcon,
   Redo02Icon,
   Search02Icon,
@@ -622,13 +621,11 @@ export function WorkbookSheetGrid({
   redlineMode = "inline",
   redlineBaseData,
   onWorkbookImport,
-  onWorkbookExport,
   hasOtherSheets = false,
   getWorkbookRevision,
   onSelectionCountChange,
 }: ProductSpecificationDataTableProps & {
   onWorkbookImport?: (data: import("@/types/product-data-table").ProductDataTableSchema) => void;
-  onWorkbookExport?: () => void;
   hasOtherSheets?: boolean;
   getWorkbookRevision?: () => string;
   onSelectionCountChange?: (count: number) => void;
@@ -1776,34 +1773,6 @@ export function WorkbookSheetGrid({
     }
   }
 
-  async function handleExport() {
-    if (onWorkbookExport) { finishEdit(); onWorkbookExport(); return; }
-    try {
-      const { exportTableToWorkbook } = await import("@/lib/import-export");
-      const filename = `product-data-${
-        new Date().toISOString().split("T")[0]
-      }.xlsx`;
-      exportTableToWorkbook(
-        {
-          headers: headerData,
-          columnTypes: columnTypeData,
-          cells: cellData,
-          cellFormats,
-          columnOrder,
-          columnCount: COLUMN_COUNT,
-          rowOrder,
-          rowHeights,
-          conditionalRules,
-          columnSizing,
-        },
-        filename,
-      );
-    } catch (err) {
-      console.error("Export failed:", err);
-      toast.error(err instanceof Error ? err.message : "Failed to export file");
-    }
-  }
-
   const sensors = useSensors(
     useSensor(MouseSensor, {
       activationConstraint: {
@@ -2656,28 +2625,6 @@ export function WorkbookSheetGrid({
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">Import workbook</TooltipContent>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label="Export workbook as Excel"
-                onClick={handleExport}
-                className="relative flex h-7 w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring dark:border-edge-2 dark:bg-surface-2 dark:shadow-[0_1px_2px_rgb(0_0_0/0.35)] dark:hover:bg-surface-3"
-              >
-                <Icon
-                  icon={File01Icon}
-                  size={18}
-                  strokeWidth={1}
-                  className="size-[18px] text-faint-foreground"
-                />
-                <span className="absolute top-[13px] left-[4.5px] rounded-[2px] bg-[#16A34A] px-[2px] text-[5px] leading-[7px] font-bold tracking-[0.02em] text-white">
-                  XLS
-                </span>
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">Export workbook as Excel</TooltipContent>
           </Tooltip>
         </div>
       </div>

@@ -48,6 +48,7 @@ import {
   type WorkflowSearchRequest,
   useWorkflowSearch,
 } from "@/hooks/workflow/useWorkflows";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { getErrorMessage, getResponseError } from "@/lib/api-error";
 import { WORKSPACE_LIST_LIMIT } from "@/lib/workspace-list-query";
 import type { SavedQuery } from "@/types/reports";
@@ -122,7 +123,7 @@ function exportWorkflowsCsv(workflows: Workflow[]) {
   const csv = [headers, ...rows]
     .map((row) => row.map(escapeCsvCell).join(","))
     .join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -152,6 +153,7 @@ export default function WorkflowSearchPage() {
     updateShared,
   } = useSavedQueries<WorkflowSearchCondition>("workflow", SAVED_SEARCH_CODEC);
   const auth = useAuth();
+  const { canEdit: canExport } = useWorkspaceAccess();
   const [request, setRequest] = useState<WorkflowSearchRequest | null>(null);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [loadDialogOpen, setLoadDialogOpen] = useState(false);
@@ -427,7 +429,7 @@ export default function WorkflowSearchPage() {
               </h2>
             )}
 
-            {request && workflows.length > 0 ? (
+            {canExport && request && workflows.length > 0 ? (
               <Button
                 type="button"
                 variant="ghost"
