@@ -15,9 +15,9 @@ export function SessionExpiredBanner({
     <div
       role="alert"
       aria-live="assertive"
-      className="fixed inset-x-0 top-0 z-[100] border-b border-amber-200 bg-amber-50/95 px-4 py-2.5 text-amber-950 shadow-sm backdrop-blur-sm dark:border-amber-900/60 dark:bg-amber-950/95 dark:text-amber-100"
+      className="fixed bottom-4 left-1/2 z-[100] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 rounded-xl border border-amber-200 bg-amber-50/95 px-4 py-3 text-amber-950 shadow-lg backdrop-blur-sm dark:border-amber-900/60 dark:bg-amber-950/95 dark:text-amber-100"
     >
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-sm">
           <Icon
             icon={AlertCircleIcon}
