@@ -94,7 +94,10 @@ function initialSheets(
 }
 
 export function ProductWorkbookSheets(
-  props: ProductSpecificationDataTableProps,
+  props: ProductSpecificationDataTableProps & {
+    onRegisterExport?: (fn: (() => void) | null) => void;
+    exportFilename?: string;
+  },
 ) {
   const [source, setSource] = useState(props.sourceRevision);
   const [revision, setRevision] = useState(0);
@@ -107,9 +110,36 @@ export function ProductWorkbookSheets(
   );
 }
 
-function WorkbookSheets(props: ProductSpecificationDataTableProps) {
+function WorkbookSheets(
+  props: ProductSpecificationDataTableProps & {
+    onRegisterExport?: (fn: (() => void) | null) => void;
+    exportFilename?: string;
+  },
+) {
+  const { onRegisterExport, exportFilename } = props;
   const [sheets, setSheets] = useState(() => initialSheets(props.initialData));
   const sheetsRef = useRef(sheets);
+  const handleInstantWorkbookExport = useCallback(async () => {
+    try {
+      const { exportWorkbookSheets } = await import("@/lib/import-export");
+      exportWorkbookSheets(
+        sheetsRef.current,
+        exportFilename || "workbook.xlsx",
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Export failed");
+    }
+  }, [exportFilename]);
+
+  useEffect(() => {
+    if (!onRegisterExport) return;
+    onRegisterExport(() => {
+      void handleInstantWorkbookExport();
+    });
+    return () => {
+      onRegisterExport(null);
+    };
+  }, [handleInstantWorkbookExport, onRegisterExport]);
   const getWorkbookRevision = useCallback(
     () => JSON.stringify(sheetsRef.current),
     [],
@@ -337,18 +367,6 @@ function WorkbookSheets(props: ProductSpecificationDataTableProps) {
               setSheets(next);
               setActive(next[0].id);
               setGeneration((value) => value + 1);
-            }}
-            onWorkbookExport={async () => {
-              try {
-                const { exportWorkbookSheets } = await import(
-                  "@/lib/import-export"
-                );
-                exportWorkbookSheets(sheetsRef.current, "product-data.xlsx");
-              } catch (error) {
-                toast.error(
-                  error instanceof Error ? error.message : "Export failed",
-                );
-              }
             }}
           />
         </div>

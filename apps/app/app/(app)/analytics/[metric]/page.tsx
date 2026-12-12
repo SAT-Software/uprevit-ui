@@ -9,6 +9,7 @@ import {
 } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "react-oidc-context";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { toast } from "sonner";
 import {
   Alert02Icon,
@@ -320,6 +321,7 @@ export default function AnalyticsDrillDownPage() {
   });
 
   const visibleColumns = table.getVisibleLeafColumns();
+  const { canEdit: canExport } = useWorkspaceAccess();
   const title = ANALYTICS_METRIC_TITLES[metric] ?? "Products";
   const subtitle = valueLabel(metric, value);
   const backQuery = analyticsSearchParams(analyticsFilters).toString();
@@ -357,6 +359,11 @@ export default function AnalyticsDrillDownPage() {
         },
         `${title.toLowerCase().replaceAll(" ", "-")}-${new Date().toISOString().split("T")[0]}.xlsx`,
       );
+      if (totalCount > rows.length) {
+        toast.info(
+          `Exported the first ${rows.length} of ${totalCount} matching products.`,
+        );
+      }
     } catch {
       toast.error("Couldn't export products. Please try again.");
     } finally {
@@ -438,13 +445,15 @@ export default function AnalyticsDrillDownPage() {
             </div>
             {!isError && (
               <div className="flex shrink-0 items-center gap-2">
-                <ExportFormatButton
-                  format="excel"
-                  tooltip="Export list as Excel"
-                  onClick={handleExport}
-                  disabled={isPending || !totalCount}
-                  isPending={isExporting}
-                />
+                {canExport ? (
+                  <ExportFormatButton
+                    format="excel"
+                    tooltip="Export list as Excel"
+                    onClick={handleExport}
+                    disabled={isPending || !totalCount}
+                    isPending={isExporting}
+                  />
+                ) : null}
                 <ShowOrHideTableColumnsDropdown
                   table={table}
                   onResetDefault={() => setColumnVisibility({})}

@@ -9,9 +9,10 @@ import { toast } from "sonner";
 const EXPORT_SECTIONS = [
   "Product Information",
   "Compliance Information",
+  "Languages",
   "Label Components",
   "Symbols & Graphics",
-  "Product Data",
+  "Product Specifications",
   "Operational Parameters",
   "Label Tags",
 ];
@@ -119,7 +120,7 @@ export default function DialogExportProductPDF({
               {product.product_plan_number ? (
                 <>
                   <span className="text-faint-foreground">•</span>
-                  <span className="font-mono text-label text-muted-foreground">
+                  <span className="text-label text-muted-foreground tabular-nums">
                     {product.product_plan_number}
                   </span>
                 </>

@@ -91,7 +91,7 @@ const SHEET_COPY: Record<
   },
   reports: {
     title: "Report Exports",
-    subtitle: "Download generated report files once processing finishes.",
+    subtitle: "Exports stay available for 24 hours.",
     tooltip: "View report export jobs",
     filePrefix: "report-export",
   },
@@ -111,7 +111,12 @@ export function ExportFormatIcon({
   format: ExportJobFormat;
   size?: "md" | "lg";
 }) {
-  const isPdf = format === "pdf";
+  const badge =
+    format === "pdf"
+      ? { label: "PDF", className: "bg-[#EA580C]" }
+      : format === "csv"
+        ? { label: "CSV", className: "bg-[#2563EB]" }
+        : { label: "XLSX", className: "bg-[#16A34A]" };
 
   return (
     <div
@@ -132,10 +137,10 @@ export function ExportFormatIcon({
           size === "lg"
             ? "h-[14px] px-[5px] text-[9px] leading-[10px]"
             : "h-[13.5px] px-[4.5px] text-[8px] leading-[10px]",
-          isPdf ? "bg-[#EA580C]" : "bg-[#16A34A]",
+          badge.className,
         )}
       >
-        {isPdf ? "PDF" : "XLSX"}
+        {badge.label}
       </span>
     </div>
   );
@@ -192,16 +197,27 @@ function ExportStatusBadge({ status }: { status: ExportJobStatus }) {
 
 function ExportJobCard({
   job,
+  now,
   isDownloading,
   onDownload,
 }: {
   job: ExportJobSummary;
+  now: number;
   isDownloading: boolean;
   onDownload: (jobId: string) => void;
 }) {
   const createdAt = formatAuditDateTime(job.createdAt);
-  const downloadLabel =
-    job.format === "pdf" ? "Download PDF" : "Download XLSX";
+  const isExpired =
+    job.status === "completed" &&
+    Boolean(job.expiresAt) &&
+    Date.parse(job.expiresAt!) <= now;
+  const downloadLabel = isExpired
+    ? "Export expired after 24 hours"
+    : job.format === "pdf"
+      ? "Download PDF"
+      : job.format === "csv"
+        ? "Download CSV"
+        : "Download XLSX";
 
   return (
     <div className="flex items-center gap-3 rounded-lg border border-stroke-primary bg-subtle px-3 py-2.5 dark:border-edge-2 dark:bg-surface-2">
@@ -211,7 +227,23 @@ function ExportJobCard({
           {getJobLabel(job)}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <ExportStatusBadge status={job.status} />
+          {isExpired ? (
+            <Badge
+              variant="outline"
+              className={cn(
+                "gap-1.5 rounded-sm border-0 px-[9px] py-[3px] font-ui text-label leading-4 font-medium",
+                EXPORT_BADGE_SURFACE,
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className="size-1.5 shrink-0 rounded-full bg-muted-foreground"
+              />
+              Expired
+            </Badge>
+          ) : (
+            <ExportStatusBadge status={job.status} />
+          )}
           {createdAt ? (
             <span className="text-[11.5px] leading-[14px] text-muted-foreground tabular-nums">
               {createdAt}
@@ -228,21 +260,23 @@ function ExportJobCard({
         {job.status === "completed" ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-xs"
-                disabled={isDownloading}
-                aria-label={downloadLabel}
-                className="size-7 rounded-sm border-border bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover dark:border-edge-3 dark:bg-surface-3 dark:hover:bg-surface-4"
-                onClick={() => onDownload(job.jobId)}
-              >
-                {isDownloading ? (
-                  <Spinner className="size-3.5" />
-                ) : (
-                  <Icon icon={Download04Icon} size={13} strokeWidth={2} />
-                )}
-              </Button>
+              <span className="inline-flex">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-xs"
+                  disabled={isDownloading || isExpired}
+                  aria-label={downloadLabel}
+                  className="size-7 rounded-sm border-border bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover dark:border-edge-3 dark:bg-surface-3 dark:hover:bg-surface-4"
+                  onClick={() => onDownload(job.jobId)}
+                >
+                  {isDownloading ? (
+                    <Spinner className="size-3.5" />
+                  ) : (
+                    <Icon icon={Download04Icon} size={13} strokeWidth={2} />
+                  )}
+                </Button>
+              </span>
             </TooltipTrigger>
             <TooltipContent>{downloadLabel}</TooltipContent>
           </Tooltip>
@@ -267,6 +301,7 @@ export function ExportJobsSheet({
   const [statusFilter, setStatusFilter] = useState<"all" | ExportJobStatus>(
     "all",
   );
+  const [page, setPage] = useState(1);
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
     null,
   );
@@ -289,12 +324,23 @@ export function ExportJobsSheet({
 
   const { data: badgeData } = useGetExportJobs(resource);
 
-  const { data, isPending: isLoading, isFetching, error, refetch } =
-    useGetExportJobs(resource, { status: statuses }, { enabled: sheetOpen });
+  const {
+    data,
+    dataUpdatedAt,
+    isPending: isLoading,
+    isFetching,
+    error,
+    refetch,
+  } = useGetExportJobs(
+    resource,
+    { status: statuses, page },
+    { enabled: sheetOpen },
+  );
 
   const { mutate: requestDownload } = useDownloadExportJob(resource);
 
   const jobs = data?.result.jobs ?? [];
+  const totalPages = data?.result.pagination?.totalPages ?? 1;
   const activeCount = countActiveExportJobs(badgeData);
   const latestJob = badgeData?.result.jobs[0];
 
@@ -408,9 +454,10 @@ export function ExportJobsSheet({
           <div className="flex h-[42px] shrink-0 items-center justify-start gap-2 border-b border-separator bg-subtle px-3 dark:bg-surface-2">
             <Select
               value={statusFilter}
-              onValueChange={(value) =>
-                setStatusFilter(value as "all" | ExportJobStatus)
-              }
+              onValueChange={(value) => {
+                setStatusFilter(value as "all" | ExportJobStatus);
+                setPage(1);
+              }}
             >
               <SelectTrigger className="group h-7 w-auto shrink-0 rounded-sm border-border bg-card px-2.5 text-label truncate dark:border-edge-3 dark:bg-surface-3">
                 <div className="flex min-w-0 items-center gap-1.5">
@@ -479,10 +526,40 @@ export function ExportJobsSheet({
                   <ExportJobCard
                     key={job.jobId}
                     job={job}
+                    now={dataUpdatedAt}
                     isDownloading={downloadingJobIds.has(job.jobId)}
                     onDownload={handleDownload}
                   />
                 ))}
+                {totalPages > 1 ? (
+                  <div className="flex items-center justify-between pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={page <= 1 || isFetching}
+                      onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                      className="h-7 px-2.5 text-label"
+                    >
+                      Previous
+                    </Button>
+                    <span className="text-[11.5px] text-muted-foreground tabular-nums">
+                      Page {page} of {totalPages}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={page >= totalPages || isFetching}
+                      onClick={() =>
+                        setPage((prev) => Math.min(totalPages, prev + 1))
+                      }
+                      className="h-7 px-2.5 text-label"
+                    >
+                      Next
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             ) : (
               <EmptyState

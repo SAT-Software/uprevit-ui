@@ -12,7 +12,7 @@ import { cn } from "@uprevit/ui/lib/utils";
 
 const FORMAT_TAGS = {
   pdf: { label: "PDF", className: "bg-[#EA580C]" },
-  excel: { label: "XLS", className: "bg-[#16A34A]" },
+  excel: { label: "XLSX", className: "bg-[#16A34A]" },
 };
 
 export function ExportFormatButton({
