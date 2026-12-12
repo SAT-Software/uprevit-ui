@@ -2,7 +2,7 @@
 
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import { EmptyState } from "@/components/common/EmptyState";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircleIcon,
@@ -302,6 +302,7 @@ export function ExportJobsSheet({
     "all",
   );
   const [page, setPage] = useState(1);
+  const [clockNow, setClockNow] = useState(0);
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
     null,
   );
@@ -311,6 +312,14 @@ export function ExportJobsSheet({
 
   const isControlled = open !== undefined;
   const sheetOpen = isControlled ? open : internalOpen;
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const id = window.setInterval(() => {
+      setClockNow(Date.now());
+    }, 30000);
+    return () => window.clearInterval(id);
+  }, [sheetOpen]);
 
   const setSheetOpen = (nextOpen: boolean) => {
     if (!isControlled) setInternalOpen(nextOpen);
@@ -341,6 +350,7 @@ export function ExportJobsSheet({
 
   const jobs = data?.result.jobs ?? [];
   const totalPages = data?.result.pagination?.totalPages ?? 1;
+  const now = Math.max(clockNow, dataUpdatedAt);
   const activeCount = countActiveExportJobs(badgeData);
   const latestJob = badgeData?.result.jobs[0];
 
@@ -526,40 +536,26 @@ export function ExportJobsSheet({
                   <ExportJobCard
                     key={job.jobId}
                     job={job}
-                    now={dataUpdatedAt}
+                    now={now}
                     isDownloading={downloadingJobIds.has(job.jobId)}
                     onDownload={handleDownload}
                   />
                 ))}
-                {totalPages > 1 ? (
-                  <div className="flex items-center justify-between pt-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={page <= 1 || isFetching}
-                      onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-                      className="h-7 px-2.5 text-label"
-                    >
-                      Previous
-                    </Button>
-                    <span className="text-[11.5px] text-muted-foreground tabular-nums">
-                      Page {page} of {totalPages}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={page >= totalPages || isFetching}
-                      onClick={() =>
-                        setPage((prev) => Math.min(totalPages, prev + 1))
-                      }
-                      className="h-7 px-2.5 text-label"
-                    >
-                      Next
-                    </Button>
-                  </div>
-                ) : null}
+              </div>
+            ) : page > 1 ? (
+              <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
+                <p className="text-body-s text-muted-foreground">
+                  No exports on page {page}.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(Math.max(1, totalPages))}
+                  className="h-7 px-2.5 text-label"
+                >
+                  Go to page {Math.max(1, totalPages)}
+                </Button>
               </div>
             ) : (
               <EmptyState
@@ -571,6 +567,37 @@ export function ExportJobsSheet({
               />
             )}
           </div>
+          {totalPages > 1 || page > 1 ? (
+            <div className="flex shrink-0 items-center justify-between border-t border-separator bg-card px-3 py-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page <= 1 || isFetching}
+                onClick={() =>
+                  setPage((prev) => Math.max(1, Math.min(prev - 1, totalPages)))
+                }
+                className="h-7 px-2.5 text-label"
+              >
+                Previous
+              </Button>
+              <span className="text-[11.5px] text-muted-foreground tabular-nums">
+                Page {page} of {Math.max(1, totalPages)}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages || isFetching}
+                onClick={() =>
+                  setPage((prev) => Math.min(totalPages, prev + 1))
+                }
+                className="h-7 px-2.5 text-label"
+              >
+                Next
+              </Button>
+            </div>
+          ) : null}
         </div>
       </SheetContent>
     </Sheet>

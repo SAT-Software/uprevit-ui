@@ -24,6 +24,7 @@ import {
 
 const META_SHEET_NAME = "_uprevit_meta";
 const META_CHUNK_SIZE = 30000;
+const MAX_META_CHUNKS = 2000;
 const EXPORT_HEADER_FORMATS: CellFormat[] = [
   { bold: true, textColor: "#171717", bgColor: "#f6f6f6", alignment: "left", verticalAlignment: "middle" },
   { italic: true, textColor: "#5b5b5b", bgColor: "#fafafa", alignment: "left", verticalAlignment: "middle" },
@@ -52,29 +53,51 @@ interface WorkbookMetaPayload {
   >;
 }
 
-function readWorkbookMeta(workbook: SheetJS.WorkBook): WorkbookMetaPayload | null {
-  const sheet = workbook.Sheets[META_SHEET_NAME];
-  if (!sheet) return null;
-  let serialized = "";
-  for (let row = 1; row <= 200; row++) {
-    const cell = sheet[`A${row}`];
-    if (!cell || cell.v == null) break;
-    serialized += String(cell.v);
-  }
-  if (!serialized) return null;
-  try {
-    const parsed = JSON.parse(serialized) as Partial<WorkbookMetaPayload>;
-    if (parsed && parsed.version === 1 && parsed.sheets && typeof parsed.sheets === "object") {
-      return parsed as WorkbookMetaPayload;
+interface ResolvedWorkbookMeta {
+  sheetName: string;
+  payload: WorkbookMetaPayload;
+}
+
+function readWorkbookMeta(workbook: SheetJS.WorkBook): ResolvedWorkbookMeta | null {
+  const hiddenByName = new Map(
+    (workbook.Workbook?.Sheets ?? []).map((entry) => [
+      entry.name?.toLowerCase(),
+      entry.Hidden ?? 0,
+    ]),
+  );
+  for (const name of workbook.SheetNames) {
+    if (!name.toLowerCase().startsWith(META_SHEET_NAME)) continue;
+    const hidden = hiddenByName.get(name.toLowerCase());
+    if (hiddenByName.size > 0 && hidden !== 1 && hidden !== 2) continue;
+    const sheet = workbook.Sheets[name];
+    if (!sheet) continue;
+    const refEndRow = sheet["!ref"]
+      ? Math.min(SheetJS.utils.decode_range(sheet["!ref"]).e.r + 1, MAX_META_CHUNKS)
+      : MAX_META_CHUNKS;
+    let serialized = "";
+    for (let row = 1; row <= refEndRow; row++) {
+      const cell = sheet[`A${row}`];
+      if (!cell || cell.v == null) break;
+      serialized += String(cell.v);
     }
-  } catch {
-    return null;
+    if (!serialized) continue;
+    try {
+      const parsed = JSON.parse(serialized) as Partial<WorkbookMetaPayload>;
+      if (parsed && parsed.version === 1 && parsed.sheets && typeof parsed.sheets === "object") {
+        return { sheetName: name, payload: parsed as WorkbookMetaPayload };
+      }
+    } catch {
+      continue;
+    }
   }
   return null;
 }
 
-function getVisibleSheetNames(workbook: SheetJS.WorkBook): string[] {
-  return workbook.SheetNames.filter((name) => name.toLowerCase() !== META_SHEET_NAME);
+function getVisibleSheetNames(
+  workbook: SheetJS.WorkBook,
+  metaSheetName?: string,
+): string[] {
+  return workbook.SheetNames.filter((name) => name !== metaSheetName);
 }
 
 interface ExportData extends WorkbookMetadata {
@@ -193,10 +216,10 @@ const LAYOUT_NOTE = "uprevit:layout:v1:";
 export function inspectWorkbookLayouts(file: ArrayBuffer) {
   validateFileSize(file);
   const workbook = SheetJS.read(file, { cellStyles: true });
-  const meta = readWorkbookMeta(workbook);
-  return getVisibleSheetNames(workbook).map((name) => {
+  const resolvedMeta = readWorkbookMeta(workbook);
+  return getVisibleSheetNames(workbook, resolvedMeta?.sheetName).map((name) => {
     const sheet = workbook.Sheets[name];
-    const metaLayout = meta?.sheets?.[name]?.layout;
+    const metaLayout = resolvedMeta?.payload.sheets?.[name]?.layout;
     const marker = sheet.A1?.c?.find((comment: SheetJS.Comment) => comment.t?.includes(LAYOUT_NOTE))?.t;
     const count = metaLayout !== undefined ? metaLayout : Number(marker?.split(LAYOUT_NOTE)[1]?.split("\n")[0]);
     const known = (metaLayout !== undefined || !!marker) && [0, 1, 2].includes(count);
@@ -214,18 +237,18 @@ export function parseWorkbookToTableData(file: ArrayBuffer, layouts: Record<stri
     bookFiles: true,
   });
 
-  const visibleSheetNames = getVisibleSheetNames(workbook);
+  const resolvedMeta = readWorkbookMeta(workbook);
+  const visibleSheetNames = getVisibleSheetNames(workbook, resolvedMeta?.sheetName);
   if (visibleSheetNames.length === 0) {
     throw new Error("The file contains no sheets");
   }
 
-  const meta = readWorkbookMeta(workbook);
   let totalCells = 0;
   const sheets: WorkbookSheet[] = visibleSheetNames.map((name, index) => {
     const worksheet = workbook.Sheets[name];
     if (!worksheet) throw new Error(`Sheet "${name}" is missing`);
     if (worksheet["!merges"]?.length) throw new Error(`Sheet "${name}" contains merged cells. Unmerge them in Excel before importing; merged ranges cannot yet be edited safely.`);
-    const sheetMeta = meta?.sheets?.[name];
+    const sheetMeta = resolvedMeta?.payload.sheets?.[name];
     const marker = worksheet.A1?.c?.find((comment: SheetJS.Comment) => comment.t?.includes(LAYOUT_NOTE))?.t;
     const offset = layouts[name] ?? (sheetMeta?.layout !== undefined ? sheetMeta.layout : marker ? Number(marker.split(LAYOUT_NOTE)[1]?.split("\n")[0]) : 0);
     if (![0, 1, 2].includes(offset)) throw new Error(`Invalid layout for sheet "${name}"`);
@@ -315,15 +338,20 @@ export function exportWorkbookSheets(sheets: WorkbookSheet[], filename: string) 
   });
   const serialized = JSON.stringify(meta);
   const metaRows: string[][] = [];
-  for (let offset = 0; offset < serialized.length; offset += META_CHUNK_SIZE) {
+  for (let offset = 0; offset < serialized.length && metaRows.length < MAX_META_CHUNKS; offset += META_CHUNK_SIZE) {
     metaRows.push([serialized.slice(offset, offset + META_CHUNK_SIZE)]);
   }
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(metaRows), META_SHEET_NAME);
+  const existingNames = new Set(sheets.map((sheet) => sheet.name.toLowerCase()));
+  let metaSheetName = META_SHEET_NAME;
+  for (let suffix = 2; existingNames.has(metaSheetName.toLowerCase()); suffix++) {
+    metaSheetName = `${META_SHEET_NAME}_${suffix}`;
+  }
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(metaRows), metaSheetName);
   workbook.Workbook = {
     ...workbook.Workbook,
     Sheets: [
       ...sheets.map((sheet) => ({ name: sheet.name, Hidden: 0 as const })),
-      { name: META_SHEET_NAME, Hidden: 2 as const },
+      { name: metaSheetName, Hidden: 2 as const },
     ],
   };
   XLSX.writeFile(workbook, filename, { compression: true });
