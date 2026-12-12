@@ -39,7 +39,7 @@
     "next-video": "^2.9.0",
     "oidc-client-ts": "^3.5.0",
     "posthog-js": "^1.458.8",
-    "posthog-node": "^5.68.1",
+    "posthog-node": "^6.8.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.93.0",
