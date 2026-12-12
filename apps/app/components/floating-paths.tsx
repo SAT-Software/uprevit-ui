@@ -31,7 +31,7 @@ export function FloatingPaths({ position }: { position: number }) {
               pathOffset: [0, 1, 0],
             }}
             d={path.d}
-            initial={{ pathLength: 0.3, opacity: 0.6 }}
+            initial={{ pathLength: 0.3, pathSpacing: 1, opacity: 0.6 }}
             key={path.id}
             stroke="currentColor"
             strokeOpacity={0.1 + path.id * 0.03}
