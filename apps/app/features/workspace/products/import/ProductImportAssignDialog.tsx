@@ -65,6 +65,7 @@ export function ProductImportAssignDialog({ open, count, onOpenChange, onAssign,
         title="Assign a project"
         description={`The ${count === 1 ? "selected product goes" : `${count} selected products go`} into this project and its department.`}
         size="md"
+        className="z-[110]"
         onCloseAutoFocus={onCloseAutoFocus}
         primaryAction={{
           label: "Assign project",

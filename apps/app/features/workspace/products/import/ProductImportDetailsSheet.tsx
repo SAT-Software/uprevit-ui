@@ -115,6 +115,7 @@ function ProductImportDetailsForm({
   const [saveError, setSaveError] = useState<string | null>(null);
   const dirty = JSON.stringify(draft) !== JSON.stringify(product);
   const customFields = draft.custom_fields.filter((field) => !excludedColumns.has(field.label));
+  const dateErrors = draft.issues.some((issue) => issue.field === "target_date") ? fieldErrors(row.issues, "target_date") : [];
   const errorCount = row.issues.filter((issue) => issue.level === "error").length;
 
   const set = (patch: Partial<ImportedProduct>) => setDraft((current) => ({ ...current, ...patch }));
@@ -170,7 +171,7 @@ function ProductImportDetailsForm({
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <fieldset disabled={saving} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
         <div className="flex flex-col gap-2 border-b border-separator px-5 py-4">
           <div className="flex flex-wrap items-center gap-2">
             <ProductImportStatusBadge row={row} />
@@ -244,7 +245,7 @@ function ProductImportDetailsForm({
               </InputGroup>
               <FieldError errors={fieldErrors(row.issues, "product_description")} />
             </Field>
-            <Field data-invalid={fieldErrors(row.issues, "target_date").length > 0}>
+            <Field data-invalid={dateErrors.length > 0}>
               <FormFieldLabel htmlFor={`${id}-target-date`} label="Target Date" optional />
               <InputGroup size="md" className="bg-background">
                 <InputGroupInput
@@ -252,11 +253,24 @@ function ProductImportDetailsForm({
                   type="date"
                   value={draft.target_date ?? ""}
                   onChange={(event) => set({ target_date: event.target.value || null })}
-                  aria-invalid={fieldErrors(row.issues, "target_date").length > 0}
+                  aria-invalid={dateErrors.length > 0}
                   className="font-ui tabular-nums"
                 />
               </InputGroup>
-              <FieldError errors={fieldErrors(row.issues, "target_date")} />
+              {dateErrors.length > 0 && (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <FieldError errors={dateErrors} />
+                  {!draft.target_date && (
+                    <button
+                      type="button"
+                      onClick={() => set({ issues: draft.issues.filter((issue) => issue.field !== "target_date") })}
+                      className="cursor-pointer rounded-sm text-label font-medium text-foreground underline underline-offset-2 hover:text-fg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Leave it blank
+                    </button>
+                  )}
+                </div>
+              )}
             </Field>
           </div>
         </Section>
@@ -351,7 +365,7 @@ function ProductImportDetailsForm({
             <Empty>No label components.</Empty>
           )}
         </Section>
-      </div>
+      </fieldset>
 
       <div className="flex shrink-0 flex-col gap-2 border-t border-separator bg-card px-5 py-3">
         {saveError && (

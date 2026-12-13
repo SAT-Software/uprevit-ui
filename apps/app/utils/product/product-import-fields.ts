@@ -47,7 +47,7 @@ export function validateProductFields(product: ImportedProduct): ImportIssue[] {
 
 export function revalidateProduct(product: ImportedProduct, previous: ImportedProduct): ImportedProduct {
   const next = { ...product, product_information: { ...product.product_information } };
-  const kept = previous.issues.filter(
+  const kept = product.issues.filter(
     (issue) => !issue.field || (issue.field === "target_date" && next.target_date === previous.target_date),
   );
   return { ...next, issues: [...kept, ...validateProductFields(next)] };
