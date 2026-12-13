@@ -3,6 +3,7 @@ export type ImportIssueLevel = "error" | "warning";
 export interface ImportIssue {
   level: ImportIssueLevel;
   message: string;
+  field?: string;
 }
 
 export interface ImportComponent {

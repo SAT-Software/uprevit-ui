@@ -3,17 +3,17 @@ import type { ImportRow } from "@/utils/product/product-import-review";
 export function ProductImportDestination({ row }: { row: ImportRow }) {
   const { destination } = row;
   if (destination.kind === "none") {
-    return <span className="text-muted-foreground text-sm">Not assigned</span>;
+    return <span className="text-body-s leading-4 text-faint-foreground">Not assigned</span>;
   }
   return (
-    <div className="min-w-0 space-y-0.5">
-      <p className="truncate text-sm" title={destination.label}>
+    <div className="flex min-w-0 flex-col gap-px">
+      <span className="truncate text-body-s leading-4 text-foreground" title={destination.label}>
         {destination.label}
-      </p>
+      </span>
       {destination.departmentLabel && (
-        <p className="truncate text-muted-foreground text-xs" title={destination.departmentLabel}>
+        <span className="truncate text-[11.5px] leading-[14px] text-muted-foreground" title={destination.departmentLabel}>
           {destination.departmentLabel}
-        </p>
+        </span>
       )}
     </div>
   );
