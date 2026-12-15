@@ -8,6 +8,7 @@ import type {
   WorkbookSheet,
 } from "@/types/product-data-table";
 import {
+  findBaseSheet,
   parseProductSpecDataFromDatabase,
   sparseProductSpecDataForDatabase,
 } from "@/utils/product/product-spec";
@@ -267,7 +268,7 @@ function WorkbookSheets(
     ? [
         ...sheets,
         ...baseSheets
-          .filter((base) => !sheets.some((sheet) => sheet.id === base.id))
+          .filter((base) => !findBaseSheet(sheets, baseSheets, base.id))
           .map((base) => ({ ...base, data: emptySheet() })),
       ]
     : sheets;
@@ -313,7 +314,7 @@ function WorkbookSheets(
             redlineBaseData={
               props.isRedlineView
                 ? parseProductSpecDataFromDatabase(
-                    baseSheets.find((base) => base.id === sheet.id)?.data ??
+                    findBaseSheet(baseSheets, sheets, sheet.id)?.data ??
                       emptySheet(),
                   )
                 : undefined
@@ -419,7 +420,7 @@ function WorkbookSheets(
                         props.isRedlineView
                           ? !sheets.some((current) => current.id === sheet.id)
                             ? "Deleted"
-                            : !baseSheets.some((base) => base.id === sheet.id)
+                            : !findBaseSheet(baseSheets, sheets, sheet.id)
                               ? "Added"
                               : undefined
                           : undefined
