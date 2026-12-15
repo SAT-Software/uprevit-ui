@@ -152,6 +152,32 @@ function toWorkbookSchema(
   };
 }
 
+export function toWorkbookSheets(
+  value: ProductDataTableSchema | undefined,
+): WorkbookSheet[] {
+  const schema = toWorkbookSchema(value);
+  return (
+    schema?.sheets ?? [
+      {
+        id: "sheet-1",
+        name: "Sheet1",
+        data: schema ?? { headers: {}, columnTypes: {}, cells: {} },
+      },
+    ]
+  );
+}
+
+export function findBaseSheet(
+  baseSheets: WorkbookSheet[],
+  sheets: WorkbookSheet[],
+  id: string,
+): WorkbookSheet | undefined {
+  return (
+    baseSheets.find((base) => base.id === id) ??
+    (baseSheets.length === 1 && sheets.length === 1 ? baseSheets[0] : undefined)
+  );
+}
+
 export function normalizeWorkbookForComparison(
   value: ProductDataTableSchema | undefined,
 ): string {
