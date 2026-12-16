@@ -26,6 +26,7 @@ export type DeletionRequest = {
   error?: string;
   approvals: number;
   alreadyApproved: boolean;
+  finalApprovalFrom?: string;
   preview?: { digest: string; counts: Record<string, number> };
 };
 
@@ -106,8 +107,8 @@ function Approval({ request, workspaceName, pending, send }: Props) {
         </h3>
         <p className="text-body-s text-fg-secondary">
           {member ? "Approval permanently deletes this account. Keep the name in historical records only if a documented obligation requires it."
-            : final ? "Another admin has approved. Your approval starts permanent deletion."
-              : "A second platform admin must review the same preview before deletion starts."}
+            : final ? "Your final approval starts permanent deletion."
+              : "Give the final approval after 24 hours to start deletion. Another platform admin can give it sooner."}
         </p>
       </div>
       <div className="grid min-w-0 gap-2">
@@ -161,7 +162,8 @@ export function OffboardingRequest(props: Props) {
   const member = request.kind === "member";
   const review = request.status === "review";
   const failed = request.status === "failed";
-  const canApprove = review && request.preview && !cancelling && !request.alreadyApproved &&
+  const waitUntil = request.finalApprovalFrom && new Date(request.finalApprovalFrom);
+  const canApprove = review && request.preview && !cancelling && !waitUntil &&
     !blocked && !locked && (!member || request.member);
   const act = (action: string) => send({ action, id: request.id });
 
@@ -207,7 +209,7 @@ export function OffboardingRequest(props: Props) {
               {member ? "Copied email addresses will be removed. Historical names are redacted unless a case ID is provided."
                 : "Required billing records and a receipt of deletion will be kept."}
             </p>
-            {request.alreadyApproved && <p role="status" className="text-body-s font-medium">You approved this request. A second platform admin must now review it.</p>}
+            {waitUntil && <p role="status" className="text-body-s font-medium">You gave the first approval. Final approval opens {waitUntil.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.</p>}
             {locked && <p role="status" className="text-body-s">Wait for the current deletion to finish before approving.</p>}
           </div>
           {canApprove && <Approval {...props} />}

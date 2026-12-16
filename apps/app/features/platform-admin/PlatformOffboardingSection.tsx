@@ -263,7 +263,7 @@ export function PlatformOffboardingSection({ workspaceId }: { workspaceId: strin
         <SettingsCard className="flex-row flex-wrap items-center justify-between gap-3 p-5">
           <div className="min-w-0">
             <h2 className="text-body-m font-semibold">Workspace deletion</h2>
-            <p className="mt-1 text-body-s text-fg-secondary">Preview the data first. Two independent platform admins must approve deletion.</p>
+            <p className="mt-1 text-body-s text-fg-secondary">Preview the data first. Deletion needs a first and a final approval, 24 hours apart.</p>
           </div>
           <Button size="default" variant="outline" disabled={actions.pending || data.locked || !!blocked}
             onClick={() => actions.send({ action: "preview" })}>Preview deletion</Button>
