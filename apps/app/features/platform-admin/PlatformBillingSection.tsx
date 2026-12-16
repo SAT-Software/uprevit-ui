@@ -275,7 +275,13 @@ function WorkspaceFreezesCard({
         title="Workspace freezes"
         description="Operator controls for suspension and offboarding."
         aside={
-          <DialogEditPlatformWorkspaceFreezes freezes={freezes} isPending={isPending} onSave={onSave} />
+          <DialogEditPlatformWorkspaceFreezes
+            workspaceId={data.account.workspaceId}
+            subscriptionId={data.account.chargebee?.subscriptionId}
+            freezes={freezes}
+            isPending={isPending}
+            onSave={onSave}
+          />
         }
       />
       <div className="flex flex-1 flex-col">

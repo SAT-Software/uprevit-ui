@@ -111,6 +111,8 @@ export type WorkspaceFreezesInput = {
   usageFreezeEnabled?: boolean;
   accessFreezeEnabled?: boolean;
   endedAt?: string | null;
+  chargebeeSubscriptionId?: string;
+  previousEndedAt?: string | null;
 };
 
 export type PlatformBillingDetail = {
