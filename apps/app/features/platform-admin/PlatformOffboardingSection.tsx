@@ -205,9 +205,10 @@ export function PlatformOffboardingSection({ workspaceId }: { workspaceId: strin
   const path = `/api/platform-admin/workspaces/${workspaceId}/offboarding`;
   const query = useQuery({
     queryKey: ["platform-admin", "offboarding", workspaceId, auth.user?.profile.sub],
-    queryFn: ({ signal }) => fetchPlatformAdmin<Details>(path, { auth, signal }),
+    queryFn: ({ signal }) => fetchPlatformAdmin<Details | { deletedAt: string }>(path, { auth, signal }),
     retry: false,
-    refetchInterval: ({ state }) => state.data?.requests.some((r) => ["preparing", "review", "queued"].includes(r.status)) ? 10000 : false,
+    refetchInterval: ({ state }) => state.data && "requests" in state.data
+      && state.data.requests.some((r) => ["preparing", "review", "queued"].includes(r.status)) ? 10000 : false,
   });
   const action = useMutation({
     mutationFn: (body: Record<string, unknown>) => fetchPlatformAdmin(path, { auth, method: "POST", body }),
@@ -231,6 +232,14 @@ export function PlatformOffboardingSection({ workspaceId }: { workspaceId: strin
       <Button onClick={() => query.refetch()} variant="outline" disabled={query.isFetching}>
         <Icon icon={Refresh01Icon} aria-hidden /> Try again
       </Button>
+    </SettingsCard>
+  );
+  if ("deletedAt" in data) return (
+    <SettingsCard className="items-start gap-1 p-5" role="status">
+      <h2 className="text-body-m font-semibold">Workspace data deleted</h2>
+      <p className="text-body-s text-fg-secondary">
+        Deletion was verified on {new Date(data.deletedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}. Billing records and the deletion receipt are kept.
+      </p>
     </SettingsCard>
   );
   const actions: Actions = {

@@ -66,14 +66,14 @@ export function DialogRequestErasure({ user, onOpenChange }: {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const formId = useId();
-  const nameMatches = !!name.trim() && name.trim() === user.name.trim();
-  const emailMatches = !!email.trim() && email.trim().toLowerCase() === user.email.trim().toLowerCase();
+  const nameMatches = !!name.trim() && name.trim() === (user.name ?? "").trim();
+  const emailMatches = !!email.trim() && email.trim().toLowerCase() === (user.email ?? "").trim().toLowerCase();
   const request = useMutation({
     mutationFn: async () => {
       const response = await fetch(`/api/users/${user._id}/erasure`, {
         method: "POST",
         headers: { Authorization: `Bearer ${auth.user?.access_token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email }),
+        body: JSON.stringify({ name: name.trim(), email: email.trim() }),
       });
       if (!response.ok) throw await getResponseError(response, "Unable to send request");
     },

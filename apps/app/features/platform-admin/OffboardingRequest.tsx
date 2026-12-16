@@ -145,7 +145,7 @@ function Approval({ request, workspaceName, pending, send }: Props) {
         variant={final ? "destructive" : "invert"}
         disabled={pending || !matches || !confirmed}
         onClick={() => send({
-          action: "approve", id: request.id, digest: request.preview?.digest, confirmed,
+          action: "approve", id: request.id, digest: request.preview?.digest, approvals: request.approvals, confirmed,
           ...(member ? { retentionReference: value } : { workspaceName: value }),
         })}
       >

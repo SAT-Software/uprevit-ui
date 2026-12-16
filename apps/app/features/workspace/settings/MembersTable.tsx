@@ -128,7 +128,7 @@ function MemberRowActions({ user }: { user: User }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
-          {user.status === "inactive" ? (
+          {user.status === "inactive" ? user._id && (
             <DropdownMenuItem variant="destructive" onSelect={() => setDialog("erase")}>
               <Icon icon={UserRemove01Icon} size={14} strokeWidth={1.8} />
               Request data deletion

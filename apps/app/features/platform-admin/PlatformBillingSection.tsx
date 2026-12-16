@@ -256,9 +256,7 @@ function WorkspaceFreezesCard({
   const usageFrozen = freezes.usageFreeze.enabled;
   const accessFrozen = freezes.accessFreeze.enabled;
   const restriction =
-    freezes.endedAt
-      ? "Workspace access stops on the contract end date."
-      : usageFrozen && accessFrozen
+    usageFrozen && accessFrozen
       ? "Usage and access are frozen for this workspace."
       : usageFrozen
         ? "Usage is frozen for this workspace."
@@ -310,7 +308,9 @@ function WorkspaceFreezesCard({
           "flex-wrap justify-between gap-2 border-t border-separator text-label leading-4 text-fg-secondary",
         )}
       >
-        <span>{restriction ?? "No active restrictions on this workspace."}</span>
+        <span className={restriction ? "font-medium text-destructive" : undefined}>
+          {restriction ?? (freezes.endedAt ? "Workspace access stops on the contract end date." : "No active restrictions on this workspace.")}
+        </span>
         <Link href="?tab=offboarding" className="rounded-sm font-medium text-foreground underline-offset-2 hover:underline focus-visible:ring-2">
           Review offboarding
         </Link>
