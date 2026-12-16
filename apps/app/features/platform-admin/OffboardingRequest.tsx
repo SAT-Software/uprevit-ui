@@ -197,7 +197,7 @@ export function OffboardingRequest(props: Props) {
       {cancelling ? (
         <div className="flex flex-wrap items-center gap-3 p-5">
           <p className="mr-auto text-body-s" role="status">Cancel this request and discard its approvals? No data will be deleted.</p>
-          <Button variant="outline" onClick={() => setCancelling(false)}>Keep request</Button>
+          <Button variant="outline" disabled={pending} onClick={() => setCancelling(false)}>Keep request</Button>
           <Button variant="destructive" disabled={pending} onClick={() => act("cancel")}>Confirm cancellation</Button>
         </div>
       ) : review && request.preview ? (
@@ -217,7 +217,8 @@ export function OffboardingRequest(props: Props) {
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3 p-5 text-body-s">
           <p role={failed ? "alert" : "status"} className="min-w-0 wrap-anywhere">
-            {request.error ?? (request.status === "preparing" ? "Counting records and files…" : "Waiting for deletion to finish and be verified.")}
+            {request.error ?? (failed ? "Deletion failed. Review the request before retrying." : review ? "Preview unavailable."
+              : request.status === "preparing" ? "Counting records and files…" : "Waiting for deletion to finish and be verified.")}
           </p>
           {failed && (!member || request.member) && (
             <Button variant="outline" size="default" disabled={pending || blocked} onClick={() => act("retry")}>

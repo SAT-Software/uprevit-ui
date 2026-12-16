@@ -266,6 +266,8 @@ export default function PlatformAdminWorkspaceDetailPage() {
                 <Skeleton className="h-[372px] rounded-xl lg:w-[420px]" />
               </div>
             </div>
+          ) : !data && activeTab === "offboarding" ? (
+            <PlatformOffboardingSection key={workspaceId} workspaceId={workspaceId} />
           ) : !data ? (
             <ErrorState
               variant="panel"

@@ -45,13 +45,14 @@ type Actions = {
 
 const exportLabels = { none: "Not requested", requested: "Requested", delivered: "Delivered" };
 
-function Safeguards({ data, pending, send }: Actions & { data: Details }) {
+function Safeguards({ data, pending, send, error, reset }: Actions & { data: Details; error: unknown; reset: () => void }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(data.policy);
   const holdId = useId();
   const earlyId = useId();
   const early = draft.earlyRequest?.trim() ?? "";
   const invalid = early !== "" && !/^[a-zA-Z0-9_-]{3,80}$/.test(early);
+  const stale = draft.revision !== data.policy.revision;
   const status = data.policy.exportStatus ?? "none";
   const dirty = (draft.exportStatus ?? "none") !== status || early !== (data.policy.earlyRequest ?? "") ||
     Boolean(draft.hold) !== Boolean(data.policy.hold);
@@ -62,6 +63,7 @@ function Safeguards({ data, pending, send }: Actions & { data: Details }) {
         <h2 className="text-body-m font-semibold">Safeguards</h2>
         <Dialog open={open} onOpenChange={(next) => {
           if (pending) return;
+          reset();
           if (next) setDraft(data.policy);
           setOpen(next);
         }}>
@@ -81,19 +83,25 @@ function Safeguards({ data, pending, send }: Actions & { data: Details }) {
             primaryAction={{
               label: "Save changes",
               loading: pending,
-              disabled: invalid || data.locked || !dirty,
+              disabled: invalid || data.locked || stale || !dirty,
               className: "disabled:bg-muted disabled:text-fg-secondary disabled:opacity-100",
               onClick: () => send({
                 action: "policy",
                 hold: draft.hold ?? false,
                 exportStatus: draft.exportStatus ?? "none",
                 earlyRequest: early,
-                revision: data.policy.revision,
+                revision: draft.revision,
               }, () => setOpen(false)),
             }}
             secondaryAction={{ label: "Cancel", disabled: pending }}
           >
             <div className="grid min-w-0 gap-5 p-5">
+              {(stale || !!error) && (
+                <p role="alert" className="text-body-s text-destructive-strong">
+                  {stale ? "Safeguards changed while you were editing. Reopen this dialog to review the latest settings."
+                    : getErrorMessage(error, "Could not save safeguards. Try again.")}
+                </p>
+              )}
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <Label htmlFor={holdId}>Legal hold</Label>
@@ -184,7 +192,7 @@ function ContractTimeline({ data }: { data: Details }) {
               <div>
                 <p className="text-label text-fg-secondary">{label}</p>
                 {value && <time dateTime={value} className="text-body-m font-semibold tabular-nums">
-                  {date.format(new Date(value))} <span className="text-label font-normal text-fg-secondary">{value.slice(11, 16)}</span>
+                  {date.format(new Date(value))} <span className="text-label font-normal text-fg-secondary">{new Date(value).toISOString().slice(11, 16)}</span>
                 </time>}
               </div>
             </li>
@@ -192,7 +200,7 @@ function ContractTimeline({ data }: { data: Details }) {
         </ol>
       ) : (
         <p className="max-w-prose text-body-s text-fg-secondary">
-          No contract end date set. Use <strong>Overview → Edit freezes</strong> when the contract ends. Access stops on that date.
+          Chargebee sets the end date when a subscription is cancelled. For a manual override, use <strong>Overview → Edit freezes</strong>.
         </p>
       )}
     </SettingsCard>
@@ -247,7 +255,7 @@ export function PlatformOffboardingSection({ workspaceId }: { workspaceId: strin
     send: (input, done) => action.mutate(input, { onSuccess: () => {
       done?.();
       toast.success(input.action === "policy" ? "Safeguards saved" : input.action === "approve" ? "Approval recorded" :
-        input.action === "cancel" ? "Request cancelled" : "Request queued");
+        input.action === "cancel" ? "Request cancelled" : input.action === "preview" ? "Preparing deletion preview" : "Request queued");
     } }),
   };
   const blocked = data.policy.hold ? "Legal hold is active. All deletions are blocked." :
@@ -256,14 +264,14 @@ export function PlatformOffboardingSection({ workspaceId }: { workspaceId: strin
     <div className="@container grid gap-5 text-foreground">
       <div className="grid min-w-0 gap-5 @3xl:grid-cols-8">
         <ContractTimeline data={data} />
-        <Safeguards key={data.policy.revision} data={data} {...actions} />
+        <Safeguards data={data} {...actions} error={action.variables?.action === "policy" ? action.error : null} reset={action.reset} />
       </div>
       {blocked && (
         <p role="status" className="flex items-start gap-2 rounded-lg bg-warning-soft p-3 text-body-s text-warning-strong">
           <Icon icon={Alert01Icon} className="mt-0.5 shrink-0" aria-hidden />{blocked}
         </p>
       )}
-      {action.isError && (
+      {action.isError && action.variables?.action !== "policy" && (
         <p role="alert" className="text-body-s text-destructive-strong">
           {getErrorMessage(action.error, "Could not save changes.")} Check the details and try again.
         </p>
@@ -272,7 +280,7 @@ export function PlatformOffboardingSection({ workspaceId }: { workspaceId: strin
         <SettingsCard className="flex-row flex-wrap items-center justify-between gap-3 p-5">
           <div className="min-w-0">
             <h2 className="text-body-m font-semibold">Workspace deletion</h2>
-            <p className="mt-1 text-body-s text-fg-secondary">Preview the data first. Deletion needs a first and a final approval, 24 hours apart.</p>
+            <p className="mt-1 text-body-s text-fg-secondary">Two admins can approve immediately. If you give both approvals, wait 24 hours between them.</p>
           </div>
           <Button size="default" variant="outline" disabled={actions.pending || data.locked || !!blocked}
             onClick={() => actions.send({ action: "preview" })}>Preview deletion</Button>
@@ -287,7 +295,7 @@ export function PlatformOffboardingSection({ workspaceId }: { workspaceId: strin
       )}
       {data.requests.map((request) => (
         <OffboardingRequest
-          key={`${request.id}:${request.preview?.digest}:${request.approvals}:${data.policy.revision}`}
+          key={`${request.id}:${request.status}:${request.preview?.digest}:${request.approvals}:${data.policy.revision}`}
           request={request}
           workspaceName={data.workspaceName}
           locked={data.locked}
