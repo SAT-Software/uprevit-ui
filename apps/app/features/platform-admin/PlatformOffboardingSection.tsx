@@ -207,7 +207,7 @@ export function PlatformOffboardingSection({ workspaceId }: { workspaceId: strin
     queryKey: ["platform-admin", "offboarding", workspaceId, auth.user?.profile.sub],
     queryFn: ({ signal }) => fetchPlatformAdmin<Details>(path, { auth, signal }),
     retry: false,
-    refetchInterval: ({ state }) => state.data?.requests.some((r) => ["preparing", "queued"].includes(r.status)) ? 10000 : false,
+    refetchInterval: ({ state }) => state.data?.requests.some((r) => ["preparing", "review", "queued"].includes(r.status)) ? 10000 : false,
   });
   const action = useMutation({
     mutationFn: (body: Record<string, unknown>) => fetchPlatformAdmin(path, { auth, method: "POST", body }),
