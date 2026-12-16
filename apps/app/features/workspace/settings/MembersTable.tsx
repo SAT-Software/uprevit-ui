@@ -74,6 +74,7 @@ import {
 import type { User } from "@/types/user";
 import { DialogChangeMemberAccess } from "./DialogChangeMemberAccess";
 import DialogRemoveUser from "./DialogRemoveUser";
+import { DialogRequestErasure } from "./DialogRequestErasure";
 import {
   SettingsDotChip,
   SettingsRoleChips,
@@ -107,7 +108,7 @@ const ICON_TOGGLE_CLASS =
   "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border bg-card text-icon shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-foreground aria-pressed:border-ring aria-pressed:text-foreground";
 
 function MemberRowActions({ user }: { user: User }) {
-  const [dialog, setDialog] = useState<"access" | "remove" | null>(null);
+  const [dialog, setDialog] = useState<"access" | "remove" | "erase" | null>(null);
   const close = (open: boolean) => {
     if (!open) setDialog(null);
   };
@@ -127,20 +128,32 @@ function MemberRowActions({ user }: { user: User }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem onSelect={() => setDialog("access")}>
-            <Icon icon={UserEdit01Icon} size={14} strokeWidth={1.8} />
-            Change access role
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() => setDialog("remove")}
-          >
-            <Icon icon={UserRemove01Icon} size={14} strokeWidth={1.8} />
-            Remove member
-          </DropdownMenuItem>
+          {user.status === "inactive" ? (
+            <DropdownMenuItem variant="destructive" onSelect={() => setDialog("erase")}>
+              <Icon icon={UserRemove01Icon} size={14} strokeWidth={1.8} />
+              Request data deletion
+            </DropdownMenuItem>
+          ) : (
+            <>
+              <DropdownMenuItem onSelect={() => setDialog("access")}>
+                <Icon icon={UserEdit01Icon} size={14} strokeWidth={1.8} />
+                Change access role
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => setDialog("remove")}
+              >
+                <Icon icon={UserRemove01Icon} size={14} strokeWidth={1.8} />
+                Remove member
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
+      {dialog === "erase" && user._id && (
+        <DialogRequestErasure key={user._id} user={user} onOpenChange={close} />
+      )}
       {dialog === "access" ? (
         <DialogChangeMemberAccess user={user} open onOpenChange={close} />
       ) : null}
@@ -281,10 +294,7 @@ function getColumns({
       size: 56,
       enableSorting: false,
       header: () => <span className="sr-only">Actions</span>,
-      cell: ({ row }) =>
-        row.original.status === "inactive" ? null : (
-          <MemberRowActions user={row.original} />
-        ),
+      cell: ({ row }) => <MemberRowActions user={row.original} />,
     },
   ];
 }

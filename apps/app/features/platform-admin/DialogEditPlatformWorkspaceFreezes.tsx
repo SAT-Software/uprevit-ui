@@ -188,7 +188,7 @@ export function DialogEditPlatformWorkspaceFreezes({
                 <div className="space-y-1">
                   <Label htmlFor="ended-at">Contract ended on</Label>
                   <p className="text-xs text-muted-foreground">
-                    Starts the 90-day deadline to delete this workspace&apos;s data. Leave empty while the customer is active.
+                    Stops workspace access on this date (UTC). Export requests close after 45 days. Delete data within 90 days.
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">

@@ -36,6 +36,7 @@ const TYPE_ICONS: Record<NotificationType, typeof BellIcon> = {
   "workflow.content_changed": FileEditIcon,
   "workflow.approver_replaced": UserSwitchIcon,
   "workflow.approver_unavailable": UserWarning01Icon,
+  "workflow.initiator_removed": UserWarning01Icon,
   "workflow.reminder": Notification01Icon,
   "workflow.ready_to_complete": TaskDone01Icon,
   "workflow.completed": CheckmarkBadge01Icon,

@@ -58,6 +58,7 @@ export interface WorkflowAssignment {
 }
 
 export interface WorkflowActor {
+  formerMember?: boolean;
   userId: string;
   name: string;
   email: string;

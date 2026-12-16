@@ -12,6 +12,7 @@ import {
   CreditCardIcon,
   DashboardSquare01Icon,
   Invoice01Icon,
+  Logout01Icon,
   NewOfficeIcon,
   TimelineEventIcon,
   Timer01Icon,
@@ -55,6 +56,7 @@ import {
   PlatformBillingOverviewSection,
   PlatformBillingUsageSection,
 } from "@/features/platform-admin/PlatformBillingSection";
+import { PlatformOffboardingSection } from "@/features/platform-admin/PlatformOffboardingSection";
 import { WorkspaceAdminInviteDialog } from "@/features/platform-admin/WorkspaceAdminInviteDialog";
 import { WorkspaceStatsRow } from "@/features/platform-admin/WorkspaceStatsRow";
 import {
@@ -70,7 +72,7 @@ import {
 import { useGetPlatformWorkspaceDetail } from "@/hooks/platform-admin/useGetPlatformWorkspaceDetail";
 import type { PlatformWorkspaceAdmin } from "@/types/platform-admin";
 
-const WORKSPACE_TABS = ["overview", "usage", "chargebee", "admins"] as const;
+const WORKSPACE_TABS = ["overview", "usage", "chargebee", "admins", "offboarding"] as const;
 type WorkspaceTab = (typeof WORKSPACE_TABS)[number];
 
 function isWorkspaceTab(value: string | null): value is WorkspaceTab {
@@ -250,6 +252,7 @@ export default function PlatformAdminWorkspaceDetailPage() {
               <PlatformAdminTab value="usage" label="Usage" icon={Timer01Icon} />
               <PlatformAdminTab value="chargebee" label="Chargebee" icon={CreditCardIcon} />
               <PlatformAdminTab value="admins" label="Admins" icon={UserShield01Icon} count={data.admins.length} />
+              <PlatformAdminTab value="offboarding" label="Offboarding" icon={Logout01Icon} />
             </TabsList>
           ) : null}
         </PlatformAdminPageHeader>
@@ -278,6 +281,9 @@ export default function PlatformAdminWorkspaceDetailPage() {
                   <WorkspaceStatsRow detail={data} />
                   <PlatformBillingOverviewSection workspaceId={workspaceId} billingStatus={data.billing.status} />
                 </div>
+              </TabsContent>
+              <TabsContent value="offboarding" className="mt-0">
+                <PlatformOffboardingSection key={workspaceId} workspaceId={workspaceId} />
               </TabsContent>
               <TabsContent value="usage" className="mt-0">
                 <PlatformBillingUsageSection workspaceId={workspaceId} billingStatus={data.billing.status} />
