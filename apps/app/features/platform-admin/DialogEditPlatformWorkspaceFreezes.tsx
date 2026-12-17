@@ -23,7 +23,7 @@ import { SETTINGS_BUTTON_CLASS } from "@/features/workspace/settings/SettingsPri
 import type { WorkspaceFreezes, WorkspaceFreezesInput } from "@/types/billing";
 import { PlatformBillingConfirmDialog } from "@/features/platform-admin/PlatformBillingConfirmDialog";
 
-type ChargebeeDate = { endedAt: string | null; previousEndedAt: string | null; chargebeeSubscriptionId: string };
+type ChargebeeDate = { endedAt: string | null; previousEndedAt: string | null; chargebeeSubscriptionId: string; unchanged: boolean };
 
 type FreezeForm = {
   usageFreezeEnabled: boolean;
@@ -33,7 +33,7 @@ type FreezeForm = {
 };
 
 const toDateInput = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
-const displayDate = (iso: string | null) => iso ? `${iso.slice(0, 19).replace("T", " ")} UTC` : "No scheduled end";
+const displayDate = (iso: string | null) => iso ? `${new Date(iso).toISOString().slice(0, 19).replace("T", " ")} UTC` : "No scheduled end";
 
 const toForm = (freezes: WorkspaceFreezes): FreezeForm => ({
   usageFreezeEnabled: freezes.usageFreeze.enabled,
@@ -57,7 +57,7 @@ function describeFreezeChanges(
     );
   }
   if (form.chargebee) {
-    changes.push(`Contract end: ${displayDate(form.chargebee.previousEndedAt)} → ${displayDate(form.chargebee.endedAt)}. Chargebee will manage future changes.`);
+    if (!form.chargebee.unchanged) changes.push(`Contract end: ${displayDate(form.chargebee.previousEndedAt)} → ${displayDate(form.chargebee.endedAt)}. Chargebee will manage future changes.`);
   } else if (form.endedAt !== toDateInput(freezes.endedAt)) {
     changes.push(
       `Contract ended on: ${toDateInput(freezes.endedAt) || "not set"} → ${form.endedAt || "not set"}`,
@@ -88,6 +88,7 @@ export function DialogEditPlatformWorkspaceFreezes({
     mutationFn: () => fetchPlatformAdmin<ChargebeeDate>(`/api/platform-admin/workspaces/${workspaceId}/freezes`, {
       auth, method: "POST", body: { previewChargebee: true, chargebeeSubscriptionId: subscriptionId },
     }),
+    onMutate: () => setForm((current) => ({ ...current, chargebee: undefined })),
     onSuccess: (chargebee) => setForm((current) => ({ ...current, chargebee, endedAt: toDateInput(chargebee.endedAt) })),
   });
   const needsPreview = Boolean(subscriptionId && freezes.endedAt && !form.endedAt && !form.chargebee);
@@ -125,7 +126,10 @@ export function DialogEditPlatformWorkspaceFreezes({
       payload.accessFreezeEnabled = form.accessFreezeEnabled;
     }
     if (form.chargebee) {
-      Object.assign(payload, form.chargebee);
+      if (!form.chargebee.unchanged) {
+        const { endedAt, previousEndedAt, chargebeeSubscriptionId } = form.chargebee;
+        Object.assign(payload, { endedAt, previousEndedAt, chargebeeSubscriptionId });
+      }
     } else if (form.endedAt !== toDateInput(freezes.endedAt)) {
       payload.endedAt = form.endedAt || null;
     }
@@ -134,7 +138,7 @@ export function DialogEditPlatformWorkspaceFreezes({
       setConfirmOpen(false);
       setOpen(false);
     } catch {
-      if (form.chargebee) setForm(toForm(freezes));
+      if (form.chargebee) setForm((current) => ({ ...current, chargebee: undefined, endedAt: toDateInput(freezes.endedAt) }));
       setConfirmOpen(false);
     }
   };
@@ -225,9 +229,10 @@ export function DialogEditPlatformWorkspaceFreezes({
                     className="w-40"
                     disabled={preview.isPending}
                     value={form.endedAt}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, chargebee: undefined, endedAt: event.target.value }))
-                    }
+                    onChange={(event) => {
+                      preview.reset();
+                      setForm((current) => ({ ...current, chargebee: undefined, endedAt: event.target.value }));
+                    }}
                   />
                   {subscriptionId ? (
                     <Button type="button" size="sm" variant="outline" disabled={preview.isPending}
@@ -245,7 +250,7 @@ export function DialogEditPlatformWorkspaceFreezes({
                     </Button>
                   )}
                 </div>
-                {form.chargebee && <p role="status" className="text-body-s">Chargebee: {displayDate(form.chargebee.endedAt)}</p>}
+                {form.chargebee && <p role="status" className="text-body-s">Chargebee: {displayDate(form.chargebee.endedAt)}{form.chargebee.unchanged && " (already in use)"}</p>}
                 {needsPreview && <p className="text-body-s">Use Chargebee date to remove the manual override.</p>}
                 {preview.isError && <p role="alert" className="text-body-s text-destructive-strong">
                   {getErrorMessage(preview.error, "Could not verify the Chargebee date. Try again.")}

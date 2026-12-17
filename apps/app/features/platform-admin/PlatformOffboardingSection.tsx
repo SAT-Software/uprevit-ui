@@ -52,7 +52,7 @@ function Safeguards({ data, pending, send, error, reset }: Actions & { data: Det
   const earlyId = useId();
   const early = draft.earlyRequest?.trim() ?? "";
   const invalid = early !== "" && !/^[a-zA-Z0-9_-]{3,80}$/.test(early);
-  const stale = draft.revision !== data.policy.revision;
+  const stale = !pending && draft.revision !== data.policy.revision;
   const status = data.policy.exportStatus ?? "none";
   const dirty = (draft.exportStatus ?? "none") !== status || early !== (data.policy.earlyRequest ?? "") ||
     Boolean(draft.hold) !== Boolean(data.policy.hold);
@@ -264,7 +264,7 @@ export function PlatformOffboardingSection({ workspaceId }: { workspaceId: strin
     <div className="@container grid gap-5 text-foreground">
       <div className="grid min-w-0 gap-5 @3xl:grid-cols-8">
         <ContractTimeline data={data} />
-        <Safeguards data={data} {...actions} error={action.variables?.action === "policy" ? action.error : null} reset={action.reset} />
+        <Safeguards data={data} {...actions} error={action.variables?.action === "policy" ? action.error : null} reset={() => action.variables?.action === "policy" && action.reset()} />
       </div>
       {blocked && (
         <p role="status" className="flex items-start gap-2 rounded-lg bg-warning-soft p-3 text-body-s text-warning-strong">
