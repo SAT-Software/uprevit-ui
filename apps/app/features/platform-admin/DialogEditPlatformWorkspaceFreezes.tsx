@@ -88,7 +88,7 @@ export function DialogEditPlatformWorkspaceFreezes({
     mutationFn: () => fetchPlatformAdmin<ChargebeeDate>(`/api/platform-admin/workspaces/${workspaceId}/freezes`, {
       auth, method: "POST", body: { previewChargebee: true, chargebeeSubscriptionId: subscriptionId },
     }),
-    onMutate: () => setForm((current) => ({ ...current, chargebee: undefined })),
+    onMutate: () => setForm((current) => ({ ...current, chargebee: undefined, endedAt: toDateInput(freezes.endedAt) })),
     onSuccess: (chargebee) => setForm((current) => ({ ...current, chargebee, endedAt: toDateInput(chargebee.endedAt) })),
   });
   const needsPreview = Boolean(subscriptionId && freezes.endedAt && !form.endedAt && !form.chargebee);
