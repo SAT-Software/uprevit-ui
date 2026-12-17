@@ -46,6 +46,8 @@ export type WorkspaceBillingPreview =
     };
 
 export type PlatformWorkspaceListItem = {
+  offboardingRequests?: number;
+  deleteBy?: string;
   id: string;
   workspaceName: string;
   companyName: string;

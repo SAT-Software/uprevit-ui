@@ -275,7 +275,13 @@ function WorkspaceFreezesCard({
         title="Workspace freezes"
         description="Operator controls for suspension and offboarding."
         aside={
-          <DialogEditPlatformWorkspaceFreezes freezes={freezes} isPending={isPending} onSave={onSave} />
+          <DialogEditPlatformWorkspaceFreezes
+            workspaceId={data.account.workspaceId}
+            subscriptionId={data.account.chargebee?.subscriptionId}
+            freezes={freezes}
+            isPending={isPending}
+            onSave={onSave}
+          />
         }
       />
       <div className="flex flex-1 flex-col">
@@ -305,11 +311,15 @@ function WorkspaceFreezesCard({
       </div>
       <SettingsCardFooter
         className={cn(
-          "justify-start border-t border-separator text-label leading-4",
-          restriction ? "font-medium text-destructive" : "text-muted-foreground",
+          "flex-wrap justify-between gap-2 border-t border-separator text-label leading-4 text-fg-secondary",
         )}
       >
-        {restriction ?? "No active restrictions on this workspace."}
+        <span className={restriction ? "font-medium text-destructive" : undefined}>
+          {restriction ?? (freezes.endedAt ? "Workspace access stops on the contract end date." : "No active restrictions on this workspace.")}
+        </span>
+        <Link href="?tab=offboarding" className="rounded-sm font-medium text-foreground underline-offset-2 hover:underline focus-visible:ring-2">
+          Review offboarding
+        </Link>
       </SettingsCardFooter>
     </SettingsCard>
   );

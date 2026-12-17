@@ -137,13 +137,25 @@ function getColumns(showCadence: boolean): ColumnDef<PlatformWorkspaceListItem>[
             name={row.original.workspaceName}
             logo={row.original.logo}
           />
-          <Link
-            href={`/platform-admin/workspaces/${row.original.id}`}
-            onClick={(event) => event.stopPropagation()}
-            className="truncate rounded-sm text-body-s leading-4 font-medium text-foreground outline-none hover:underline hover:underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {row.original.workspaceName}
-          </Link>
+          <div className="grid min-w-0">
+            <Link
+              href={`/platform-admin/workspaces/${row.original.id}`}
+              onClick={(event) => event.stopPropagation()}
+              className="truncate rounded-sm text-body-s leading-4 font-medium text-foreground outline-none hover:underline hover:underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {row.original.workspaceName}
+            </Link>
+            {(!!row.original.offboardingRequests || row.original.deleteBy) && (
+              <Link
+                href={`/platform-admin/workspaces/${row.original.id}?tab=offboarding`}
+                onClick={(event) => event.stopPropagation()}
+                className="mt-1 rounded-sm text-label text-fg-secondary underline-offset-2 hover:text-foreground hover:underline focus-visible:ring-2"
+              >
+                {!!row.original.offboardingRequests && `${row.original.offboardingRequests} pending · `}
+                {row.original.deleteBy ? `Delete by ${row.original.deleteBy.slice(0, 10)}` : "Review offboarding"}
+              </Link>
+            )}
+          </div>
         </div>
       ),
     },

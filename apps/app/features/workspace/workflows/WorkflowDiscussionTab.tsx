@@ -128,9 +128,12 @@ function ThreadReply({ entry }: { entry: ThreadEntry }) {
           <div className="flex min-w-0 items-center gap-1.5">
             <span
               className="truncate text-[12.5px] leading-4 font-semibold text-foreground"
-              title={entry.author.email}
+              title={entry.author.formerMember ? undefined : entry.author.email}
             >
               {entry.author.name}
+              {entry.author.formerMember && entry.author.name !== "Former member" && (
+                <span className="ml-1 text-xs font-normal text-muted-foreground">· Former member</span>
+              )}
             </span>
             {entry.action ? (
               <span className="shrink-0 text-label leading-4 text-muted-foreground">
@@ -358,9 +361,12 @@ function DiscussionItem({
               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                 <span
                   className="text-body-s leading-[17px] font-semibold text-foreground"
-                  title={item.authorSnapshot.email}
+                  title={item.authorSnapshot.formerMember ? undefined : item.authorSnapshot.email}
                 >
                   {item.authorSnapshot.name}
+                  {item.authorSnapshot.formerMember && item.authorSnapshot.name !== "Former member" && (
+                    <span className="ml-1 text-xs font-normal text-muted-foreground">· Former member</span>
+                  )}
                 </span>
                 {metaParts.length > 0 ? (
                   <span className="truncate text-label leading-4 text-muted-foreground">
