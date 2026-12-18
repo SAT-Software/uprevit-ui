@@ -97,7 +97,7 @@ function ManualPanel() {
     <div className="absolute left-[24px] top-[30px] flex h-[320px] w-[336px] rounded-[18px] border border-separator bg-file-frame p-[5px] shadow-[0_12px_28px_-12px_rgba(0,0,0,0.08)] dark:border-edge-2 dark:bg-surface-3 dark:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.45)]">
       <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[13px] border border-separator bg-file-sheet p-[14px] dark:border-edge-2 dark:bg-surface-2">
         <div className="flex items-center justify-between">
-          <span className="inline-flex h-[24px] items-center gap-[6px] rounded-full border border-separator bg-file-frame px-[9px] font-ui text-[11px] font-medium leading-4 text-foreground dark:border-edge-2 dark:bg-surface-3">
+          <span className="inline-flex h-[24px] items-center gap-[6px] rounded-[6px] border border-separator bg-file-frame px-[8px] font-ui text-[11px] font-medium leading-4 text-foreground dark:border-edge-2 dark:bg-surface-3">
             <Icon
               icon={Search01Icon}
               size={12}
@@ -124,7 +124,7 @@ function ManualPanel() {
             focusedAddress
           />
 
-          <div className="pointer-events-none absolute -bottom-[10px] right-[8px] flex items-center gap-[5px] rounded-full border border-foreground/15 bg-file-sheet px-[8px] py-[4px] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.18)] dark:border-edge-4 dark:bg-surface-3">
+          <div className="pointer-events-none absolute -bottom-[10px] right-[8px] flex items-center gap-[5px] rounded-[6px] border border-foreground/15 bg-file-sheet px-[8px] py-[4px] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.18)] dark:border-edge-4 dark:bg-surface-3">
             <Icon
               icon={Search01Icon}
               size={11}
@@ -141,7 +141,7 @@ function ManualPanel() {
           <span className="font-ui text-[10.5px] leading-4 text-muted-foreground">
             Field-by-field pass
           </span>
-          <span className="inline-flex h-[22px] items-center gap-[5px] rounded-full border border-separator bg-file-frame px-[8px] font-ui text-[10px] font-medium leading-4 text-muted-foreground dark:border-edge-2 dark:bg-surface-3">
+          <span className="inline-flex h-[22px] items-center gap-[5px] rounded-[6px] border border-separator bg-file-frame px-[8px] font-ui text-[10px] font-medium leading-4 text-muted-foreground dark:border-edge-2 dark:bg-surface-3">
             <span className="size-[5px] rounded-full bg-warning" />
             Count easy to miss
           </span>
@@ -156,7 +156,7 @@ function AutomaticPanel() {
     <div className="absolute left-[460px] top-[30px] flex h-[320px] w-[336px] rounded-[18px] border border-separator bg-file-frame p-[5px] shadow-[0_12px_28px_-12px_rgba(0,0,0,0.08)] dark:border-edge-2 dark:bg-surface-3 dark:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.45)]">
       <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[13px] border border-separator bg-file-sheet p-[14px] dark:border-edge-2 dark:bg-surface-2">
         <div className="flex items-center justify-between">
-          <span className="inline-flex h-[24px] items-center gap-[6px] rounded-full border border-separator bg-file-frame px-[9px] font-ui text-[11px] font-medium leading-4 text-foreground dark:border-edge-2 dark:bg-surface-3">
+          <span className="inline-flex h-[24px] items-center gap-[6px] rounded-[6px] border border-separator bg-file-frame px-[8px] font-ui text-[11px] font-medium leading-4 text-foreground dark:border-edge-2 dark:bg-surface-3">
             <Icon
               icon={GitCompareIcon}
               size={12}
@@ -165,7 +165,7 @@ function AutomaticPanel() {
             />
             Automatic
           </span>
-          <span className="inline-flex items-center gap-[5px] rounded-full border border-separator bg-file-frame px-[8px] py-[2px] font-ui text-[10px] font-medium leading-4 text-muted-foreground dark:border-edge-2 dark:bg-surface-3">
+          <span className="inline-flex h-[22px] items-center gap-[5px] rounded-[6px] border border-separator bg-file-frame px-[8px] font-ui text-[10px] font-medium leading-4 text-muted-foreground dark:border-edge-2 dark:bg-surface-3">
             <span className="flex items-center gap-[3px]">
               <span className="size-[5px] rounded-full bg-destructive" />
               <span className="size-[5px] rounded-full bg-teal" />
@@ -184,7 +184,7 @@ function AutomaticPanel() {
             </span>
           </div>
 
-          <div className="flex items-center justify-between rounded-[8px] border border-separator border-l-2 border-l-destructive bg-file-sheet px-[10px] py-[8px] dark:border-edge-2 dark:border-l-destructive dark:bg-surface-2">
+          <div className="flex items-center justify-between rounded-[8px] border border-separator bg-file-sheet px-[10px] py-[8px] dark:border-edge-2 dark:bg-surface-2">
             <div className="flex flex-col gap-[2px]">
               <span className="font-ui text-[9px] leading-3 text-muted-foreground">
                 Pack count
@@ -203,7 +203,7 @@ function AutomaticPanel() {
             </span>
           </div>
 
-          <div className="flex items-center justify-between rounded-[8px] border border-separator border-l-2 border-l-teal bg-file-sheet px-[10px] py-[8px] dark:border-edge-2 dark:border-l-teal dark:bg-surface-2">
+          <div className="flex items-center justify-between rounded-[8px] border border-separator bg-file-sheet px-[10px] py-[8px] dark:border-edge-2 dark:bg-surface-2">
             <div className="flex flex-col gap-[2px]">
               <span className="font-ui text-[9px] leading-3 text-muted-foreground">
                 Manufacturer
@@ -247,7 +247,7 @@ function AutomaticPanel() {
           <span className="font-ui text-[10.5px] leading-4 text-muted-foreground">
             Full label scanned
           </span>
-          <span className="inline-flex h-[22px] items-center gap-[5px] rounded-full border border-separator bg-file-frame px-[8px] font-ui text-[10px] font-medium leading-4 text-foreground dark:border-edge-2 dark:bg-surface-3">
+          <span className="inline-flex h-[22px] items-center gap-[5px] rounded-[6px] border border-separator bg-file-frame px-[8px] font-ui text-[10px] font-medium leading-4 text-foreground dark:border-edge-2 dark:bg-surface-3">
             <span className="size-[5px] rounded-full bg-teal" />
             Ready for review
           </span>
