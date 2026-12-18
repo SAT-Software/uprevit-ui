@@ -1,0 +1,65 @@
+---
+title: "Manual vs automatic comparison of medical device labels"
+description: "When to compare medical device labels by eye, when to use automatic comparison, what each method can miss, and how to handle unexpected changes before release."
+date: 2026-12-10
+author: Uprevit Team
+category: Labeling
+cover: label-comparison
+---
+
+Imagine you asked a designer to update the address on a box of medical gloves. The new address looks right. Would you also check the box count?
+
+In this example, the designer started from a similar label. The new artwork says **50 gloves** where the previous label said **100 gloves**. If you only check the address, the wrong count could make it to print.
+
+That second change is a good reason to compare the whole label. How you do it depends on what you need to find.
+
+## Which method should you use?
+
+| What you need to check | Where to start | Why |
+| --- | --- | --- |
+| One short label with a few clearly separated fields | Manual comparison | You can read every field side by side and check each value against the product record. |
+| Several nearly identical labels for different sizes or pack counts | Automatic comparison, then manual review | Software can flag small differences between each pair of labels. A reviewer can check which values belong to each product. |
+| A complete redesign with a new layout | Manual review by content, then targeted comparisons | Moving most of the artwork can make a visual comparison highlight nearly everything. |
+| A first label with no previous version | Manual review against approved source material | There is no earlier label to compare it with. |
+
+**If an error could affect how someone uses the device, check that information against its approved source even when the comparison shows no change.** Both versions could contain the same mistake.
+
+## How to compare labels by eye
+
+Put the last approved label beside the proposed version. Confirm that both are for the same product, pack size, language and market. Keep the change request and approved product details open.
+
+Make two passes. First, check the requested edits. For the glove box, read the new address against the approved address, line by line.
+
+Next, work through each panel in the same order. Read the product name, catalog number (REF), size, quantity and units. Check symbols and warnings. Where applicable, check storage instructions, sterility statements and the spaces for lot numbers and expiration dates.
+
+Look at a printout at actual size. Did the longer address push a line of text too close to a fold?
+
+This approach works well when you can account for every field. If you find yourself jumping between several near-identical versions, try adding an automatic comparison.
+
+## What an automatic comparison can show
+
+How the designer exported the artwork matters. A text comparison can flag a change from “100” to “50” if the software can read those numbers as text. In a scan, the numbers may be part of an image. If the designer converted them to outlines, they’re shapes. A text-only check can miss either change.
+
+Use a visual comparison to check how the two labels look. It can flag a changed digit or a moved symbol. Check your settings first. For example, [Acrobat’s comparison settings](https://helpx.adobe.com/acrobat/desktop/share-and-review-documents/review-documents/compare-documents.html) include “Compare text only” and a separate option for scanned pages, drawings and illustrations.
+
+Before relying on a tool, try it on a copy of a label. Change one digit and move one symbol. Run the comparison using your usual export settings. Can you find both changes in the results? If either is missing, you know where you need another check.
+
+A visual comparison can also flag a whole paragraph because it shifted a few millimeters. Read the paragraph before dismissing the highlight. A wording change can hide inside a layout change.
+
+**Check barcodes separately.** A visual comparison can show that a barcode changed. To check what it encodes, scan it and compare the decoded values with the corresponding printed text and the approved product record. One successful scan tells you what that scanner read. It cannot tell you how reliably other scanners will read the label. To check print quality, use a [barcode verifier](https://ref.gs1.org/standards/genspecs/26.0.0/#page=438) on the printed label.
+
+## How to handle an unexpected difference
+
+Back to the glove box. The comparison flags the address and the count. The request explains the address. What about the count?
+
+1. Check the product code on the artwork against the order or product record. You may be comparing two different packs.
+2. If the product record confirms 100 gloves, send the artwork back for correction. If the records disagree, ask the person responsible for the product data to resolve it.
+3. Compare the corrected file with the last approved label again. Confirm that the address changed and the count stayed at 100.
+
+Record which versions you compared, what you found and how you resolved it. Follow your team’s approval process before release.
+
+For manufacturers covered by [U.S. FDA labeling controls](https://www.ecfr.gov/current/title-21/section-820.45), the accuracy check covers labeling and packaging before release or storage, as applicable. It includes device identifiers, expiration dates and storage instructions. Manufacturers must also document the release of labeling for use and the results of the pre-use labeling inspection.
+
+## Try it on your next label
+
+For a quick visual check of two versions of your label artwork, try [Uprevit’s free Label Diff tool](https://www.uprevit.com/resources/tools/label-diff). If your team also needs to manage revisions, comments and approvals across labeling documents, the [Uprevit app](https://www.uprevit.com/) brings those steps together.

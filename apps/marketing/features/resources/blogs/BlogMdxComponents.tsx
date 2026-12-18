@@ -44,4 +44,29 @@ export const blogMdxComponents: MDXComponents = {
     />
   ),
   hr: () => <hr className="my-10 border-separator" />,
+  table: (props) => (
+    <div className="my-6 overflow-x-auto rounded-lg border border-separator dark:border-edge-2">
+      <table
+        className="w-full border-collapse text-left font-ui text-[14px] leading-[22px] text-fg-secondary"
+        {...props}
+      />
+    </div>
+  ),
+  thead: (props) => (
+    <thead
+      className="border-b border-separator bg-muted/50 text-foreground dark:border-edge-2 dark:bg-surface-2"
+      {...props}
+    />
+  ),
+  tbody: (props) => (
+    <tbody className="divide-y divide-separator dark:divide-edge-1" {...props} />
+  ),
+  tr: (props) => <tr {...props} />,
+  th: (props) => (
+    <th
+      className="px-4 py-3 align-top font-medium text-foreground"
+      {...props}
+    />
+  ),
+  td: (props) => <td className="px-4 py-3 align-top" {...props} />,
 };
