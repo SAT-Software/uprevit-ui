@@ -11,14 +11,7 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
 
-minimumReleaseAgeExclude:
-  - '@ai-sdk/mcp@2.0.114'
-  - '@ai-sdk/react@4.0.200'
-  - '@posthog/browser-common@0.16.4'
-  - '@posthog/nextjs-config@1.14.2'
-  - '@posthog/types@1.428.2'
-  - '@posthog/webpack-plugin@1.10.2'
-  - posthog-js@1.458.8
+minimumReleaseAge: 10080
 
 nodeLinker: hoisted
 
