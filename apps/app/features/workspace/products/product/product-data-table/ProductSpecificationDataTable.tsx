@@ -383,9 +383,10 @@ const EditableHeaderContent = ({
                     ? "Sorted ascending, click to sort descending"
                     : "Sorted descending, click to clear sort"
                 }
-                onClick={() =>
-                  column.toggleSorting(sortState === "asc")
-                }
+                onClick={() => {
+                  if (sortState === "desc") column.clearSorting();
+                  else column.toggleSorting(true);
+                }}
                 className="size-5 rounded-[4px] bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.12]"
               >
                 <Icon

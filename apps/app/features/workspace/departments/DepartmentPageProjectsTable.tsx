@@ -574,7 +574,10 @@ export default function DepartmentPageProjectsTable({
           <div className="flex shrink-0 items-center gap-1.5">
             <WorkspaceTableSearchInput
               value={searchInput}
-              onChange={setSearchInput}
+              onChange={(next) => {
+                setSearchInput(next);
+                if (listState.query.page !== 1) listState.setPage(1);
+              }}
               placeholder="Search projects"
               matchCount={
                 debouncedSearch && !isProjectsPending ? totalCount : undefined

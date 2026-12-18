@@ -814,7 +814,10 @@ export default function ProductsPage() {
 
               <WorkspaceTableSearchInput
                 value={searchInput}
-                onChange={setSearchInput}
+                onChange={(next) => {
+                  setSearchInput(next);
+                  if (listState.query.page !== 1) listState.setPage(1);
+                }}
                 placeholder="Search products"
                 matchCount={
                   debouncedSearch && !isPending ? totalCount : undefined

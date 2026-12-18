@@ -25,9 +25,9 @@ Released and Obsolete versions lock the grid to read-only. Only the Product Owne
 
 ## Importing Excel workbooks
 
-Import uses the [same rules as Product Specifications](/docs/product-documentation/product-specifications#importing-excel-workbooks). Multi-sheet files are stacked vertically in workbook order, with sheet names, original headers, and a blank separator row preserved in one grid. Empty sheets are skipped. The combined result must fit within 5,000 rows, 150 columns, and 750,000 cells, and the file must be at most 5 MB.
+Import uses the [same rules as Product Specifications](/docs/product-documentation/product-specifications#importing-excel-workbooks). Each sheet has its own tab. Reordering existing sheets counts as one change in the redline summary.
 
-Confirm replacement when the grid already contains data, then **Save** the imported result. **Export this table** produces one stacked sheet; separate sheet tabs and original Excel formatting are not retained.
+Confirm replacement when the grid already contains data, then **Save** the imported result. Use **Export** → **Download Excel (instant)** to download the current workbook, or queue an export of the saved version.
 
 ## Tab completion
 

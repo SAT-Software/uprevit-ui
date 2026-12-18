@@ -33,11 +33,11 @@ import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 import type { WorkflowStatus } from "@/types/workflow";
 import { WORKFLOW_STATUS_LABELS } from "@/utils/workflow/workflow-labels";
 
-type StatusFilterKey = "all" | "in_review" | "completed" | "rejected";
+type StatusFilterKey = "all" | "in_progress" | "completed" | "rejected";
 
 const STATUS_FILTER_PILLS: Array<{ key: StatusFilterKey; label: string }> = [
   { key: "all", label: "All" },
-  { key: "in_review", label: "In progress" },
+  { key: "in_progress", label: "In progress" },
   { key: "completed", label: "Approved" },
   { key: "rejected", label: "Rejected" },
 ];
