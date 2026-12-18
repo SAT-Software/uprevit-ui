@@ -80,7 +80,7 @@ export function AnalyticsDueCalendarChart({
   isLoading: boolean;
   className?: string;
 }) {
-  const [containerRef, { width }] = useElementSize<HTMLDivElement>();
+  const [containerRef, { width }, scrollRef] = useElementSize<HTMLDivElement>();
   const [now] = useState(() => Date.now());
   const filterFrom = filters.from?.match(ISO_DAY) ? filters.from : undefined;
   const from = calendarStart(
@@ -108,9 +108,9 @@ export function AnalyticsDueCalendarChart({
   });
 
   useEffect(() => {
-    const element = containerRef.current;
+    const element = scrollRef.current;
     if (element && overflows) element.scrollLeft = element.scrollWidth;
-  }, [overflows, weeks.length, containerRef]);
+  }, [overflows, weeks.length, scrollRef]);
 
   return (
     <AnalyticsPanel

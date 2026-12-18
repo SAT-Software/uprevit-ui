@@ -106,20 +106,24 @@ const workbookTabs = ["product_data", "operational_parameters"] as const;
 
 function comparableSheets(
   sheets: WorkbookSheet[],
-  keyOf: (sheet: WorkbookSheet) => string,
+  keys: string[],
+  otherKeys: string[],
 ) {
-  return Object.fromEntries(
-    sheets.map((sheet) => [
-      keyOf(sheet),
-      {
-        name: sheet.name,
-        data: {
-          ...JSON.parse(normalizeWorkbookForComparison(sheet.data)),
-          sheetLayout: undefined,
+  return {
+    order: keys.filter((key) => otherKeys.includes(key)).join("\n"),
+    sheets: Object.fromEntries(
+      sheets.map((sheet, index) => [
+        keys[index],
+        {
+          name: sheet.name,
+          data: {
+            ...JSON.parse(normalizeWorkbookForComparison(sheet.data)),
+            sheetLayout: undefined,
+          },
         },
-      },
-    ]),
-  );
+      ]),
+    ),
+  };
 }
 
 function withComparableWorkbooks(
@@ -134,12 +138,13 @@ function withComparableWorkbooks(
     const nextSheets = toWorkbookSheets(
       next[tab].data.workbook_data as ProductDataTableSchema,
     );
+    const baseKeys = baseSheets.map((sheet) => sheet.id);
+    const nextKeys = nextSheets.map(
+      (sheet) => findBaseSheet(baseSheets, nextSheets, sheet.id)?.id ?? sheet.id,
+    );
     const workbooks = [
-      comparableSheets(baseSheets, (sheet) => sheet.id),
-      comparableSheets(
-        nextSheets,
-        (sheet) => findBaseSheet(baseSheets, nextSheets, sheet.id)?.id ?? sheet.id,
-      ),
+      comparableSheets(baseSheets, baseKeys, nextKeys),
+      comparableSheets(nextSheets, nextKeys, baseKeys),
     ];
     result.forEach((data, index) => {
       data[tab] = {

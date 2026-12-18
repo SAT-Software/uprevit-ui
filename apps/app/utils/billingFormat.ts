@@ -31,7 +31,8 @@ export function isInvoicePaymentDue(
     invoice.status === "not_paid" ||
     (invoice.amountDue > 0 &&
       invoice.status !== "paid" &&
-      invoice.status !== "voided")
+      invoice.status !== "voided" &&
+      invoice.status !== "pending")
   );
 }
 
