@@ -42,6 +42,7 @@ import {
   useSettingsImageUpload,
 } from "./useSettingsImageUpload";
 import { WorkflowSettingsCard } from "./WorkflowSettingsCard";
+import { WorkspaceExportCard } from "./WorkspaceExportCard";
 
 const WORKSPACE_DESCRIPTION_MAX_LENGTH = 220;
 
@@ -315,6 +316,7 @@ function WorkspaceTab() {
       <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[392px]">
         <WorkflowSettingsCard workspace={workspace} />
         <SupportSettingsCard workspace={workspace} />
+        <WorkspaceExportCard />
       </aside>
     </div>
   );
