@@ -46,7 +46,7 @@ const METRICS = [
   { key: "seats", label: "Full seats", unit: "seats" },
   { key: "approverSeats", label: "Approver seats", unit: "seats" },
   { key: "exports", label: "Monthly exports", unit: "exports" },
-  { key: "uploadGb", label: "Upload volume", unit: "GB" },
+  { key: "uploadGb", label: "Storage", unit: "GB" },
 ] as const;
 
 const ENFORCEMENT_LABELS: Record<EnforcementMode, string> = {
@@ -98,7 +98,9 @@ function UsageAlert({ summary }: { summary: WorkspaceBillingSummary }) {
         {formatAmount(top.metric.used)} of {formatAmount(top.metric.limit)} used
         {top.metric.overLimit
           ? ""
-          : ` · ${formatAmount(remaining)} remaining before ${periodEnd}`}
+          : top.key === "uploadGb"
+            ? ` · ${formatAmount(remaining)} GB remaining`
+            : ` · ${formatAmount(remaining)} remaining before ${periodEnd}`}
       </span>
       <span className="ml-auto text-label leading-4 text-muted-foreground">
         {!summary.limitsEnabled
@@ -203,7 +205,7 @@ export function BillingCycleProgress({
           <span className="font-medium text-foreground">Day {elapsedDays}</span> of{" "}
           {totalDays}
         </span>
-        <span>Resets {formatToLocalDate(end)}</span>
+        <span>Cycle ends {formatToLocalDate(end)}</span>
       </div>
       <SettingsMeter percent={(elapsedDays / totalDays) * 100} />
     </div>
@@ -270,11 +272,11 @@ export function BillingCycleCard({ summary }: { summary: WorkspaceBillingSummary
           footer={remainingLabel(limitStatus.exports, "remaining")}
         />
         <UsageMetricCell
-          label="Upload volume"
+          label="Storage"
           metric={limitStatus.uploadGb}
           value={uploadVolume.primary}
           unit="GB"
-          footer={`${uploadVolume.secondary} used`}
+          footer={`${uploadVolume.secondary} stored`}
         />
         </div>
       </div>
@@ -322,7 +324,7 @@ function LimitEnforcementCard({
     <SettingsCard className="flex-1">
       <SettingsCardHeader
         title="Limit enforcement"
-        description="Configure export and upload thresholds for the current billing cycle."
+        description="Set limits for monthly exports and total workspace storage."
       />
       <SettingsFieldRow
         label="Enforcement mode"
@@ -350,8 +352,8 @@ function LimitEnforcementCard({
         </Select>
       </SettingsFieldRow>
       <SettingsFieldRow
-        label="Monthly thresholds"
-        description="Applies to exports and file uploads."
+        label="Usage limits"
+        description="Export counts reset monthly. Stored files continue to count across billing cycles."
         htmlFor={`${id}-exports`}
         className="border-b-0"
       >
@@ -367,8 +369,8 @@ function LimitEnforcementCard({
             },
             {
               id: `${id}-upload`,
-              label: "Upload limit in GB",
-              suffix: "GB / mo",
+              label: "Storage limit in GB",
+              suffix: "GB",
               value: uploadGbLimit,
               step: 0.1,
               onChange: setUploadGbLimit,
@@ -394,7 +396,7 @@ function LimitEnforcementCard({
         </div>
         {!limitsValid ? (
           <p className="text-label text-destructive md:text-right">
-            Enter a whole number of exports and a non-negative upload limit.
+            Enter a whole number of exports and a non-negative storage limit.
           </p>
         ) : null}
       </SettingsFieldRow>
