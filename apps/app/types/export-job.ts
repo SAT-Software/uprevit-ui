@@ -2,6 +2,32 @@ export type ExportJobFormat = "pdf" | "excel" | "csv";
 
 export type ExportJobStatus = "queued" | "processing" | "completed" | "failed";
 
+export type WorkspaceExportStage =
+  | "departments"
+  | "projects"
+  | "products"
+  | "audit_log"
+  | "uploads"
+  | "archive";
+
+export interface WorkspaceExport {
+  jobId: string;
+  status: ExportJobStatus;
+  stage: WorkspaceExportStage;
+  processed: number;
+  total: number;
+  productsTotal: number;
+  requestedBy: "workspace_admin" | "platform_admin";
+  createdAt: string;
+  completedAt?: string;
+  expiresAt: string;
+  fileName?: string;
+  warnings: number;
+  downloadUrl?: string;
+  downloads?: Array<{ fileName: string; downloadUrl: string }>;
+  errorMessage?: string;
+}
+
 export type ExportJobTarget =
   | "product"
   | "product_specifications"
