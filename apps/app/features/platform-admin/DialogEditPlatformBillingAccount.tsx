@@ -150,7 +150,7 @@ function describeChanges(
   }
   if (Number(form.uploadGb) !== account.limits.uploadGb) {
     changes.push(
-      `Upload GB limit: ${account.limits.uploadGb} → ${form.uploadGb}`,
+      `Storage GB limit: ${account.limits.uploadGb} → ${form.uploadGb}`,
     );
   }
   return changes;
@@ -392,7 +392,7 @@ export function DialogEditPlatformBillingAccount({
               <section className="space-y-4 rounded-lg border bg-muted/30 p-4">
                 <div className="flex items-center gap-1">
                   <h4 className="text-sm font-medium">Usage limits</h4>
-                  <InfoTooltip content="Seat allocation from Chargebee and export/upload limits for this workspace." />
+                  <InfoTooltip content="Seat allocation from Chargebee and export/storage limits for this workspace." />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field>
@@ -451,7 +451,7 @@ export function DialogEditPlatformBillingAccount({
                     </p>
                   </Field>
                   <Field>
-                    <Label htmlFor="billing-upload-gb">Upload GB limit</Label>
+                    <Label htmlFor="billing-upload-gb">Storage GB limit</Label>
                     <Input
                       id="billing-upload-gb"
                       type="number"

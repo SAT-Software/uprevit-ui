@@ -391,7 +391,7 @@ export function PlatformBillingUsageSection({
 
   if (!hasAccount) {
     return (
-      <BillingUnavailable description="Create a billing account from the Overview tab to track seats, exports, and upload volume." />
+      <BillingUnavailable description="Create a billing account from the Overview tab to track seats, exports, and storage." />
     );
   }
 
@@ -412,7 +412,7 @@ export function PlatformBillingUsageSection({
       <SettingsCard>
         <SettingsCardHeader
           title="Usage corrections"
-          description="Correct recorded exports or upload bytes for the current billing period. Each adjustment is audited."
+          description="Correct recorded exports for the current billing period. Each adjustment is audited."
           aside={
             <DialogPlatformBillingOperations
               isAdjustmentPending={createAdjustment.isPending}

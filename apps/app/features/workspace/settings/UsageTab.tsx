@@ -46,7 +46,7 @@ const METRICS = [
   { key: "seats", label: "Full seats", unit: "seats" },
   { key: "approverSeats", label: "Approver seats", unit: "seats" },
   { key: "exports", label: "Monthly exports", unit: "exports" },
-  { key: "uploadGb", label: "Upload volume", unit: "GB" },
+  { key: "uploadGb", label: "Storage", unit: "GB" },
 ] as const;
 
 const ENFORCEMENT_LABELS: Record<EnforcementMode, string> = {
@@ -98,7 +98,9 @@ function UsageAlert({ summary }: { summary: WorkspaceBillingSummary }) {
         {formatAmount(top.metric.used)} of {formatAmount(top.metric.limit)} used
         {top.metric.overLimit
           ? ""
-          : ` · ${formatAmount(remaining)} remaining before ${periodEnd}`}
+          : top.key === "uploadGb"
+            ? ` · ${formatAmount(remaining)} GB remaining`
+            : ` · ${formatAmount(remaining)} remaining before ${periodEnd}`}
       </span>
       <span className="ml-auto text-label leading-4 text-muted-foreground">
         {!summary.limitsEnabled
@@ -270,11 +272,11 @@ export function BillingCycleCard({ summary }: { summary: WorkspaceBillingSummary
           footer={remainingLabel(limitStatus.exports, "remaining")}
         />
         <UsageMetricCell
-          label="Upload volume"
+          label="Storage"
           metric={limitStatus.uploadGb}
           value={uploadVolume.primary}
           unit="GB"
-          footer={`${uploadVolume.secondary} used`}
+          footer={`${uploadVolume.secondary} stored`}
         />
         </div>
       </div>
@@ -367,8 +369,8 @@ function LimitEnforcementCard({
             },
             {
               id: `${id}-upload`,
-              label: "Upload limit in GB",
-              suffix: "GB / mo",
+              label: "Storage limit in GB",
+              suffix: "GB",
               value: uploadGbLimit,
               step: 0.1,
               onChange: setUploadGbLimit,
@@ -394,7 +396,7 @@ function LimitEnforcementCard({
         </div>
         {!limitsValid ? (
           <p className="text-label text-destructive md:text-right">
-            Enter a whole number of exports and a non-negative upload limit.
+            Enter a whole number of exports and a non-negative storage limit.
           </p>
         ) : null}
       </SettingsFieldRow>

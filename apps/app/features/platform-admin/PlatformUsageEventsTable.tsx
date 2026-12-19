@@ -58,6 +58,7 @@ const SOURCE_LABELS: Record<UsageEventSource, string> = {
   user_activation: "Seat activation",
   export_job: "Export",
   upload_commit: "Upload",
+  storage_snapshot: "Storage snapshot",
   platform_adjustment: "Adjustment",
 };
 
