@@ -107,34 +107,42 @@ export function WorkspaceExportProgress({
     return (
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p role="alert" className="text-body-s text-destructive-strong">
-          The last export failed. Try again.
+          {data.errorMessage ?? "The last export failed. Try again."}
         </p>
         {action}
       </div>
     );
   }
 
+  const downloads = data.downloads ?? (data.downloadUrl ? [data] : []);
   return (
     <div className="flex flex-col gap-3">
-      {downloadable && data.downloadUrl ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-body-s font-medium text-foreground">
-              {data.fileName}
+      {downloadable && downloads.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          {downloads.length > 1 && (
+            <p className="text-body-s font-medium">
+              Download all {downloads.length} files for the complete export.
             </p>
-            <p className="text-label text-muted-foreground">
-              Link expires {dateTime.format(new Date(data.expiresAt))}
-              {data.warnings > 0
-                ? ` · ${data.warnings} ${data.warnings === 1 ? "item" : "items"} listed in export-notes.txt`
-                : ""}
-            </p>
-          </div>
-          <Button asChild variant="outline" className={SETTINGS_BUTTON_CLASS}>
-            <a href={data.downloadUrl} download>
-              <Icon icon={Download04Icon} aria-hidden />
-              Download
-            </a>
-          </Button>
+          )}
+          {downloads.map(({ fileName, downloadUrl }) => (
+            <div key={fileName} className="flex items-center justify-between gap-3">
+              <p className="min-w-0 break-all text-body-s font-medium text-foreground">
+                {fileName}
+              </p>
+              <Button asChild variant="outline" className={SETTINGS_BUTTON_CLASS}>
+                <a href={downloadUrl} download aria-label={downloads.length > 1 ? `Download ${fileName}` : "Download"}>
+                  <Icon icon={Download04Icon} aria-hidden />
+                  Download
+                </a>
+              </Button>
+            </div>
+          ))}
+          <p className="text-label text-muted-foreground">
+            Export expires {dateTime.format(new Date(data.expiresAt))}
+            {data.warnings > 0
+              ? ` · ${data.warnings} ${data.warnings === 1 ? "item" : "items"} listed in export-notes.txt`
+              : ""}
+          </p>
         </div>
       ) : (
         <p className="text-label text-muted-foreground">
@@ -161,7 +169,8 @@ export function WorkspaceExportCard() {
       <div className="flex flex-col gap-3 px-4.5 py-4">
         <p className="text-label leading-4.25 text-muted-foreground">
           Download departments, projects and products as PDF and Excel, the
-          audit log as CSV, and all original uploads in one zip file.
+          audit log as CSV, and all original uploads. Large exports are split
+          into separate ZIP files.
         </p>
         {query.isPending ? (
           <Skeleton className="h-9 motion-reduce:animate-none" />

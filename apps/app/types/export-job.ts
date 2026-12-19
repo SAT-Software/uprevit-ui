@@ -24,6 +24,8 @@ export interface WorkspaceExport {
   fileName?: string;
   warnings: number;
   downloadUrl?: string;
+  downloads?: Array<{ fileName: string; downloadUrl: string }>;
+  errorMessage?: string;
 }
 
 export type ExportJobTarget =

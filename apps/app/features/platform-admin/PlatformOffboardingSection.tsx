@@ -220,7 +220,7 @@ function CustomerExport({ data, pending, send }: Actions & { data: Details }) {
       <div className="min-w-0">
         <h2 className="text-body-m font-semibold">Customer export</h2>
         <p className="mt-1 text-body-s text-fg-secondary">
-          Builds one zip with departments, projects, products, the audit log and original uploads. Workspace access stays blocked. When it finishes, the export is marked delivered and you get an email.
+          Exports departments, projects, products, the audit log and original uploads. Large exports are split into separate ZIP files. Workspace access stays blocked. When the export finishes, it is marked delivered and you get an email.
         </p>
       </div>
       <WorkspaceExportProgress
