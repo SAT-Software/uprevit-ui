@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback, useSyncExternalStore } from "react";
 import { Download04Icon, FolderZipIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
@@ -59,6 +59,22 @@ export function WorkspaceExportProgress({
   data: WorkspaceExport | null;
   action: ReactNode;
 }) {
+  const expiresAt = data?.downloadUrl ? Date.parse(data.expiresAt) : 0;
+  const subscribe = useCallback(
+    (refresh: () => void) => {
+      const delay = expiresAt - Date.now();
+      if (delay <= 0) return () => {};
+      const timer = window.setTimeout(refresh, delay);
+      return () => window.clearTimeout(timer);
+    },
+    [expiresAt],
+  );
+  const downloadable = useSyncExternalStore(
+    subscribe,
+    () => Date.now() < expiresAt,
+    () => false,
+  );
+
   if (!data) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -100,7 +116,7 @@ export function WorkspaceExportProgress({
 
   return (
     <div className="flex flex-col gap-3">
-      {data.downloadUrl ? (
+      {downloadable && data.downloadUrl ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-body-s font-medium text-foreground">
