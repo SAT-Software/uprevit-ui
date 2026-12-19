@@ -205,7 +205,7 @@ export function BillingCycleProgress({
           <span className="font-medium text-foreground">Day {elapsedDays}</span> of{" "}
           {totalDays}
         </span>
-        <span>Resets {formatToLocalDate(end)}</span>
+        <span>Cycle ends {formatToLocalDate(end)}</span>
       </div>
       <SettingsMeter percent={(elapsedDays / totalDays) * 100} />
     </div>
@@ -324,7 +324,7 @@ function LimitEnforcementCard({
     <SettingsCard className="flex-1">
       <SettingsCardHeader
         title="Limit enforcement"
-        description="Configure export and upload thresholds for the current billing cycle."
+        description="Set limits for monthly exports and total workspace storage."
       />
       <SettingsFieldRow
         label="Enforcement mode"
@@ -352,8 +352,8 @@ function LimitEnforcementCard({
         </Select>
       </SettingsFieldRow>
       <SettingsFieldRow
-        label="Monthly thresholds"
-        description="Applies to exports and file uploads."
+        label="Usage limits"
+        description="Export counts reset monthly. Stored files continue to count across billing cycles."
         htmlFor={`${id}-exports`}
         className="border-b-0"
       >
