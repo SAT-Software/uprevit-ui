@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.0] - 2026-12-18
+
+### Added
+
+- Added threaded replies to workflow comments and change requests, with replies in history and notifications.
+- Added personal data deletion requests and a platform admin Offboarding tab with contract dates, safeguards, deletion previews, and approvals.
+- Added export tracking on product pages and a Download action in completion notifications.
+- Added a session expiry banner and automatic retries for temporary session renewal failures.
+- Published the EU eIFU and EUDAMED URL guide on the marketing blog.
+
+### Updated
+
+- Redesigned workspace pages, product details, workflows, reports, Analytics, settings, support, platform administration, and documentation.
+- Let admins edit product details, assign projects, and resolve duplicate plan numbers during import review.
+- Consolidated export menus and moved workbook import metadata to a hidden sheet while retaining support for older exports.
+- Switched billing to monthly only, added invoice reminders, and let platform admins retry usage events that require manual correction.
+- Updated the Terms of Service to describe monthly platform and storage fees and per-report download charges.
+- Added pull request checks, dependency audits, and a seven-day minimum release age for new package versions.
+- Updated monorepo package versions to `0.13.0`.
+
+### Fixed
+
+- Restored sheet loading and accurate redline counts for workbooks saved in the legacy format.
+- Counted sheet reorders in redlines and restored the ascending, descending, and unsorted column cycle.
+- Protected unsaved import edits on dismissal and blocked dismissal while changes are being checked.
+- Restored the product editor lock while your export is queued or processing, without blocking other products.
+- Reset product, project, and department searches to page one, including lists inside projects and departments.
+- Included workflows ready to complete in the product's In progress filter.
+- Fixed session recovery after failed retries, excluded pending invoices from due notices, and resized Analytics charts when data replaces an empty state.
+
 ## [0.12.0] - 2026-12-01
 
 ### Added

@@ -636,7 +636,10 @@ function DepartmentsPage() {
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
               <WorkspaceTableSearchInput
                 value={searchInput}
-                onChange={setSearchInput}
+                onChange={(next) => {
+                  setSearchInput(next);
+                  if (listState.query.page !== 1) listState.setPage(1);
+                }}
                 placeholder="Search departments"
                 matchCount={debouncedSearch && !isLoading ? totalCount : undefined}
                 className="w-full max-w-[260px] min-w-0"

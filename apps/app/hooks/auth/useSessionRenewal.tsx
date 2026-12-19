@@ -129,7 +129,7 @@ export function SessionRenewalProvider({
     retryingRef.current = true;
     clearRetryTimer();
     try {
-      await auth.signinSilent();
+      if (!(await auth.signinSilent())) return;
       pendingRetryRef.current = false;
       setSessionExpired(false);
     } catch (error) {
@@ -150,7 +150,7 @@ export function SessionRenewalProvider({
   const renewSession = React.useCallback(
     async (source: RenewSource = "manual") => {
       try {
-        await auth.signinSilent();
+        if (!(await auth.signinSilent())) return false;
         pendingRetryRef.current = false;
         clearRetryTimer();
         setSessionExpired(false);
@@ -163,6 +163,21 @@ export function SessionRenewalProvider({
     },
     [auth, clearRetryTimer, handleFailure, scheduleTransientRetry],
   );
+
+  React.useEffect(() => {
+    if (auth.error?.source === "signinRedirect" && recoveringRef.current) {
+      recoveringRef.current = false;
+      setIsRedirecting(false);
+    }
+    if (auth.error?.source !== "signinSilent") return;
+
+    const error = auth.error.innerError ?? auth.error;
+    const retry = pendingRetryRef.current;
+    handleFailure(error, retry ? "auto" : "manual", {
+      captureTelemetry: !retry || classifyRenewalError(error).kind === "terminal",
+    });
+    scheduleTransientRetry();
+  }, [auth.error, handleFailure, scheduleTransientRetry]);
 
   React.useEffect(() => {
     const onSilentRenewError = (error: Error) => {

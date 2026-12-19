@@ -879,7 +879,7 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
           <ProductTeamMenu
             productId={productId}
             team={productCoreData}
-            canManageTeam={canManageTeam}
+            canManageTeam={canManageTeam && !isExportLocked}
           />
         ) : null}
 

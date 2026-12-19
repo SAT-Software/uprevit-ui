@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useState } from "react";
 import { Alert02Icon, AlertCircleIcon, FolderAddIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
@@ -77,8 +77,13 @@ interface ProductImportDetailsSheetProps {
 }
 
 export function ProductImportDetailsSheet({ row, onOpenChange, onCloseAutoFocus, ...props }: ProductImportDetailsSheetProps) {
+  const [pending, setPending] = useState({ dirty: false, saving: false });
+  const handleOpenChange = (open: boolean) => {
+    if (!open && (pending.saving || (pending.dirty && !window.confirm("Discard your unsaved changes to this product?")))) return;
+    onOpenChange(open);
+  };
   return (
-    <Sheet open={!!row} onOpenChange={onOpenChange}>
+    <Sheet open={!!row} onOpenChange={handleOpenChange}>
       <SheetContent
         className="flex flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-[520px] dark:border-edge-2"
         onCloseAutoFocus={onCloseAutoFocus}
@@ -90,7 +95,7 @@ export function ProductImportDetailsSheet({ row, onOpenChange, onCloseAutoFocus,
           ) : null}
           <SheetDescription className="sr-only">Review and fix what the import read for this product</SheetDescription>
         </SheetHeader>
-        {row && <ProductImportDetailsForm key={row.product.row} row={row} onClose={() => onOpenChange(false)} {...props} />}
+        {row && <ProductImportDetailsForm key={row.product.row} row={row} onPendingChange={setPending} onClose={() => onOpenChange(false)} {...props} />}
       </SheetContent>
     </Sheet>
   );
@@ -102,7 +107,12 @@ function ProductImportDetailsForm({
   onSave,
   onAssignProject,
   onClose,
-}: Omit<ProductImportDetailsSheetProps, "row" | "onOpenChange" | "onCloseAutoFocus"> & { row: ImportRow; onClose: () => void }) {
+  onPendingChange,
+}: Omit<ProductImportDetailsSheetProps, "row" | "onOpenChange" | "onCloseAutoFocus"> & {
+  row: ImportRow;
+  onClose: () => void;
+  onPendingChange: (pending: { dirty: boolean; saving: boolean }) => void;
+}) {
   const id = useId();
   const { product } = row;
   const [draft, setDraft] = useState<ImportedProduct>(product);
@@ -114,6 +124,10 @@ function ProductImportDetailsForm({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const dirty = JSON.stringify(draft) !== JSON.stringify(product);
+  useLayoutEffect(() => {
+    onPendingChange({ dirty, saving });
+    return () => onPendingChange({ dirty: false, saving: false });
+  }, [dirty, onPendingChange, saving]);
   const customFields = draft.custom_fields.filter((field) => !excludedColumns.has(field.label));
   const dateErrors = draft.issues.some((issue) => issue.field === "target_date") ? fieldErrors(row.issues, "target_date") : [];
   const errorCount = row.issues.filter((issue) => issue.level === "error").length;

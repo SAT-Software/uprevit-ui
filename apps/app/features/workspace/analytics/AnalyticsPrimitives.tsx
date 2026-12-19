@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight02Icon,
   InformationCircleIcon,
@@ -276,11 +276,15 @@ export function percentOf(value: number, max: number) {
 }
 
 export function useElementSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
+  const ref = useRef<T | null>(null);
+  const [element, setElement] = useState<T | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
+  const setRef = useCallback((node: T | null) => {
+    ref.current = node;
+    setElement(node);
+  }, []);
 
   useEffect(() => {
-    const element = ref.current;
     if (!element) return;
     const observer = new ResizeObserver(([entry]) =>
       setSize({
@@ -290,9 +294,9 @@ export function useElementSize<T extends HTMLElement>() {
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [element]);
 
-  return [ref, size] as const;
+  return [setRef, size, ref] as const;
 }
 
 export const ANALYTICS_BAR_LINK_CLASS =
