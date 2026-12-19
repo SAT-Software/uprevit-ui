@@ -4,6 +4,7 @@ This guide provides instructions and conventions for agents operating in the upr
 
 - Use PNPM not npm or npx
 - Use git flow for branching strategis
+- Never delete any branch (local or remote), including merged ones: merge with `gh pr merge <n> --merge --match-head-commit <sha>` and never pass `--delete-branch`.
 - While creating file and folders look at the similar exsisting ones on how we write thier name and where do we place them
 - Use shadcn/ui components
 - Prefix custom components with the function (e.g., `ArchiveProductDialog`)
