@@ -3,8 +3,9 @@ import { useAuth } from "react-oidc-context";
 import { getResponseError } from "@/lib/api-error";
 import type { BillingChargebeeDetail } from "@/types/billing";
 
-export function useGetBillingChargebee() {
+export function useGetBillingChargebee(options?: { enabled?: boolean }) {
   const auth = useAuth();
+  const enabled = options?.enabled ?? true;
 
   return useQuery({
     queryKey: ["billing", "chargebee"],
@@ -27,6 +28,6 @@ export function useGetBillingChargebee() {
       const json = await response.json();
       return json.data as BillingChargebeeDetail;
     },
-    enabled: auth.isAuthenticated,
+    enabled: auth.isAuthenticated && enabled,
   });
 }

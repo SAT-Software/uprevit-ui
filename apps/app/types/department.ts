@@ -14,3 +14,23 @@ export interface Department {
   isArchived?: boolean | null;
   auditLogs?: AuditLog[];
 }
+
+export interface DepartmentUser {
+  _id: string;
+  name: string;
+  email: string;
+  profileAvatar?: string;
+}
+
+export interface DepartmentsProps {
+  _id: string;
+  image?: string;
+  department_name: string;
+  department_description: string;
+  date?: string;
+  manager?: string;
+  users?: DepartmentUser[];
+  members?: { name: string; src: string }[];
+  membersCount?: number;
+  auditLogs?: { actionAt: string; action: string }[];
+}

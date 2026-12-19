@@ -13,7 +13,7 @@ function Checkbox({
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "peer border-input data-[state=checked]:bg-ring data-[state=checked]:text-primary-foreground data-[state=checked]:border-ring focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 disabled:data-[state=checked]:bg-muted disabled:data-[state=checked]:border-border disabled:data-[state=checked]:text-muted-foreground",
+        "peer border-stroke-strong bg-card dark:border-edge-4 dark:bg-surface-2 data-[state=checked]:border-invert data-[state=checked]:bg-invert data-[state=checked]:text-invert-foreground dark:data-[state=checked]:border-invert dark:data-[state=checked]:bg-invert dark:data-[state=checked]:text-invert-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-[color,background-color,border-color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 disabled:data-[state=checked]:border-border disabled:data-[state=checked]:bg-muted disabled:data-[state=checked]:text-muted-foreground dark:disabled:data-[state=checked]:border-edge-2 dark:disabled:data-[state=checked]:bg-surface-3 dark:disabled:data-[state=checked]:text-muted-foreground",
         className,
       )}
       {...props}
@@ -29,6 +29,7 @@ function Checkbox({
             viewBox="0 0 9 9"
             fill="currentcolor"
             xmlns="http://www.w3.org/2000/svg"
+            className="size-[9px] text-current"
           >
             <path
               fillRule="evenodd"
@@ -43,6 +44,7 @@ function Checkbox({
             viewBox="0 0 9 9"
             fill="currentcolor"
             xmlns="http://www.w3.org/2000/svg"
+            className="size-[9px] text-current"
           >
             <path
               fillRule="evenodd"

@@ -22,9 +22,11 @@ import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 import {
   Cancel01Icon,
   CheckmarkCircle01Icon,
-  PropertyEditIcon,
+  PencilEdit02Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import { cn } from "@uprevit/ui/lib/utils";
+import { PRODUCT_ICON_ACTION_CLASS } from "../ProductTabPrimitives";
 import { LabelTagImageUpload } from "./LabelTagImageUpload";
 import { useProductAccess } from "@/hooks/product/useProductAccess";
 
@@ -48,14 +50,25 @@ export default function DialogEditLabelTag({
   productId,
   labelTag,
   isContentLocked = false,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  hideTrigger = false,
 }: {
   productId: string;
   labelTag: LabelTagItem;
   isContentLocked?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }) {
   const { lockedMessage } = useProductAccess();
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = (nextOpen: boolean) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(nextOpen);
+    controlledOnOpenChange?.(nextOpen);
+  };
   const [uploadingImage, setUploadingImage] = useState(false);
   const [newLabelTagImage, setNewLabelTagImage] = useState<File | null>(null);
   const [removeLabelTagImage, setRemoveLabelTagImage] = useState(false);
@@ -156,30 +169,33 @@ export default function DialogEditLabelTag({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span
-            className="inline-flex"
-            tabIndex={isContentLocked ? 0 : undefined}
-          >
-            <DialogTrigger asChild>
-              <Button
-                size="icon-xs"
-                variant="outline"
-                disabled={isContentLocked}
-                aria-label="Edit label"
-              >
-                <Icon icon={PropertyEditIcon} size={14} strokeWidth={2} />
-              </Button>
-            </DialogTrigger>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="bottom">
-          {isContentLocked
-            ? lockedMessage
-            : "Edit label"}
-        </TooltipContent>
-      </Tooltip>
+      {!hideTrigger && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span
+              className="inline-flex"
+              tabIndex={isContentLocked ? 0 : undefined}
+            >
+              <DialogTrigger asChild>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  disabled={isContentLocked}
+                  aria-label="Edit label"
+                  className={cn(PRODUCT_ICON_ACTION_CLASS, "size-7 rounded-md text-fg-secondary")}
+                >
+                  <Icon icon={PencilEdit02Icon} size={13} strokeWidth={1.9} />
+                </Button>
+              </DialogTrigger>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            {isContentLocked
+              ? lockedMessage
+              : "Edit label"}
+          </TooltipContent>
+        </Tooltip>
+      )}
       <AppDialogContent
         title="Edit Label"
         description="Edit the label details and upload a new image."

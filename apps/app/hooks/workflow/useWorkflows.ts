@@ -45,7 +45,7 @@ export type WorkflowListParams = {
   page: number;
   limit: number;
   search?: string;
-  status?: WorkflowStatus;
+  status?: WorkflowStatus | "in_progress";
   productLineageId?: string;
 };
 
@@ -73,23 +73,68 @@ export function useWorkflows(params: WorkflowListParams, enabled = true) {
 
   return useQuery({
     queryKey: [...WORKFLOWS_QUERY_KEY, "list", params],
-    queryFn: ({ signal }) => {
-      const search = new URLSearchParams({
-        view: params.view,
-        page: String(params.page),
-        limit: String(params.limit),
-      });
-      if (params.search) search.set("search", params.search);
-      if (params.status) search.set("status", params.status);
-      if (params.productLineageId)
-        search.set("productLineageId", params.productLineageId);
+    queryFn: async ({ signal }) => {
+      const { page, limit, status } = params;
+      const fetchPage = (
+        filter: WorkflowStatus | undefined,
+        pageNumber: number,
+        size: number,
+      ) => {
+        const search = new URLSearchParams({
+          view: params.view,
+          page: String(pageNumber),
+          limit: String(size),
+        });
+        if (params.search) search.set("search", params.search);
+        if (filter) search.set("status", filter);
+        if (params.productLineageId)
+          search.set("productLineageId", params.productLineageId);
 
-      return workflowRequest<GetWorkflowsResponse>(
-        `?${search.toString()}`,
-        auth,
-        "Failed to fetch workflows",
-        { signal },
+        return workflowRequest<GetWorkflowsResponse>(
+          `?${search}`,
+          auth,
+          "Failed to fetch workflows",
+          { signal },
+        );
+      };
+      if (status !== "in_progress") return fetchPage(status, page, limit);
+
+      const end = page * limit;
+      const fetchThroughPage = async (filter: WorkflowStatus) => {
+        const size = Math.min(end, 100);
+        const { result } = await fetchPage(filter, 1, size);
+        const { totalCount } = result.pagination;
+        const workflows = [...result.workflows];
+        for (let i = 2; (i - 1) * size < Math.min(totalCount, end); i++) {
+          const next = await fetchPage(filter, i, size);
+          workflows.push(...next.result.workflows);
+        }
+        return { workflows, totalCount };
+      };
+      const [review, ready] = await Promise.all([
+        fetchThroughPage("in_review"),
+        fetchThroughPage("ready_to_complete"),
+      ]);
+      const totalCount = review.totalCount + ready.totalCount;
+      const totalPages = Math.ceil(totalCount / limit);
+      const workflows = [...review.workflows, ...ready.workflows].sort(
+        (a, b) =>
+          Date.parse(b.dates.createdAt) - Date.parse(a.dates.createdAt) ||
+          b._id.localeCompare(a._id),
       );
+      return {
+        result: {
+          workflows: workflows.slice(end - limit, end),
+          pagination: {
+            currentPage: page,
+            totalPages,
+            totalCount,
+            limit,
+            hasNextPage: page < totalPages,
+            hasPrevPage: page > 1,
+          },
+        },
+      };
     },
     placeholderData: keepPreviousData,
     enabled: auth.isAuthenticated && enabled,
@@ -435,9 +480,8 @@ function useDiscussionMutation<TVariables>(
     onError: (error) => {
       toast.error(getErrorMessage(error, messages.error));
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: WORKFLOWS_QUERY_KEY });
-    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: WORKFLOWS_QUERY_KEY }),
   });
 }
 
@@ -453,6 +497,21 @@ export function useAddWorkflowComment(workflowId: string) {
       body,
     }),
     { success: "Comment added", error: "Failed to add comment" },
+  );
+}
+
+export function useReplyToDiscussion(workflowId: string) {
+  return useDiscussionMutation(
+    workflowId,
+    ({
+      itemId,
+      ...body
+    }: {
+      itemId: string;
+      body: string;
+      attachments?: string[];
+    }) => ({ path: `/${itemId}/replies`, body }),
+    { success: "Reply added", error: "Failed to add reply" },
   );
 }
 

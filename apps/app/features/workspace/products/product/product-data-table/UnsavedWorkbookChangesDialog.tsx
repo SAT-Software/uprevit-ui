@@ -5,13 +5,7 @@ import { Dialog, DialogClose } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Spinner } from "@uprevit/ui/components/ui/spinner";
-import { Icon } from "@uprevit/ui/components/common/Icon";
-import {
-  Alert01Icon,
-  Cancel01Icon,
-  CloudUploadIcon,
-  Delete02Icon,
-} from "@hugeicons/core-free-icons";
+import { Alert01Icon } from "@hugeicons/core-free-icons";
 
 interface UnsavedWorkbookChangesDialogProps {
   open: boolean;
@@ -55,60 +49,53 @@ export function UnsavedWorkbookChangesDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <AppDialogContent
-        title="Unsaved Changes"
-        description={`You have unsaved changes in ${tabLabel}. Save, discard, or cancel before leaving.`}
-        variant="confirm-destructive"
-        size="md"
+        title="Unsaved changes"
+        variant="confirm-warning"
+        size="sm"
         confirmContent={{
-          heading: "You have unsaved changes",
-          message: (
-            <>
-              Your edits in <strong>{tabLabel}</strong> are not saved yet. Use
-              <strong> Save</strong> in the toolbar, or choose an option below
-              before you leave this page.
-            </>
-          ),
+          heading: `Unsaved changes in ${tabLabel}`,
+          message:
+            "Save, discard, or cancel before leaving. Unsaved edits will be lost if you discard them.",
           icon: Alert01Icon,
         }}
         footer={
-          <>
-            <DialogClose asChild>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onCancel}
-                disabled={isBusy}
-              >
-                <Icon icon={Cancel01Icon} size={16} strokeWidth={2} />
-                Stay on page
-              </Button>
-            </DialogClose>
+          <div className="flex w-full items-center justify-between gap-2">
             <Button
               type="button"
-              variant="destructive"
+              variant="ghost"
               size="sm"
               onClick={handleDiscard}
               disabled={isBusy}
+              className="h-[34px] rounded-md px-3 text-body-s text-destructive hover:bg-destructive-soft hover:text-destructive"
             >
-              <Icon icon={Delete02Icon} size={16} strokeWidth={2} />
-              Discard &amp; Continue
+              Discard
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSave}
-              disabled={isBusy}
-              aria-busy={isBusy}
-            >
-              {isBusy ? (
-                <Spinner />
-              ) : (
-                <Icon icon={CloudUploadIcon} size={16} strokeWidth={2} />
-              )}
-              {isBusy ? "Saving…" : "Save & Continue"}
-            </Button>
-          </>
+            <div className="flex items-center gap-2">
+              <DialogClose asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onCancel}
+                  disabled={isBusy}
+                  className="h-[34px] rounded-md px-3.5 text-body-s"
+                >
+                  Cancel
+                </Button>
+              </DialogClose>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleSave}
+                disabled={isBusy}
+                aria-busy={isBusy}
+                className="h-[34px] rounded-md px-3.5 text-body-s"
+              >
+                {isBusy ? <Spinner className="size-3.5" /> : null}
+                {isBusy ? "Saving…" : "Save & leave"}
+              </Button>
+            </div>
+          </div>
         }
       />
     </Dialog>

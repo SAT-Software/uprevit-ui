@@ -63,6 +63,25 @@ export function useSupportTickets(config: SupportConfig | undefined, enabled: bo
   });
 }
 
+export function useSupportTicketFirstMessage(
+  config: SupportConfig | undefined,
+  ticketId: string,
+  enabled: boolean,
+) {
+  const { principal, getConversations } = useSupportConversationsClient(config);
+  return useQuery({
+    queryKey: ["support", "first-message", principal, ticketId],
+    queryFn: async () => {
+      const result = await getConversations().getMessages(ticketId);
+      getConversations();
+      if (!result) throw new Error(UNAVAILABLE_MESSAGE);
+      return result.messages[0]?.content ?? "";
+    },
+    enabled: enabled && Boolean(config?.identityHash),
+    staleTime: Infinity,
+  });
+}
+
 export function useSupportTicketMessages(
   config: SupportConfig | undefined,
   ticketId: string | null,

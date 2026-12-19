@@ -68,7 +68,7 @@ function WorkflowNoteForm({
 
   return (
     <form id={formId} onSubmit={handleSubmit} noValidate>
-      <FieldGroup className="px-4 pb-4">
+      <FieldGroup className="gap-4 px-5 pb-5">
         {children}
         <Field data-invalid={showError && !!error}>
           <FormFieldLabel
@@ -77,7 +77,7 @@ function WorkflowNoteForm({
             tooltip={noteTooltip}
             optional={!required}
           />
-          <InputGroup size="md" className="bg-background">
+          <InputGroup size="md">
             <InputGroupTextarea
               id={`${formId}-note`}
               placeholder={notePlaceholder}
@@ -94,8 +94,14 @@ function WorkflowNoteForm({
             />
           </InputGroup>
           {attachmentsWorkflowId ? (
-            <div className="flex flex-wrap items-start gap-2">
-              <WorkflowAttachButton uploads={uploads} disabled={disabled} />
+            <div className="flex flex-col gap-2 pt-0.5">
+              <div>
+                <WorkflowAttachButton
+                  uploads={uploads}
+                  disabled={disabled}
+                  label="Attach image"
+                />
+              </div>
               <WorkflowAttachmentUploadList
                 uploads={uploads}
                 disabled={disabled}

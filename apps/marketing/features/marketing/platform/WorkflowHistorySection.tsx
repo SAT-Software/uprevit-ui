@@ -129,7 +129,7 @@ function ImmutableDecisionHistoryCard({ reduceMotion }: { reduceMotion: boolean 
             <span className="font-ui text-[12px] font-semibold text-foreground">
               Decision timeline
             </span>
-            <span className="rounded-md border border-stroke-primary bg-subtle px-2 py-0.5 font-mono text-[10px] text-muted-foreground dark:border-edge-2 dark:bg-surface-3">
+            <span className="rounded-md border border-stroke-primary bg-subtle px-2 py-0.5 font-ui tabular-nums text-[10px] text-muted-foreground dark:border-edge-2 dark:bg-surface-3">
               WF-042
             </span>
           </div>
@@ -377,7 +377,7 @@ function AdvancedWorkflowSearchCard({ reduceMotion }: { reduceMotion: boolean })
                   transition={{ duration: 0.28, ease: EASE_OUT }}
                   className="flex min-h-8 items-center gap-2"
                 >
-                  <span className="w-11 shrink-0 font-mono text-[9.5px] uppercase text-muted-foreground">
+                  <span className="w-11 shrink-0 font-ui tabular-nums text-[9.5px] uppercase text-muted-foreground">
                     {idx === 0 ? "Where" : joinLabel}
                   </span>
                   <div className="flex min-h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-separator bg-subtle/50 px-2.5 font-ui text-[11px] dark:border-edge-1 dark:bg-surface-3/30">

@@ -1,13 +1,9 @@
 "use client";
 
-import { cn } from "@uprevit/ui/lib/utils";
 import { type UIEvent, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
-import { PlatformAuditLogsTimeline } from "@/features/platform-admin/PlatformAuditLogsTimeline";
-import { useGetPlatformAuditLogsInfinite } from "@/hooks/platform-admin/useGetPlatformAuditLogsInfinite";
 import {
-  FilterVerticalIcon,
+  Cancel01Icon,
   ProfileIcon,
   Refresh04Icon,
   Search02Icon,
@@ -33,11 +29,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@uprevit/ui/components/ui/tooltip";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@uprevit/ui/components/ui/input-group";
+import { cn } from "@uprevit/ui/lib/utils";
+import { PlatformAuditLogsTimeline } from "@/features/platform-admin/PlatformAuditLogsTimeline";
+import { useGetPlatformAuditLogsInfinite } from "@/hooks/platform-admin/useGetPlatformAuditLogsInfinite";
 
 const statusFilters = [
   { value: "all", label: "All statuses" },
@@ -69,7 +63,7 @@ export function PlatformAuditLogsSheet({
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(search);
-    }, 600);
+    }, 450);
 
     return () => window.clearTimeout(timer);
   }, [search]);
@@ -99,6 +93,7 @@ export function PlatformAuditLogsSheet({
   } = useGetPlatformAuditLogsInfinite(filters);
 
   const logs = data?.pages.flatMap((page) => page.items) ?? [];
+  const totalCount = data?.pages?.[0]?.pagination?.total;
 
   const handleRefreshLogs = () => {
     void queryClient.invalidateQueries({
@@ -126,70 +121,65 @@ export function PlatformAuditLogsSheet({
           <SheetTrigger asChild>
             {trigger ?? (
               <Button type="button" variant="outline" size="sm">
-                <Icon icon={ProfileIcon} size={16} strokeWidth={2} />
+                <Icon icon={ProfileIcon} size={14} strokeWidth={1.8} />
                 Logs
               </Button>
             )}
           </SheetTrigger>
         </TooltipTrigger>
-        <TooltipContent>Show platform audit logs</TooltipContent>
+        <TooltipContent>{tooltip}</TooltipContent>
       </Tooltip>
       <SheetContent
-        className="flex flex-col gap-0 overflow-hidden p-0"
+        className="flex flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-[460px] dark:border-edge-2"
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
-        <SheetHeader>
-          <SheetTitle>{title}</SheetTitle>
-          <InfoTooltip
-            className="mt-0.5"
-            ContentClassName="z-105"
-            content={tooltip}
-          />
+        <SheetHeader className="static flex h-auto w-full shrink-0 flex-row items-center gap-2 border-b border-separator bg-card px-5 py-3.5 pr-12">
+          <SheetTitle className="font-sans text-[15px] leading-5 font-semibold text-foreground">
+            {title}
+          </SheetTitle>
         </SheetHeader>
-        <div
-          ref={setPortalContainer}
-          className="flex min-h-0 flex-1 flex-col overflow-hidden pt-10"
-        >
-          <div className="flex h-10 shrink-0 items-center justify-start gap-2 border-b bg-background px-2">
-            <InputGroup className="w-full">
-              <InputGroupInput
+        <div ref={setPortalContainer} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex shrink-0 items-center gap-1.5 border-b border-separator bg-subtle px-5 py-2.5 dark:bg-surface-2">
+            <div className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-sm border border-border bg-card px-2 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 dark:border-edge-3 dark:bg-surface-3">
+              <Icon
+                icon={Search02Icon}
+                size={13}
+                strokeWidth={2}
+                className="shrink-0 text-icon"
+              />
+              <input
+                type="text"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search logs…"
-                className="w-full text-sm"
+                aria-label="Search logs"
+                className="min-w-0 flex-1 bg-transparent text-label leading-4 text-foreground placeholder:text-faint-foreground focus:outline-none"
               />
-              <InputGroupAddon>
-                <Icon icon={Search02Icon} size={14} strokeWidth={2} />
-              </InputGroupAddon>
-              <InputGroupAddon
-                className="text-xs text-muted-foreground/60"
-                align="inline-end"
-              >
-                {search
-                  ? `${logs.length} result${logs.length === 1 ? "" : "s"}`
-                  : "0 results"}
-              </InputGroupAddon>
-            </InputGroup>
+              {search ? (
+                <button
+                  type="button"
+                  aria-label="Clear log search"
+                  onClick={() => setSearch("")}
+                  className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-xs text-icon transition-colors hover:bg-surface-hover hover:text-foreground"
+                >
+                  <Icon icon={Cancel01Icon} size={11} strokeWidth={2.25} />
+                </button>
+              ) : null}
+            </div>
             <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className="group w-auto shrink-0 truncate">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="flex min-w-0 items-center gap-1">
-                      <Icon
-                        icon={FilterVerticalIcon}
-                        size={14}
-                        strokeWidth={2}
-                        className="shrink-0 text-muted-foreground/60 transition-colors duration-150 ease-out group-hover:text-foreground"
-                      />
-                      <SelectValue placeholder="Status" />
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent>Filter logs by status</TooltipContent>
-                </Tooltip>
+              <SelectTrigger
+                aria-label="Filter logs by status"
+                className="h-7 w-auto shrink-0 gap-1.5 rounded-sm border-border bg-card px-2.5 text-label font-medium text-foreground shadow-none dark:border-edge-3 dark:bg-surface-3"
+              >
+                <SelectValue placeholder="All statuses" />
               </SelectTrigger>
               <SelectContent container={portalContainer} className="z-110">
                 {statusFilters.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
+                  <SelectItem
+                    key={option.value}
+                    value={option.value}
+                    className="text-label"
+                  >
                     {option.label}
                   </SelectItem>
                 ))}
@@ -201,13 +191,14 @@ export function PlatformAuditLogsSheet({
                   type="button"
                   variant="outline"
                   size="icon-xs"
+                  className="size-7 shrink-0 rounded-sm border-border bg-card text-icon shadow-none hover:bg-surface-hover hover:text-foreground dark:border-edge-3 dark:bg-surface-3 dark:hover:bg-surface-4"
                   onClick={handleRefreshLogs}
                   disabled={isFetching}
                   aria-label="Refresh logs"
                 >
                   <Icon
                     icon={Refresh04Icon}
-                    size={14}
+                    size={13}
                     strokeWidth={2}
                     className={cn(isFetching && "animate-spin")}
                   />
@@ -222,13 +213,21 @@ export function PlatformAuditLogsSheet({
           >
             <PlatformAuditLogsTimeline
               logs={logs}
-              className="w-auto py-3 pl-4 pr-2"
               isInitialLoading={isLoading}
               isFetchingNextPage={isFetchingNextPage}
               isError={isError && !data}
               onRetry={() => refetch()}
             />
           </div>
+          {!isLoading && logs.length > 0 ? (
+            <div className="flex h-10 shrink-0 items-center justify-between border-t border-separator bg-subtle px-5 text-[11.5px] leading-[14px] text-faint-foreground dark:bg-surface-2">
+              <span className="tabular-nums">
+                Showing {logs.length}
+                {typeof totalCount === "number" ? ` of ${totalCount}` : ""} events
+              </span>
+              {hasNextPage ? <span>Scroll to load more</span> : null}
+            </div>
+          ) : null}
         </div>
       </SheetContent>
     </Sheet>

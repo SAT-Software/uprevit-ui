@@ -2,11 +2,7 @@
 
 import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
-import {
-  Alert01Icon,
-  Cancel01Icon,
-  FileImportIcon,
-} from "@hugeicons/core-free-icons";
+import { Delete02Icon } from "@hugeicons/core-free-icons";
 
 interface ConfirmFileImportAlertDialogProps {
   open: boolean;
@@ -25,24 +21,22 @@ export function ConfirmFileImportAlertDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <AppDialogContent
         title="Replace this workbook?"
-        description="All sheets will be replaced by the imported workbook. This action cannot be undone."
         variant="confirm-destructive"
-        size="md"
+        size="sm"
         confirmContent={{
-          heading: "Replace this workbook?",
+          heading: "Replace all existing sheets?",
           message:
             "All sheets will be replaced by the imported workbook. This action cannot be undone.",
-          icon: Alert01Icon,
+          icon: Delete02Icon,
         }}
         primaryAction={{
           label: "Replace workbook",
           onClick: onConfirm,
-          icon: FileImportIcon,
+          variant: "destructive",
         }}
         secondaryAction={{
           label: "Cancel",
           onClick: onCancel,
-          icon: Cancel01Icon,
         }}
       />
     </Dialog>

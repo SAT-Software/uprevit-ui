@@ -4,7 +4,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
+import type { Ticket } from "posthog-js";
 import {
+  Add01Icon,
   AlertCircleIcon,
   Bug01Icon,
   Cancel01Icon,
@@ -13,23 +15,35 @@ import {
   ImageAdd01Icon,
   MessageQuestionIcon,
   SentIcon,
+  Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { Button } from "@uprevit/ui/components/ui/button";
-import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
-import { Field, FieldError } from "@uprevit/ui/components/ui/field";
 import {
-  InputGroup,
-  InputGroupInput,
-  InputGroupTextarea,
-} from "@uprevit/ui/components/ui/input-group";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@uprevit/ui/components/ui/dialog";
+import { Input } from "@uprevit/ui/components/ui/input";
+import { Spinner } from "@uprevit/ui/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@uprevit/ui/components/ui/tabs";
+import { Textarea } from "@uprevit/ui/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@uprevit/ui/components/ui/toggle-group";
-import { TooltipProvider } from "@uprevit/ui/components/ui/tooltip";
-import { FormFieldLabel } from "@/components/common/FormFieldLabel";
-import { SupportConversationsPanel } from "@/components/common/SupportConversationsPanel";
+import { cn } from "@uprevit/ui/lib/utils";
+import {
+  SupportConversationsPanel,
+  SupportTicketThread,
+} from "@/components/common/SupportConversationsPanel";
+import {
+  PRODUCT_TAB_COUNT_CLASS,
+  PRODUCT_TABS_TRIGGER_CLASS,
+  ProductTabLabel,
+} from "@/features/workspace/products/product/ProductTabPrimitives";
 import { useGetSupportConfig } from "@/hooks/support/useGetSupportConfig";
+import { useSupportTickets } from "@/hooks/support/useSupportConversations";
 import { getSupportPrincipal, useSupportPrincipal } from "@/hooks/support/useSupportPrincipal";
 import {
   SUPPORT_IMAGE_LIMIT,
@@ -52,15 +66,62 @@ const CATEGORIES: { value: SupportCategory; label: string; icon: typeof Bug01Ico
 const MESSAGE_MAX_LENGTH = 5000;
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
+const FIELD_CLASS = "h-9 rounded-md px-[11px] text-body-s shadow-none md:text-body-s";
+const FOOTER_BUTTON_CLASS = "h-[34px] rounded-md px-3.5 text-body-s font-medium";
+const DIALOG_TAB_CLASS = cn(
+  PRODUCT_TABS_TRIGGER_CLASS,
+  "h-10 gap-1.5 border-0 group-data-[orientation=horizontal]/tabs:after:bottom-0 group-data-[variant=line]/tabs-list:h-10 group-data-[variant=line]/tabs-list:pb-0 group-data-[variant=line]/tabs-list:after:bottom-0",
+);
+
+const SUPPORT_LABEL_CLASS = "text-body-s leading-4 font-medium text-foreground";
+
 type DialogTab = "new" | "conversations";
+
+function SupportField({
+  label,
+  htmlFor,
+  optional,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  optional?: boolean;
+  hint?: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          {htmlFor ? (
+            <label htmlFor={htmlFor} className={SUPPORT_LABEL_CLASS}>
+              {label}
+            </label>
+          ) : (
+            <span className={SUPPORT_LABEL_CLASS}>{label}</span>
+          )}
+          {optional ? (
+            <span className="text-label leading-[14px] text-muted-foreground">Optional</span>
+          ) : null}
+        </div>
+        {hint ? <span className="text-caption leading-[14px] text-muted-foreground">{hint}</span> : null}
+      </div>
+      {children}
+      {error ? (
+        <p id={htmlFor ? `${htmlFor}-error` : undefined} role="alert" className="text-label text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 export function SendFeedbackDialog({ children }: { children: React.ReactNode }) {
   const principal = getSupportPrincipal(useAuth());
-  return (
-    <TooltipProvider>
-      <SendFeedbackDialogContent key={principal}>{children}</SendFeedbackDialogContent>
-    </TooltipProvider>
-  );
+  return <SendFeedbackDialogContent key={principal}>{children}</SendFeedbackDialogContent>;
 }
 
 function SendFeedbackDialogContent({ children }: { children: React.ReactNode }) {
@@ -84,6 +145,8 @@ function SendFeedbackDialogContent({ children }: { children: React.ReactNode }) 
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
+  const { data: tickets, hasNextPage } = useSupportTickets(config, open);
 
   const previewUrls = useRef(new Set<string>());
   useEffect(() => {
@@ -182,233 +245,318 @@ function SendFeedbackDialogContent({ children }: { children: React.ReactNode }) 
     );
   };
 
-  const tabs = (
-    <div className="flex h-10 items-center border-b border-border px-2">
-      <Tabs value={tab} onValueChange={(value) => setTab(value as DialogTab)}>
-        <TabsList variant="line">
-          <TabsTrigger value="new">New message</TabsTrigger>
-          <TabsTrigger value="conversations">Your conversations</TabsTrigger>
-        </TabsList>
-      </Tabs>
-    </div>
-  );
-
-  const showForm = tab === "new" && !sent;
+  const ticketCount = tickets?.length;
+  const activeTicket = selectedTicket
+    ? (tickets?.find((ticket) => ticket.id === selectedTicket.id) ?? selectedTicket)
+    : null;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) {
+          setSelectedTicket(null);
+          setSent(false);
+        }
+      }}
+    >
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <AppDialogContent
-        title="Send feedback"
-        description="Report a bug, request a feature, or ask the Uprevit team a question."
-        size="xl"
-        className="ph-no-capture"
-        headerExtra={tabs}
-        primaryAction={
-          showForm
-            ? {
-                label: "Send message",
-                loadingLabel: "Sending…",
-                type: "submit",
-                form: formId,
-                loading: isSending,
-                disabled: isSending || !config?.identityHash || Boolean(unavailableReason),
-                icon: SentIcon,
-              }
-            : undefined
-        }
-        secondaryAction={
-          showForm ? { label: "Close", disabled: isSending, icon: Cancel01Icon } : undefined
-        }
-      >
-        {tab === "conversations" ? (
-          <SupportConversationsPanel config={config} enabled={open && tab === "conversations"} />
-        ) : sent ? (
-          <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-            <div className="flex size-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
-              <Icon icon={CheckmarkCircle02Icon} size={24} strokeWidth={2} />
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm font-medium">Message sent</p>
-              <p className="max-w-sm text-sm text-muted-foreground">
-                Thanks for reaching out. Replies from the Uprevit team will appear under Your conversations.
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Button type="button" variant="secondary" size="sm" onClick={() => setSent(false)}>
-                Send another
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => {
-                  setSent(false);
-                  setTab("conversations");
-                }}
-              >
-                View conversations
-              </Button>
-            </div>
-          </div>
+      <DialogContent className="ph-no-capture flex h-[min(740px,90vh)] max-h-[90vh] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[620px]">
+        {activeTicket ? (
+          <SupportTicketThread
+            key={activeTicket.id}
+            config={config}
+            ticket={activeTicket}
+            onBack={() => setSelectedTicket(null)}
+          />
         ) : (
-          <form id={formId} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5 p-4">
-            {unavailableReason || error ? (
-              <div
-                role="alert"
-                className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
-              >
-                <Icon icon={AlertCircleIcon} size={16} strokeWidth={2} className="mt-0.5 shrink-0 text-destructive" />
-                <p>{unavailableReason ?? error}</p>
+          <>
+            <div className="flex shrink-0 items-start justify-between gap-4 px-[22px] pt-[18px] pb-3.5">
+              <div className="flex min-w-0 flex-col gap-[3px]">
+                <DialogTitle className="font-sans text-[17px] leading-[22px] font-semibold tracking-[-0.015em] text-foreground">
+                  Contact support
+                </DialogTitle>
+                <DialogDescription className="text-body-s leading-[18px] text-muted-foreground">
+                  {tab === "new"
+                    ? "Report a bug, request a feature, or ask the Uprevit team a question."
+                    : "Track your open support requests and replies from the Uprevit team."}
+                </DialogDescription>
               </div>
-            ) : null}
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Field data-invalid={Boolean(fieldErrors.name)}>
-                <FormFieldLabel htmlFor={`${id}-name`} label="Name" />
-                <InputGroup size="md" className="bg-background">
-                  <InputGroupInput
-                    id={`${id}-name`}
-                    value={resolvedName}
-                    onChange={(event) => setName(event.target.value)}
-                    disabled={isSending}
-                    aria-invalid={Boolean(fieldErrors.name)}
-                    autoComplete="name"
-                  />
-                </InputGroup>
-                <FieldError>{fieldErrors.name}</FieldError>
-              </Field>
-              <Field data-invalid={Boolean(fieldErrors.email)}>
-                <FormFieldLabel
-                  htmlFor={`${id}-email`}
-                  label="Email"
-                  tooltip="We reply to this address if you are not in the app."
-                />
-                <InputGroup size="md" className="bg-background">
-                  <InputGroupInput
-                    id={`${id}-email`}
-                    type="email"
-                    value={resolvedEmail}
-                    onChange={(event) => setEmail(event.target.value)}
-                    disabled={isSending}
-                    aria-invalid={Boolean(fieldErrors.email)}
-                    autoComplete="email"
-                  />
-                </InputGroup>
-                <FieldError>{fieldErrors.email}</FieldError>
-              </Field>
+              <DialogClose asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Close dialog"
+                  className="size-7 shrink-0 rounded-md text-icon hover:bg-surface-hover hover:text-foreground"
+                >
+                  <Icon icon={Cancel01Icon} size={15} strokeWidth={2} />
+                </Button>
+              </DialogClose>
             </div>
 
-            <Field>
-              <FormFieldLabel label="Category" />
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                value={category}
-                onValueChange={(value) => value && setCategory(value as SupportCategory)}
-                disabled={isSending}
-                className="grid grid-cols-3 gap-2"
+            <Tabs
+              value={tab}
+              onValueChange={(value) => {
+                setTab(value as DialogTab);
+                setSent(false);
+              }}
+              className="shrink-0 gap-0 px-[22px] shadow-[inset_0_-1px_0_var(--color-separator)]"
+            >
+              <TabsList
+                variant="line"
+                className="h-10 justify-start gap-5 bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-10"
               >
-                {CATEGORIES.map((option) => (
-                  <ToggleGroupItem key={option.value} value={option.value} className="h-9">
-                    <Icon icon={option.icon} size={16} strokeWidth={2} />
-                    {option.label}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </Field>
+                <TabsTrigger value="new" className={DIALOG_TAB_CLASS}>
+                  <ProductTabLabel>New message</ProductTabLabel>
+                </TabsTrigger>
+                <TabsTrigger value="conversations" className={DIALOG_TAB_CLASS}>
+                  <ProductTabLabel>Your conversations</ProductTabLabel>
+                  {ticketCount ? (
+                    <span className={cn(PRODUCT_TAB_COUNT_CLASS, "font-sans")}>
+                      {hasNextPage ? `${ticketCount}+` : ticketCount}
+                    </span>
+                  ) : null}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
 
-            <Field>
-              <FormFieldLabel htmlFor={`${id}-title`} label="Title" optional />
-              <InputGroup size="md" className="bg-background">
-                <InputGroupInput
-                  id={`${id}-title`}
-                  value={title}
-                  maxLength={150}
-                  placeholder="A short summary"
-                  onChange={(event) => setTitle(event.target.value)}
-                  disabled={isSending}
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {tab === "conversations" ? (
+                <SupportConversationsPanel
+                  config={config}
+                  enabled={open}
+                  onSelect={setSelectedTicket}
                 />
-              </InputGroup>
-            </Field>
+              ) : sent ? (
+                <div className="flex min-h-full flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+                  <div className="flex size-11 items-center justify-center rounded-full bg-success-soft text-success dark:bg-success/15">
+                    <Icon icon={CheckmarkCircle02Icon} size={22} strokeWidth={1.8} />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <p className="text-body-m font-semibold text-foreground">Message sent</p>
+                    <p className="max-w-sm text-label leading-[18px] text-muted-foreground">
+                      Thanks for reaching out. Replies from the Uprevit team will appear under Your conversations.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <form id={formId} onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 px-[22px] py-5">
+                  {unavailableReason || error ? (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2.5 text-body-s text-destructive-strong dark:bg-destructive/10"
+                    >
+                      <Icon icon={AlertCircleIcon} size={15} strokeWidth={1.8} className="mt-px shrink-0" />
+                      <p>{unavailableReason ?? error}</p>
+                    </div>
+                  ) : null}
 
-            <Field data-invalid={Boolean(fieldErrors.message)}>
-              <FormFieldLabel htmlFor={`${id}-message`} label="Message" />
-              <InputGroup className="bg-background">
-                <InputGroupTextarea
-                  id={`${id}-message`}
-                  value={message}
-                  maxLength={MESSAGE_MAX_LENGTH}
-                  rows={6}
-                  placeholder="What happened, what did you expect, and how can we reproduce it?"
-                  onChange={(event) => setMessage(event.target.value)}
-                  disabled={isSending}
-                  aria-invalid={Boolean(fieldErrors.message)}
-                />
-              </InputGroup>
-              <FieldError>{fieldErrors.message}</FieldError>
-            </Field>
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <SupportField label="Name" htmlFor={`${id}-name`} error={fieldErrors.name}>
+                      <Input
+                        id={`${id}-name`}
+                        value={resolvedName}
+                        onChange={(event) => setName(event.target.value)}
+                        disabled={isSending}
+                        aria-invalid={Boolean(fieldErrors.name)}
+                        aria-describedby={fieldErrors.name ? `${id}-name-error` : undefined}
+                        autoComplete="name"
+                        className={FIELD_CLASS}
+                      />
+                    </SupportField>
+                    <SupportField
+                      label="Email"
+                      htmlFor={`${id}-email`}
+                      hint="For replies by email"
+                      error={fieldErrors.email}
+                    >
+                      <Input
+                        id={`${id}-email`}
+                        type="email"
+                        value={resolvedEmail}
+                        onChange={(event) => setEmail(event.target.value)}
+                        disabled={isSending}
+                        aria-invalid={Boolean(fieldErrors.email)}
+                        aria-describedby={fieldErrors.email ? `${id}-email-error` : undefined}
+                        autoComplete="email"
+                        className={FIELD_CLASS}
+                      />
+                    </SupportField>
+                  </div>
 
-            <Field>
-              <FormFieldLabel
-                label="Screenshots"
-                tooltip="Only the images you add here are sent. Nothing is captured automatically."
-                optional
-              />
-              <div className="flex flex-wrap gap-2">
-                {images.map((image) => (
-                  <div
-                    key={image.localId}
-                    className="relative size-20 overflow-hidden rounded-lg border border-border bg-muted"
+                  <SupportField label="Category">
+                    <ToggleGroup
+                      type="single"
+                      aria-label="Category"
+                      value={category}
+                      onValueChange={(value) => {
+                        if (value) setCategory(value as SupportCategory);
+                      }}
+                      disabled={isSending}
+                      className="grid grid-cols-3 gap-2"
+                    >
+                      {CATEGORIES.map((option) => (
+                        <ToggleGroupItem
+                          key={option.value}
+                          value={option.value}
+                          className="h-[38px] gap-[7px] border border-stroke-primary bg-subtle text-body-s font-normal text-muted-foreground transition-colors duration-150 ease-out hover:bg-subtle hover:text-foreground focus-visible:ring-2 data-[state=on]:border-[1.5px] data-[state=on]:border-foreground data-[state=on]:bg-card data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-[0_1px_2px_rgb(0_0_0/0.05)] dark:border-edge-2 dark:bg-surface-2 dark:data-[state=on]:bg-surface-3 [&_svg]:size-[15px]"
+                        >
+                          <Icon icon={option.icon} size={15} strokeWidth={1.7} />
+                          {option.label}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </SupportField>
+
+                  <SupportField label="Title" htmlFor={`${id}-title`} optional>
+                    <Input
+                      id={`${id}-title`}
+                      value={title}
+                      maxLength={150}
+                      placeholder="A short summary"
+                      onChange={(event) => setTitle(event.target.value)}
+                      disabled={isSending}
+                      className={FIELD_CLASS}
+                    />
+                  </SupportField>
+
+                  <SupportField label="Message" htmlFor={`${id}-message`} error={fieldErrors.message}>
+                    <Textarea
+                      id={`${id}-message`}
+                      value={message}
+                      maxLength={MESSAGE_MAX_LENGTH}
+                      placeholder="What happened, what did you expect, and how can we reproduce it?"
+                      onChange={(event) => setMessage(event.target.value)}
+                      disabled={isSending}
+                      aria-invalid={Boolean(fieldErrors.message)}
+                      aria-describedby={fieldErrors.message ? `${id}-message-error` : undefined}
+                      className="min-h-[112px] rounded-md bg-card px-3 py-2.5 text-body-s leading-5 md:text-body-s dark:bg-surface-2"
+                    />
+                  </SupportField>
+
+                  <SupportField label="Screenshots" optional hint="Only images you attach are shared">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {images.map((image) => (
+                        <div
+                          key={image.localId}
+                          className="relative size-[76px] shrink-0 overflow-hidden rounded-md border border-stroke-primary bg-muted dark:border-edge-2"
+                        >
+                          <Image src={image.previewUrl} alt={image.file.name} fill unoptimized className="object-cover" />
+                          {image.attachmentId ? (
+                            <span className="absolute bottom-1 left-1 flex size-3.5 items-center justify-center rounded-full bg-success text-white">
+                              <Icon icon={Tick02Icon} size={9} strokeWidth={2.6} />
+                            </span>
+                          ) : null}
+                          <button
+                            type="button"
+                            aria-label={`Remove ${image.file.name}`}
+                            disabled={isSending}
+                            onClick={() => removeImage(image)}
+                            className="absolute top-1 right-1 flex size-[18px] cursor-pointer items-center justify-center rounded-full border border-border bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08)] disabled:opacity-50"
+                          >
+                            <Icon icon={Cancel01Icon} size={10} strokeWidth={2.2} />
+                          </button>
+                        </div>
+                      ))}
+                      {images.length < SUPPORT_IMAGE_LIMIT ? (
+                        <button
+                          type="button"
+                          disabled={isSending}
+                          onClick={() => fileInputRef.current?.click()}
+                          className="flex size-[76px] shrink-0 cursor-pointer flex-col items-center justify-center gap-[5px] rounded-md border border-dashed border-border bg-subtle text-caption font-medium text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground disabled:pointer-events-none disabled:opacity-50 dark:bg-surface-2"
+                        >
+                          <Icon icon={ImageAdd01Icon} size={17} strokeWidth={1.6} />
+                          Add image
+                        </button>
+                      ) : null}
+                      <p className="max-w-[220px] text-label leading-[17px] text-muted-foreground">
+                        Up to {SUPPORT_IMAGE_LIMIT} PNG, JPEG, GIF or WebP images, 5 MB each.
+                      </p>
+                    </div>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept={SUPPORT_IMAGE_TYPES.join(",")}
+                      multiple
+                      hidden
+                      onChange={(event) => {
+                        addImages(Array.from(event.target.files ?? []));
+                        event.target.value = "";
+                      }}
+                    />
+                  </SupportField>
+                </form>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-separator bg-subtle px-[22px] py-3.5 dark:bg-surface-2">
+              <p className="min-w-0 truncate text-label leading-4 text-muted-foreground">
+                {tab === "conversations"
+                  ? "Select any conversation to open the full thread."
+                  : "Replies appear here and in your email."}
+              </p>
+              <div className="flex shrink-0 items-center gap-2">
+                {tab === "conversations" ? (
+                  <Button
+                    type="button"
+                    onClick={() => setTab("new")}
+                    className={cn(FOOTER_BUTTON_CLASS, "gap-[7px] border-transparent")}
                   >
-                    <Image src={image.previewUrl} alt={image.file.name} fill unoptimized className="object-cover" />
-                    {image.attachmentId ? (
-                      <span className="absolute bottom-1 left-1 flex size-4 items-center justify-center rounded-full bg-emerald-600 text-white">
-                        <Icon icon={CheckmarkCircle02Icon} size={12} strokeWidth={2} />
-                      </span>
-                    ) : null}
+                    <Icon icon={Add01Icon} size={14} strokeWidth={1.8} />
+                    New message
+                  </Button>
+                ) : sent ? (
+                  <>
                     <Button
                       type="button"
-                      size="icon-2xs"
-                      variant="secondary"
-                      aria-label={`Remove ${image.file.name}`}
-                      disabled={isSending}
-                      className="absolute right-1 top-1 rounded-full"
-                      onClick={() => removeImage(image)}
+                      variant="outline"
+                      onClick={() => setSent(false)}
+                      className={FOOTER_BUTTON_CLASS}
                     >
-                      <Icon icon={Cancel01Icon} size={12} />
+                      Send another
                     </Button>
-                  </div>
-                ))}
-                {images.length < SUPPORT_IMAGE_LIMIT ? (
-                  <button
-                    type="button"
-                    disabled={isSending}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="flex size-20 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-                  >
-                    <Icon icon={ImageAdd01Icon} size={18} strokeWidth={2} />
-                    Add image
-                  </button>
-                ) : null}
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        setSent(false);
+                        setTab("conversations");
+                      }}
+                      className={cn(FOOTER_BUTTON_CLASS, "border-transparent")}
+                    >
+                      View conversations
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <DialogClose asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isSending}
+                        className={FOOTER_BUTTON_CLASS}
+                      >
+                        Close
+                      </Button>
+                    </DialogClose>
+                    <Button
+                      type="submit"
+                      form={formId}
+                      disabled={isSending || !config?.identityHash || Boolean(unavailableReason)}
+                      aria-busy={isSending}
+                      className={cn(FOOTER_BUTTON_CLASS, "gap-[7px] border-transparent")}
+                    >
+                      {isSending ? <Spinner /> : <Icon icon={SentIcon} size={14} strokeWidth={1.8} />}
+                      {isSending ? "Sending…" : "Send message"}
+                    </Button>
+                  </>
+                )}
               </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept={SUPPORT_IMAGE_TYPES.join(",")}
-                multiple
-                hidden
-                onChange={(event) => {
-                  addImages(Array.from(event.target.files ?? []));
-                  event.target.value = "";
-                }}
-              />
-              <p className="text-[11px] leading-relaxed text-muted-foreground/70">
-                Up to {SUPPORT_IMAGE_LIMIT} PNG, JPEG, GIF or WebP images, 5 MB each.
-              </p>
-            </Field>
-          </form>
+            </div>
+          </>
         )}
-      </AppDialogContent>
+      </DialogContent>
     </Dialog>
   );
 }

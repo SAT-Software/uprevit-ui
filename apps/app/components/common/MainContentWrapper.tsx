@@ -21,11 +21,12 @@ export function MainContentWrapper({ children }: MainContentWrapperProps) {
 
   return (
     <div
+      id="main-content"
       className={cn(
         "flex flex-1 flex-col bg-background min-h-0 overflow-auto",
         // Dynamic top padding based on header height
         isProductPage
-          ? "md:pt-12 gap-0"
+          ? "md:pt-[52px] gap-0"
           : "pt-[52px] group-has-[data-collapsible=icon]/sidebar-wrapper:pt-[52px] gap-2",
       )}
     >

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { AuthContextProps, useAuth } from "react-oidc-context";
 import type { AnalyticsData, AnalyticsFilters } from "@/types/analytics";
 import { getResponseError } from "@/lib/api-error";
@@ -44,5 +44,6 @@ export function useGetAnalytics(filters: AnalyticsFilters) {
     queryKey: ["analytics", auth.user?.profile?.workspaceId, filters],
     queryFn: ({ signal }) => getAnalytics({ auth, filters, signal }),
     enabled: auth.isAuthenticated,
+    placeholderData: keepPreviousData,
   });
 }

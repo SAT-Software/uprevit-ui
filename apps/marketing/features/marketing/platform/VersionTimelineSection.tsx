@@ -307,7 +307,7 @@ function VersionBranchGraph({ reduceMotion }: { reduceMotion: boolean }) {
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
                 transition={{ duration: 0.22, ease: EASE_OUT }}
                 className={cn(
-                  "flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 font-mono text-[10.5px] font-medium tabular-nums",
+                  "flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 font-ui text-[10.5px] font-medium tabular-nums",
                   expanded
                     ? "border-transparent bg-invert text-invert-foreground shadow-[0_8px_18px_-8px_rgba(0,0,0,0.4)]"
                     : "border-border bg-muted text-muted-foreground dark:border-edge-2 dark:bg-surface-3",

@@ -1,10 +1,8 @@
 import * as XLSX from "xlsx";
 import { COMPLIANCE_LANGUAGES } from "@/data/compliance-languages";
 import { COMPLIANCE_STANDARDS } from "@/data/compliance-standards";
-import { COUNTRIES } from "@/data/countries";
-import { DEVICE_CLASS_OPTIONS } from "@/data/device-classes";
-import { GEO_MARKETS } from "@/data/geo-markets";
 import { MAX_IMPORT_FILE_BYTES, MAX_IMPORT_FILE_MB, MAX_IMPORT_PRODUCTS } from "@/utils/product/product-import-limits";
+import { validateProductFields } from "@/utils/product/product-import-fields";
 import { planKey } from "@/utils/product/product-import-review";
 import type {
   ImportComponent,
@@ -61,9 +59,6 @@ const byKey = <T>(items: T[], pick: (item: T) => string) =>
 
 const STANDARDS = byKey(COMPLIANCE_STANDARDS, (item) => item.id);
 const LANGUAGES = byKey(COMPLIANCE_LANGUAGES, (item) => item.name);
-const COUNTRY_NAMES = byKey(COUNTRIES, (item) => item.name);
-const MARKETS = new Set(GEO_MARKETS.map((item) => key(item.regionAcronym)));
-const DEVICE_CLASSES = new Set(DEVICE_CLASS_OPTIONS.map((item) => key(item.value)));
 
 type Row = { row: number; ref: string; cells: Map<string, string>; raw: Map<string, XLSX.CellObject> };
 type Table = { headers: string[]; rows: Row[] };
@@ -174,15 +169,12 @@ function readProducts(table: Table, notices: string[], date1904: boolean) {
       continue;
     }
     const product = emptyProduct(row);
-    const error = (message: string) => product.issues.push({ level: "error", message });
-    const warning = (message: string) => product.issues.push({ level: "warning", message });
-
     for (const [header, field] of Object.entries(PRODUCT_FIELDS) as Array<[string, ProductField]>) {
       const value = row.cells.get(header) ?? "";
       if (field === "target_date") {
         const date = readDate(row.raw.get(header), value, date1904);
         product.target_date = date.value;
-        if (date.error) error(date.error);
+        if (date.error) product.issues.push({ level: "error", message: date.error, field: "target_date" });
       } else if (field in product.product_information) {
         product.product_information[field as keyof ImportedProduct["product_information"]] = value;
       } else {
@@ -194,29 +186,7 @@ function readProducts(table: Table, notices: string[], date1904: boolean) {
       if (value) product.custom_fields.push({ label: header, value });
     }
 
-    const info = product.product_information;
-    if (!product.product_name) error("Product Name is missing.");
-    if (!product.product_description) error("Product Description is missing.");
-    if (product.product_plan_number.length > 100) error("Plan number is longer than 100 characters.");
-    if (info.country_of_origin) {
-      const country = COUNTRY_NAMES.get(key(info.country_of_origin));
-      if (country) info.country_of_origin = country.name;
-      else error(`Country of Origin "${info.country_of_origin}" isn't in the Uprevit country list.`);
-    }
-    if (info.commercial_clinical) {
-      const value = key(info.commercial_clinical);
-      if (value === "commercial" || value === "clinical") {
-        info.commercial_clinical = value === "commercial" ? "Commercial" : "Clinical";
-      } else {
-        error(`Commercial / Clinical must be Commercial or Clinical, not "${info.commercial_clinical}".`);
-      }
-    }
-    if (info.market_geography && !MARKETS.has(key(info.market_geography))) {
-      warning(`Market "${info.market_geography}" isn't in the Uprevit list. It will be saved as a custom value.`);
-    }
-    if (info.class_of_device && !DEVICE_CLASSES.has(key(info.class_of_device))) {
-      warning(`Class of Device "${info.class_of_device}" isn't in the Uprevit list. It will be saved as a custom value.`);
-    }
+    product.issues.push(...validateProductFields(product));
     products.push(product);
   }
 
@@ -365,12 +335,7 @@ export function parseImportWorkbook(buffer: ArrayBuffer): ImportWorkbook {
   }
 
   const byRef = new Map<string, ImportedProduct>();
-  const counts = new Map<string, number>();
-  products.forEach((product) => counts.set(planKey(product.product_plan_number), (counts.get(planKey(product.product_plan_number)) ?? 0) + 1));
   for (const product of products) {
-    if ((counts.get(planKey(product.product_plan_number)) ?? 0) > 1) {
-      product.issues.push({ level: "error", message: "This plan number is used by more than one product in the file." });
-    }
     if (!byRef.has(planKey(product.product_plan_number))) byRef.set(planKey(product.product_plan_number), product);
   }
 

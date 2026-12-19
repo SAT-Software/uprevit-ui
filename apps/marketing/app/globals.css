@@ -470,7 +470,7 @@
 
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   --font-ui: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-fragment-mono), ui-monospace, monospace;
+  --font-mono: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Source Serif 4", ui-serif, Georgia, serif;
 
   --text-caption: 0.6875rem;

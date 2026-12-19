@@ -3,7 +3,6 @@
 import {
   ColumnDef,
   ColumnFiltersState,
-  Column,
   flexRender,
   getCoreRowModel,
   getExpandedRowModel,
@@ -18,8 +17,6 @@ import {
 } from "@tanstack/react-table";
 import { Fragment, ReactNode, useMemo, useState } from "react";
 
-import { InfoTooltip } from "@/components/common/InfoTooltip";
-import { Badge } from "@uprevit/ui/components/ui/badge";
 import { Button } from "@uprevit/ui/components/ui/button";
 import {
   DropdownMenu,
@@ -37,11 +34,6 @@ import {
   TableHeader,
   TableRow,
 } from "@uprevit/ui/components/ui/table";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@uprevit/ui/components/ui/tooltip";
 import { WorkspaceListControls } from "@/components/table/WorkspaceListControls";
 import { WorkspaceListPagination } from "@/components/table/WorkspaceListPagination";
 import ShowOrHideTableColumnsDropdown from "@/features/workspace/common/ShowOrHideTableColumnsDropdown";
@@ -51,18 +43,41 @@ import { ProductImageFrame } from "../ProductImageFrame";
 import {
   ArrowDown01Icon,
   ArrowRight01Icon,
-  ArrowUp01Icon,
   Delete02Icon,
-  MoreVerticalSquare01Icon,
+  MoreHorizontalIcon,
   PropertyEditIcon,
-  UnfoldMoreIcon,
 } from "@hugeicons/core-free-icons";
+import type { IconSvgElement } from "@hugeicons/react";
+import {
+  WORKSPACE_PANEL_CLASS,
+  WorkspaceSortableHeader,
+  WorkspaceTableSearchInput,
+} from "@/features/workspace/common/WorkspaceListPrimitives";
+import {
+  PRODUCT_TABLE_CELL_CLASS,
+  PRODUCT_TABLE_HEAD_CLASS,
+  PRODUCT_TABLE_HEAD_ROW_CLASS,
+  PRODUCT_TABLE_HEADER_CLASS,
+  PRODUCT_TABLE_ROW_CLASS,
+  PRODUCT_TABLE_TOOLBAR_CLASS,
+  ProductCardEmptyState,
+  ProductChip,
+} from "../ProductTabPrimitives";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import type { DiffItem } from "@/utils/deepDiff";
 import { cn } from "@uprevit/ui/lib/utils";
 import { RedlineStatusBadge } from "@/components/common/RedlineBadge";
 import { RedlineCell } from "@/components/common/RedlineCell";
-import { redlineChipAdded, redlineChipRemoved } from "@/utils/redlineStyles";
+import {
+  redlineCardAdded,
+  redlineCardModified,
+  redlineCardRemoved,
+  redlineChipAdded,
+  redlineChipRemoved,
+} from "@/utils/redlineStyles";
+
+const THUMB_CLASS = "size-10 rounded-lg border-stroke-primary";
+const EMPTY_VALUE = <span className="text-[12.5px] text-faint-foreground">—</span>;
 
 export type SymbolsGraphicsTableItem = {
   id: string;
@@ -121,7 +136,7 @@ export const getRedlineImagePresentation = (
     return {
       src: image || newImage,
       badge: "NEW" as const,
-      frameClassName: "border-blue-300",
+      frameClassName: "border-diff-added/40",
       imageClassName: undefined,
     };
   }
@@ -130,7 +145,7 @@ export const getRedlineImagePresentation = (
     return {
       src: image || oldImage,
       badge: "DEL" as const,
-      frameClassName: "border-red-300",
+      frameClassName: "border-diff-removed/40",
       imageClassName: "opacity-70",
     };
   }
@@ -139,7 +154,7 @@ export const getRedlineImagePresentation = (
     return {
       src: image || newImage,
       badge: "NEW" as const,
-      frameClassName: "border-blue-300",
+      frameClassName: "border-diff-added/40",
       imageClassName: undefined,
     };
   }
@@ -148,7 +163,7 @@ export const getRedlineImagePresentation = (
     return {
       src: oldImage,
       badge: "DEL" as const,
-      frameClassName: "border-red-300",
+      frameClassName: "border-diff-removed/40",
       imageClassName: "opacity-70",
     };
   }
@@ -159,7 +174,7 @@ export const getRedlineImagePresentation = (
     return {
       src: modifiedImage,
       badge: "MOD" as const,
-      frameClassName: "border-amber-300",
+      frameClassName: "border-diff-previous/40",
       imageClassName: imageWasRemoved ? "opacity-70" : undefined,
     };
   }
@@ -171,49 +186,6 @@ export const getRedlineImagePresentation = (
   };
 };
 
-export const SortableHeader = <TItem,>({
-  column,
-  title,
-}: {
-  column?: Column<TItem, unknown>;
-  title: string;
-}) => {
-  if (!column) {
-    return (
-      <div className="flex items-center text-muted-foreground/60">
-        <span>{title}</span>
-      </div>
-    );
-  }
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="h-10 group data-[state=open]:bg-accent hover:bg-muted/50 w-full flex justify-between items-center cursor-pointer"
-        >
-          <div className="flex items-center justify-between w-full gap-2">
-            <div className="flex items-center text-muted-foreground group-hover:text-foreground transition-colors duration-150 ease-out">
-              <span>{title}</span>
-            </div>
-            <div className="opacity-50 group-hover:opacity-100 transition-opacity duration-150 ease-out">
-              {column.getIsSorted() === "desc" ? (
-                <Icon icon={ArrowDown01Icon} className="ml-1 h-3 w-3" />
-              ) : column.getIsSorted() === "asc" ? (
-                <Icon icon={ArrowUp01Icon} className="ml-1 h-3 w-3" />
-              ) : (
-                <Icon icon={UnfoldMoreIcon} className="ml-1 h-3 w-3" />
-              )}
-            </div>
-          </div>
-        </button>
-      </TooltipTrigger>
-      <TooltipContent>Sort by {title}</TooltipContent>
-    </Tooltip>
-  );
-};
-
 const getMeta = (table: { options: { meta?: unknown } }) =>
   table.options.meta as TableMeta | undefined;
 
@@ -222,7 +194,12 @@ export const graphicsImageColumn = <
 >(): ColumnDef<TItem> => ({
   accessorKey: "componentImage",
   meta: { label: "Image" },
-  header: () => <SortableHeader title="Image" />,
+  enableGlobalFilter: false,
+  header: () => (
+    <div className="flex h-9 items-center text-label leading-4 font-medium text-muted-foreground">
+      Image
+    </div>
+  ),
   cell: ({ row, table }) => {
     const imagePresentation = getRedlineImagePresentation(
       row.original,
@@ -235,10 +212,10 @@ export const graphicsImageColumn = <
           <span
             className={`text-[9px] font-medium ${
               imagePresentation.badge === "NEW"
-                ? "text-blue-600"
+                ? "text-diff-added"
                 : imagePresentation.badge === "DEL"
-                  ? "text-red-600"
-                  : "text-amber-700"
+                  ? "text-diff-removed"
+                  : "text-diff-previous"
             }`}
           >
             {imagePresentation.badge}
@@ -246,29 +223,27 @@ export const graphicsImageColumn = <
           <ProductImageFrame
             src={imagePresentation.src}
             alt={row.original.componentName}
-            frameClassName={imagePresentation.frameClassName}
+            frameClassName={cn(THUMB_CLASS, imagePresentation.frameClassName)}
             imageClassName={imagePresentation.imageClassName}
           />
         </div>
       );
     }
 
-    return imagePresentation.src ? (
+    return (
       <ProductImageFrame
-        src={imagePresentation.src}
+        src={imagePresentation.src || undefined}
         alt={row.original.componentName}
-        frameClassName={imagePresentation.frameClassName}
-        imageClassName={imagePresentation.imageClassName}
+        frameClassName={THUMB_CLASS}
       />
-    ) : (
-      <ProductImageFrame alt={row.original.componentName} />
     );
   },
-  size: 80,
+  size: 76,
 });
 
 export const graphicsNameColumn = <TItem extends SymbolsGraphicsTableItem>(
   label: string,
+  getSubtitle?: (item: TItem) => string | undefined,
   accessorKey = "componentName",
   diffField = "text",
 ): ColumnDef<TItem> =>
@@ -276,25 +251,37 @@ export const graphicsNameColumn = <TItem extends SymbolsGraphicsTableItem>(
     accessorKey,
     enableSorting: true,
     meta: { label },
-    header: ({ column }) => <SortableHeader column={column} title={label} />,
+    header: ({ column }) => <WorkspaceSortableHeader column={column} title={label} />,
     cell: ({ row, table }) => {
       const meta = getMeta(table);
       const value = row.getValue(accessorKey);
       const diff = meta?.isRedlineView
         ? meta.getFieldDiff?.(row.original, diffField, value)
         : null;
-      return diff ? (
-        <RedlineCell
-          value={value}
-          diff={diff}
-          formatFn={(v) => (
-            <span className="font-medium">
-              {typeof v === "string" ? v : String(v ?? "")}
+      const subtitle = getSubtitle?.(row.original);
+      return (
+        <div className="flex min-w-0 flex-col gap-px">
+          {diff ? (
+            <RedlineCell
+              value={value}
+              diff={diff}
+              formatFn={(v) => (
+                <span className="text-[13px] leading-4 font-medium">
+                  {typeof v === "string" ? v : String(v ?? "")}
+                </span>
+              )}
+            />
+          ) : (
+            <span className="truncate text-[13px] leading-4 font-medium text-foreground">
+              {value as ReactNode}
             </span>
           )}
-        />
-      ) : (
-        <span className="font-medium">{value as ReactNode}</span>
+          {subtitle ? (
+            <span className="truncate text-[11.5px] leading-[14px] text-muted-foreground">
+              {subtitle}
+            </span>
+          ) : null}
+        </div>
       );
     },
   }) as ColumnDef<TItem>;
@@ -310,7 +297,7 @@ export const graphicsDescriptionColumn = <
     accessorKey,
     enableSorting: true,
     meta: { label },
-    header: ({ column }) => <SortableHeader column={column} title={label} />,
+    header: ({ column }) => <WorkspaceSortableHeader column={column} title={label} />,
     cell: ({ row, table }) => {
       const meta = getMeta(table);
       const value = row.getValue(accessorKey);
@@ -322,15 +309,17 @@ export const graphicsDescriptionColumn = <
           value={value}
           diff={diff}
           formatFn={(v) => (
-            <div className="max-w-xs whitespace-pre-line text-sm">
-              {typeof v === "string" ? v : v != null ? String(v) : "-"}
+            <div className="line-clamp-2 text-[12.5px] leading-[18px] whitespace-pre-line">
+              {typeof v === "string" ? v : v != null ? String(v) : "—"}
             </div>
           )}
         />
-      ) : (
-        <div className="max-w-xs whitespace-pre-line text-sm text-muted-foreground">
-          {(value as ReactNode) || "-"}
+      ) : value ? (
+        <div className="line-clamp-2 text-[12.5px] leading-[18px] whitespace-pre-line text-fg-secondary">
+          {value as ReactNode}
         </div>
+      ) : (
+        EMPTY_VALUE
       );
     },
   }) as ColumnDef<TItem>;
@@ -345,7 +334,7 @@ export const graphicsPresenceColumn = <
     accessorKey,
     enableSorting: true,
     meta: { label },
-    header: ({ column }) => <SortableHeader column={column} title={label} />,
+    header: ({ column }) => <WorkspaceSortableHeader column={column} title={label} />,
     cell: ({ row, table }) => {
       const meta = getMeta(table);
       const labels = row.getValue(accessorKey) as string[];
@@ -389,27 +378,25 @@ export const graphicsPresenceColumn = <
         : labels;
 
       return (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-[5px]">
           {displayLabels && displayLabels.length > 0 ? (
             displayLabels.map((label, index) => {
               const isNewlyAdded = addedLabels.includes(label);
               const isRemoved = removedLabels.includes(label);
               return (
-                <Badge
+                <ProductChip
                   key={index}
-                  variant="outline"
                   className={cn(
-                    "text-xs",
                     isNewlyAdded && redlineChipAdded,
                     isRemoved && redlineChipRemoved,
                   )}
                 >
                   {label}
-                </Badge>
+                </ProductChip>
               );
             })
           ) : (
-            <span className="text-muted-foreground text-sm">-</span>
+            EMPTY_VALUE
           )}
         </div>
       );
@@ -425,7 +412,7 @@ export const graphicsYesNoColumn = <TItem extends SymbolsGraphicsTableItem>(
     accessorKey,
     enableSorting: true,
     meta: { label },
-    header: ({ column }) => <SortableHeader column={column} title={label} />,
+    header: ({ column }) => <WorkspaceSortableHeader column={column} title={label} />,
     cell: ({ row, table }) => {
       const meta = getMeta(table);
       const value = row.getValue(accessorKey);
@@ -439,35 +426,21 @@ export const graphicsYesNoColumn = <TItem extends SymbolsGraphicsTableItem>(
             value={value}
             diff={diff}
             formatFn={(v, state) => (
-              <Badge
-                variant={
-                  state === "new"
-                    ? "default"
-                    : state === "old"
-                      ? "destructive"
-                      : v
-                        ? "default"
-                        : "secondary"
-                }
+              <YesNoChip
+                value={Boolean(v)}
                 className={cn(
-                  state === "new" &&
-                    "border-blue-500 bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600",
+                  state === "new" && redlineChipAdded,
                   state === "old" && redlineChipRemoved,
                 )}
-              >
-                {v ? "Yes" : "No"}
-              </Badge>
+              />
             )}
           />
         );
       }
 
-      return (
-        <Badge variant={value ? "default" : "secondary"}>
-          {value ? "Yes" : "No"}
-        </Badge>
-      );
+      return <YesNoChip value={Boolean(value)} />;
     },
+    size: 150,
   }) as ColumnDef<TItem>;
 
 export const graphicsCountColumn = <TItem extends SymbolsGraphicsTableItem>(
@@ -479,7 +452,7 @@ export const graphicsCountColumn = <TItem extends SymbolsGraphicsTableItem>(
     accessorKey,
     enableSorting: true,
     meta: { label },
-    header: ({ column }) => <SortableHeader column={column} title={label} />,
+    header: ({ column }) => <WorkspaceSortableHeader column={column} title={label} />,
     cell: ({ row, table }) => {
       const meta = getMeta(table);
       const count = row.getValue(accessorKey) as number;
@@ -493,17 +466,33 @@ export const graphicsCountColumn = <TItem extends SymbolsGraphicsTableItem>(
           value={displayCount}
           diff={diff}
           formatFn={(v) => (
-            <span className="font-medium">
+            <span className="text-[13px] font-medium tabular-nums">
               {typeof v === "string" ? v : String(v ?? "")}
             </span>
           )}
         />
       ) : (
-        <span className="font-medium">{displayCount}</span>
+        <span className="text-[13px] font-medium tabular-nums">{displayCount}</span>
       );
     },
-    size: 80,
+    size: 100,
   }) as ColumnDef<TItem>;
+
+function YesNoChip({ value, className }: { value: boolean; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-[22px] items-center rounded-sm border px-[9px] text-label leading-4 font-medium",
+        value
+          ? "border-foreground bg-foreground text-background"
+          : "border-stroke-primary bg-background text-foreground",
+        className,
+      )}
+    >
+      {value ? "Yes" : "No"}
+    </span>
+  );
+}
 
 const expanderColumn: ColumnDef<SymbolsGraphicsTableItem> = {
   id: "expander",
@@ -513,7 +502,7 @@ const expanderColumn: ColumnDef<SymbolsGraphicsTableItem> = {
   cell: ({ row }) =>
     row.getCanExpand() ? (
       <Button
-        className="size-7 shadow-none text-muted-foreground/60 hover:text-foreground"
+        className="size-[18px] text-faint-foreground shadow-none hover:text-foreground"
         onClick={row.getToggleExpandedHandler()}
         aria-expanded={row.getIsExpanded()}
         aria-label={
@@ -526,12 +515,12 @@ const expanderColumn: ColumnDef<SymbolsGraphicsTableItem> = {
       >
         <Icon
           icon={row.getIsExpanded() ? ArrowDown01Icon : ArrowRight01Icon}
-          size={16}
-          className="opacity-60"
+          size={12}
+          strokeWidth={2}
         />
       </Button>
     ) : undefined,
-  size: 40,
+  size: 34,
 };
 
 const actionsColumn: ColumnDef<SymbolsGraphicsTableItem> = {
@@ -539,34 +528,34 @@ const actionsColumn: ColumnDef<SymbolsGraphicsTableItem> = {
   meta: { label: "Actions" },
   header: () => <span className="sr-only">Actions</span>,
   cell: ({ row, table }) => <RowActions row={row} meta={getMeta(table)} />,
-  size: 40,
+  size: 48,
   enableHiding: false,
 };
 
 export default function SymbolsGraphicsTable<
   TItem extends SymbolsGraphicsTableItem,
 >({
-  title,
-  info,
-  emptyMessage,
+  itemLabel,
+  emptyIcon,
+  emptyTitle,
+  emptyDescription,
   data,
   columns,
   filterColumns,
   isContentLocked = false,
   isRedlineView = false,
-  addDialog,
   renderEditDialog,
   renderDeleteDialog,
 }: {
-  title: string;
-  info: string;
-  emptyMessage: string;
+  itemLabel: { singular: string; plural: string };
+  emptyIcon: IconSvgElement;
+  emptyTitle: string;
+  emptyDescription: string;
   data?: TItem[];
   columns: ColumnDef<TItem>[];
   filterColumns: ListFilterColumn[];
   isContentLocked?: boolean;
   isRedlineView?: boolean;
-  addDialog: ReactNode;
   renderEditDialog: RenderDialog<TItem>;
   renderDeleteDialog: RenderDialog<TItem>;
 }) {
@@ -580,14 +569,20 @@ export default function SymbolsGraphicsTable<
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [filters, setFilters] = useState<ListFilter[]>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [globalFilter, setGlobalFilter] = useState("");
+
+  const hasExpandableRows = useMemo(
+    () => (data ?? []).some((item) => Boolean(item.componentImage?.trim())),
+    [data],
+  );
 
   const allColumns = useMemo(
     () => [
-      expanderColumn as ColumnDef<TItem>,
+      ...(hasExpandableRows ? [expanderColumn as ColumnDef<TItem>] : []),
       ...columns,
       actionsColumn as ColumnDef<TItem>,
     ],
-    [columns],
+    [columns, hasExpandableRows],
   );
 
   const getRowStatus = (row: SymbolsGraphicsTableItem) => {
@@ -650,7 +645,9 @@ export default function SymbolsGraphicsTable<
     defaultColumn: { filterFn: advancedFilterFn<TItem>() },
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    state: { sorting, pagination, columnFilters, columnVisibility },
+    onGlobalFilterChange: setGlobalFilter,
+    globalFilterFn: "includesString",
+    state: { sorting, pagination, columnFilters, columnVisibility, globalFilter },
     meta,
   });
 
@@ -678,159 +675,140 @@ export default function SymbolsGraphicsTable<
   const pageCount = Math.max(1, table.getPageCount());
   const currentPage = pagination.pageIndex + 1;
 
+  const isFiltered = Boolean(globalFilter || filters.length);
+
   return (
-    <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 p-2 pl-3">
+    <section className={cn(WORKSPACE_PANEL_CLASS, "flex flex-col")}>
+      <div className={PRODUCT_TABLE_TOOLBAR_CLASS}>
         <div className="flex items-center gap-2">
-          <p className="text-sm font-medium">{title}</p>
-          <InfoTooltip content={info} />
-        </div>
-        <div className="flex items-center gap-2">
-          <ShowOrHideTableColumnsDropdown table={table} />
+          <WorkspaceTableSearchInput
+            value={globalFilter}
+            onChange={(value) => {
+              setGlobalFilter(value);
+              setPagination((current) => ({ ...current, pageIndex: 0 }));
+            }}
+            placeholder={`Search ${itemLabel.plural}`}
+            matchCount={globalFilter ? filteredRowCount : undefined}
+          />
           <WorkspaceListControls
             filters={filters}
             filterColumns={filterColumns}
             onApplyFilters={handleApplyFilters}
             onClearFilters={handleClearFilters}
+            tooltip={`Filter ${itemLabel.plural}`}
           />
-          {addDialog}
         </div>
+        <ShowOrHideTableColumnsDropdown table={table} />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex flex-col items-end">
-          <div className="w-full overflow-hidden">
-            <Table>
-              <TableHeader className="bg-muted">
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow
-                    key={headerGroup.id}
-                    className="h-10 hover:bg-transparent"
+      <div className="overflow-x-auto">
+        <Table className="w-full table-fixed">
+          <TableHeader className={PRODUCT_TABLE_HEADER_CLASS}>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id} className={PRODUCT_TABLE_HEAD_ROW_CLASS}>
+                {headerGroup.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    colSpan={header.colSpan}
+                    style={{
+                      width:
+                        header.column.columnDef.size === undefined
+                          ? undefined
+                          : header.getSize(),
+                    }}
+                    className={PRODUCT_TABLE_HEAD_CLASS}
                   >
-                    {headerGroup.headers.map((header) => (
-                      <TableHead
-                        key={header.id}
-                        colSpan={header.colSpan}
-                        style={{ width: `${header.getSize()}px` }}
-                        className="h-10 border-r border-border text-xs font-medium text-muted-foreground/60 last:border-r-0"
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext(),
-                            )}
-                      </TableHead>
-                    ))}
-                  </TableRow>
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
                 ))}
-              </TableHeader>
-              <TableBody className="[&_tr:last-child]:border-b">
-                {table.getRowModel().rows?.length ? (
-                  table.getRowModel().rows.map((row) => {
-                    const rowStatus = getRowStatus(row.original);
-                    const isAdded = isRedlineView && rowStatus === "added";
-                    const isRemoved = isRedlineView && rowStatus === "removed";
-                    const isModified =
-                      isRedlineView && rowStatus === "modified";
-                    const itemId = getPersistentItemId(row.original);
-                    const imagePresentation = row.getIsExpanded()
-                      ? getRedlineImagePresentation(row.original, meta)
-                      : null;
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => {
+                const rowStatus = getRowStatus(row.original);
+                const itemId = getPersistentItemId(row.original);
+                const imagePresentation = row.getIsExpanded()
+                  ? getRedlineImagePresentation(row.original, meta)
+                  : null;
 
-                    return (
-                      <Fragment key={itemId}>
-                        <TableRow
-                          data-state={row.getIsSelected() && "selected"}
-                          className={cn(
-                            "hover:bg-muted/50",
-                            isAdded && "bg-blue-50/30 dark:bg-blue-950/20",
-                            isRemoved && "bg-red-50/30 dark:bg-red-950/20",
-                            isModified && "bg-amber-50/30 dark:bg-amber-950/20",
-                          )}
-                        >
-                          {row.getVisibleCells().map((cell, cellIdx) => (
-                            <TableCell
-                              key={cell.id}
-                              className="last:py-0 [&:has([aria-expanded])]:w-px [&:has([aria-expanded])]:py-0 [&:has([aria-expanded])]:pr-0"
-                            >
-                              <div className="flex items-center gap-2">
-                                {cellIdx === 0 && (
-                                  <RedlineStatusBadge
-                                    status={rowStatus}
-                                    inline
-                                    className="rounded-full"
-                                  />
-                                )}
-                                {flexRender(
-                                  cell.column.columnDef.cell,
-                                  cell.getContext(),
-                                )}
-                              </div>
-                            </TableCell>
-                          ))}
-                        </TableRow>
-
-                        {imagePresentation && (
-                          <TableRow>
-                            <TableCell colSpan={row.getVisibleCells().length}>
-                              <div className="flex flex-col items-center py-2">
-                                {imagePresentation.src ? (
-                                  <ProductImageFrame
-                                    src={imagePresentation.src}
-                                    alt={row.original.componentName}
-                                    variant="preview"
-                                    frameClassName={
-                                      imagePresentation.frameClassName
-                                    }
-                                    imageClassName={
-                                      imagePresentation.imageClassName
-                                    }
-                                    priority
-                                  />
-                                ) : (
-                                  <ProductImageFrame
-                                    alt={row.original.componentName}
-                                    variant="preview"
-                                  />
-                                )}
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </Fragment>
-                    );
-                  })
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={allColumns.length}
-                      className="h-24 text-center text-sm text-muted-foreground"
+                return (
+                  <Fragment key={itemId}>
+                    <TableRow
+                      className={cn(
+                        PRODUCT_TABLE_ROW_CLASS,
+                        "h-[60px]",
+                        rowStatus === "added" && redlineCardAdded,
+                        rowStatus === "removed" && redlineCardRemoved,
+                        rowStatus === "modified" && redlineCardModified,
+                      )}
                     >
-                      {emptyMessage}
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                      {row.getVisibleCells().map((cell, cellIdx) => (
+                        <TableCell key={cell.id} className={PRODUCT_TABLE_CELL_CLASS}>
+                          <div className="flex items-center gap-2">
+                            {cellIdx === 0 && (
+                              <RedlineStatusBadge status={rowStatus} inline className="rounded-full" />
+                            )}
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </div>
+                        </TableCell>
+                      ))}
+                    </TableRow>
 
-          <div className="flex h-10 w-full items-center border-b">
-            <WorkspaceListPagination
-              pagination={{
-                currentPage,
-                totalPages: pageCount,
-                totalCount: filteredRowCount,
-                limit: pagination.pageSize,
-                hasNextPage: table.getCanNextPage(),
-                hasPrevPage: table.getCanPreviousPage(),
-              }}
-              onPageChange={(page) => table.setPageIndex(page - 1)}
-            />
-          </div>
-        </div>
+                    {imagePresentation && (
+                      <TableRow className="border-b border-separator bg-subtle hover:bg-subtle">
+                        <TableCell colSpan={row.getVisibleCells().length}>
+                          <div className="flex flex-col items-center py-2">
+                            <ProductImageFrame
+                              src={imagePresentation.src || undefined}
+                              alt={row.original.componentName}
+                              variant="preview"
+                              frameClassName={cn("border-stroke-primary bg-card", imagePresentation.frameClassName)}
+                              imageClassName={imagePresentation.imageClassName}
+                              priority
+                            />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
+                );
+              })
+            ) : (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={table.getVisibleLeafColumns().length} className="p-0">
+                  <ProductCardEmptyState
+                    icon={emptyIcon}
+                    title={isFiltered ? `No matching ${itemLabel.plural}` : emptyTitle}
+                    description={
+                      isFiltered ? "Try adjusting your search or filters." : emptyDescription
+                    }
+                  />
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
-    </div>
+
+      {data?.length ? (
+        <WorkspaceListPagination
+          pagination={{
+            currentPage,
+            totalPages: pageCount,
+            totalCount: filteredRowCount,
+            limit: pagination.pageSize,
+            hasNextPage: table.getCanNextPage(),
+            hasPrevPage: table.getCanPreviousPage(),
+          }}
+          onPageChange={(page) => table.setPageIndex(page - 1)}
+          itemLabel={itemLabel}
+        />
+      ) : null}
+    </section>
   );
 }
 
@@ -852,13 +830,13 @@ function RowActions({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            size="icon-sm"
+            size="icon"
             variant="ghost"
-            className="shadow-none text-muted-foreground/60 hover:text-foreground"
+            className="size-7 rounded-sm text-muted-foreground shadow-none hover:bg-muted hover:text-foreground data-[state=open]:bg-muted"
             aria-label="More actions"
             disabled={actionsDisabled}
           >
-            <Icon icon={MoreVerticalSquare01Icon} />
+            <Icon icon={MoreHorizontalIcon} size={16} strokeWidth={2} />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

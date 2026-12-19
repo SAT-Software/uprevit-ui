@@ -158,7 +158,7 @@ function DiffCell({
       )}
       <span
         className={cn(
-          "relative w-[22px] shrink-0 text-right font-mono text-[10px] font-medium leading-[14px] tabular-nums transition-colors duration-300",
+          "relative w-[22px] shrink-0 text-right font-ui text-[10px] font-medium leading-[14px] tabular-nums transition-colors duration-300",
           tone && on ? tone.line : "text-muted-foreground",
         )}
         style={{ transitionDelay: on ? `${delay}s` : "0s" }}
@@ -277,14 +277,14 @@ function RedlineDiffShowcase({ reduceMotion }: { reduceMotion: boolean }) {
               })}
             </span>
 
-            <span className="flex h-6 items-center rounded-[6px] bg-card px-1.5 font-mono text-[10px] font-semibold leading-3 text-foreground shadow-[inset_0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.03)] dark:bg-surface-2 dark:shadow-[inset_0_0_0_1px_var(--edge-3)]">
+            <span className="flex h-6 items-center rounded-[6px] bg-card px-1.5 font-ui tabular-nums text-[10px] font-semibold leading-3 text-foreground shadow-[inset_0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.03)] dark:bg-surface-2 dark:shadow-[inset_0_0_0_1px_var(--edge-3)]">
               EN
             </span>
           </div>
 
           <div className="flex border-b border-border bg-muted/40 dark:border-edge-2">
             <div className="flex flex-1 items-center gap-2 px-4 py-2">
-              <span className="rounded-[5px] bg-foreground/[0.06] px-1.5 font-mono text-[10px] leading-4 text-muted-foreground">
+              <span className="rounded-[5px] bg-foreground/[0.06] px-1.5 font-ui tabular-nums text-[10px] leading-4 text-muted-foreground">
                 v4
               </span>
               <span className="font-ui text-[11px] leading-[14px] text-muted-foreground">
@@ -293,7 +293,7 @@ function RedlineDiffShowcase({ reduceMotion }: { reduceMotion: boolean }) {
             </div>
             <span className="w-px shrink-0 bg-border dark:bg-edge-2" />
             <div className="flex flex-1 items-center gap-2 px-4 py-2">
-              <span className="rounded-[5px] bg-foreground px-1.5 font-mono text-[10px] leading-4 text-background">
+              <span className="rounded-[5px] bg-foreground px-1.5 font-ui tabular-nums text-[10px] leading-4 text-background">
                 v5
               </span>
               <span className="font-ui text-[11px] leading-[14px] text-muted-foreground">

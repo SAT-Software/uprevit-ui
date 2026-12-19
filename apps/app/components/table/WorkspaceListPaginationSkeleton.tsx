@@ -1,17 +1,27 @@
 "use client";
 
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
+import { cn } from "@uprevit/ui/lib/utils";
 
-export function WorkspaceListPaginationSkeleton() {
+export function WorkspaceListPaginationSkeleton({
+  className,
+}: {
+  className?: string;
+}) {
   return (
-    <div className="flex w-full items-center justify-between gap-3 pl-3 pr-2">
+    <div
+      className={cn(
+        "flex h-11 w-full items-center justify-between gap-3 border-t border-separator px-4",
+        className,
+      )}
+    >
       <Skeleton className="h-4 w-36" />
       <div className="flex items-center gap-2">
-        <Skeleton className="size-8 rounded-md" />
-        <Skeleton className="size-8 rounded-md" />
-        <Skeleton className="mx-2 h-4 w-12" />
-        <Skeleton className="size-8 rounded-md" />
-        <Skeleton className="size-8 rounded-md" />
+        <Skeleton className="size-7 rounded-sm" />
+        <Skeleton className="size-7 rounded-sm" />
+        <Skeleton className="mx-1 h-4 w-8" />
+        <Skeleton className="size-7 rounded-sm" />
+        <Skeleton className="size-7 rounded-sm" />
       </div>
     </div>
   );

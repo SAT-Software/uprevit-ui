@@ -2,11 +2,12 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @source "../../../packages/ui/src";
+@source "../components/**/*.{ts,tsx}";
 @source "../features/**/*.{ts,tsx}";
 @source "../app/**/*.{ts,tsx}";
 @import "@uprevit/ui/styles/error-pages.css";
 
-@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/shadcn.css";
 @import "fumadocs-ui/css/preset.css";
 @source "../../../node_modules/fumadocs-ui/dist/**/*.js";
 
@@ -282,6 +283,14 @@
   --stage-review: #FBBF24;
   --stage-released: #34D399;
 
+  --chart-1: #60A5FA;
+  --chart-2: #2DD4BF;
+  --chart-3: #FBBF24;
+  --chart-4: #A78BFA;
+  --chart-5: #F472B6;
+  --chart-6: #94A3B8;
+  --chart-7: #F87171;
+
   --diff-added: #7DB4FF;
   --diff-added-soft: #3B82F624;
   --diff-updated: #5EE38D;
@@ -473,7 +482,7 @@
 
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   --font-ui: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-fragment-mono), ui-monospace, monospace;
+  --font-mono: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Source Serif 4", ui-serif, Georgia, serif;
 
   --text-caption: 0.6875rem;
@@ -550,6 +559,19 @@
   body {
     @apply bg-background text-foreground font-ui;
   }
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not(:disabled):not([aria-disabled="true"]),
+  [role="tab"]:not(:disabled):not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]):not([data-disabled]),
+  [role="menuitemcheckbox"]:not([aria-disabled="true"]):not([data-disabled]),
+  [role="menuitemradio"]:not([aria-disabled="true"]):not([data-disabled]),
+  [role="option"]:not([aria-disabled="true"]):not([data-disabled]),
+  [role="switch"]:not(:disabled):not([aria-disabled="true"]),
+  [role="checkbox"]:not(:disabled):not([aria-disabled="true"]),
+  [role="radio"]:not(:disabled):not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
 }
 
 @layer utilities {
@@ -577,23 +599,18 @@
     background-position: 50% 50%;
     background-size: 8px 8px;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-pulse-subtle,
+    .animate-pulse,
+    .animate-bounce,
+    .animate-ping {
+      animation: none;
+    }
+  }
 }
 
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--faint-foreground) transparent;
-}
-
-/* Docs: the header spans the content and "On this page" columns, so the TOC starts below it */
-#nd-docs-layout #nd-toc {
-  grid-row: 2 / -1;
-  top: var(--fd-docs-row-2);
-  height: calc(var(--fd-docs-height) - var(--fd-docs-row-2));
-  padding-top: calc(var(--spacing) * 6);
-}
-
-/* Docs: section headings (folders) use the foreground color to stand out from their pages */
-#nd-sidebar button[aria-controls][aria-expanded] {
-  color: var(--color-fd-foreground);
-  font-weight: 500;
 }

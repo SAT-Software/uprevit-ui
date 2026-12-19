@@ -58,6 +58,7 @@ export interface WorkflowAssignment {
 }
 
 export interface WorkflowActor {
+  formerMember?: boolean;
   userId: string;
   name: string;
   email: string;
@@ -116,6 +117,7 @@ export type WorkflowEventType =
   | "content_changed"
   | "changes_requested"
   | "change_request_addressed"
+  | "discussion_replied"
   | "approver_replaced"
   | "approver_unavailable"
   | "reminder_sent"
@@ -142,6 +144,8 @@ export interface WorkflowEvent {
     automatic?: boolean;
     reopened?: boolean;
     requestedBy?: string;
+    repliedTo?: string;
+    kind?: WorkflowDiscussionKind;
     productVersionId?: string;
     productName?: string;
     notified?: string[];
@@ -213,6 +217,14 @@ export interface WorkflowDiscussionAttachment {
   url?: string;
 }
 
+export interface WorkflowDiscussionReply {
+  _id: string;
+  authorSnapshot: WorkflowActor;
+  body: string;
+  attachments?: WorkflowDiscussionAttachment[];
+  createdAt: string;
+}
+
 export interface WorkflowDiscussionItem {
   _id: string;
   workflowId: string;
@@ -227,6 +239,7 @@ export interface WorkflowDiscussionItem {
   addressedBySnapshot?: WorkflowActor;
   addressNote?: string;
   addressedAt?: string;
+  replies?: WorkflowDiscussionReply[];
   canAddress: boolean;
 }
 

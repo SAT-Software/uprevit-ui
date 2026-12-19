@@ -38,7 +38,7 @@ export function RequestChangesDialog({
     <WorkflowNoteDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Request Changes"
+      title="Request changes"
       variant="confirm-destructive"
       heading="Request changes?"
       message={
@@ -51,7 +51,7 @@ export function RequestChangesDialog({
       noteTooltip="The Product Team and the Initiator are notified. Everyone on this workflow can see it."
       notePlaceholder="Describe what needs to change"
       required
-      submitLabel="Request Changes"
+      submitLabel="Request changes"
       submitLoadingLabel="Requesting…"
       submitIcon={MessageEdit01Icon}
       isPending={isPending}

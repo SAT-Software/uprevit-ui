@@ -24,19 +24,24 @@ export function DeleteWorkflowDialog({
   const { mutate: deleteWorkflow, isPending } = useDeleteWorkflow();
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!isPending) onOpenChange(next);
+      }}
+    >
       <AppDialogContent
-        title="Delete Draft"
+        title="Delete draft"
         description="Delete this workflow draft."
         variant="confirm-destructive"
         size="sm"
         confirmContent={{
           heading: `Delete ${workflow.numberLabel}?`,
-          message: `"${workflow.name}" and its Products and approvers will be removed. The number ${workflow.numberLabel} will not be reused.`,
+          message: `"${workflow.name}" and its products and approvers will be removed. The number ${workflow.numberLabel} will not be reused.`,
           icon: Alert01Icon,
         }}
         primaryAction={{
-          label: "Delete Draft",
+          label: "Delete draft",
           loadingLabel: "Deleting…",
           onClick: () =>
             deleteWorkflow(workflow._id, {
@@ -48,6 +53,7 @@ export function DeleteWorkflowDialog({
           loading: isPending,
           disabled: isPending,
           icon: Delete02Icon,
+          variant: "destructive",
         }}
         secondaryAction={{
           label: "Cancel",

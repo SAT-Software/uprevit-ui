@@ -8,6 +8,7 @@ import { WorkspaceAccessFrozenScreen } from "@/components/common/WorkspaceAccess
 import { WorkspaceAccessRemovedScreen } from "@/components/common/WorkspaceAccessRemovedScreen";
 import { useGetUser } from "@/hooks/user/useGetUser";
 import { getProfileValue } from "@/utils/authProfile";
+import { getReturnPath } from "@/utils/authReturnPath";
 import { getSupportReturnPath } from "@/utils/supportReturnPath";
 import { isWorkspaceAccessFrozenError } from "@/utils/workspaceAccessErrors";
 
@@ -24,6 +25,7 @@ export default function AuthCallbackPage() {
   } = useGetUser();
   const isAccessFrozen = isWorkspaceAccessFrozenError(userError);
   const supportReturnPath = getSupportReturnPath(auth.user?.state);
+  const returnPath = getReturnPath(auth.user?.state);
 
   useEffect(() => {
     if (hasRedirectedRef.current || auth.isLoading) return;
@@ -60,7 +62,7 @@ export default function AuthCallbackPage() {
       status === "invited"
         ? "/onboarding/onboard-user"
         : workspaceId
-          ? "/dashboard"
+          ? (returnPath ?? "/dashboard")
           : "/onboarding/create-workspace";
 
     hasRedirectedRef.current = true;
@@ -72,6 +74,7 @@ export default function AuthCallbackPage() {
     isAccessFrozen,
     isUserError,
     isUserFetching,
+    returnPath,
     router,
     supportReturnPath,
     userProfileData?.user?.status,

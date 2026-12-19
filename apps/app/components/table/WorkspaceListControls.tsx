@@ -33,11 +33,9 @@ import type {
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Calendar03Icon,
-  CancelSquareIcon,
-  FilterAddIcon,
-  FilterEditIcon,
-  FilterRemoveIcon,
-  FilterResetIcon,
+  Cancel01Icon,
+  FilterIcon,
+  PlusSignIcon,
 } from "@hugeicons/core-free-icons";
 import {
   Tooltip,
@@ -57,10 +55,8 @@ type WorkspaceListControlsProps = {
   filterColumns: ListFilterColumn[];
   onApplyFilters: (filters: ListFilter[]) => void;
   onClearFilters: () => void;
-};
-
-const dropdownShadowStyle: CSSProperties = {
-  boxShadow: "0 12px 28px rgba(0, 0, 0, 0.18)",
+  tooltip?: string;
+  align?: "start" | "center" | "end";
 };
 
 const selectContentStyle: CSSProperties = {
@@ -149,9 +145,9 @@ function DateFilterInput({
         <Button
           variant="outline"
           data-empty={!selectedDate}
-          className="h-8 w-[150px] justify-start text-left text-sm font-normal data-[empty=true]:text-muted-foreground"
+          className="h-7 w-[150px] justify-start rounded-sm border-border bg-card text-left text-label font-normal text-foreground hover:bg-surface-hover data-[empty=true]:text-muted-foreground dark:border-edge-3 dark:bg-surface-2 dark:hover:bg-surface-4"
         >
-          <Icon icon={Calendar03Icon} size={16} strokeWidth={2} />
+          <Icon icon={Calendar03Icon} size={13} strokeWidth={2} className="text-icon" />
           <span className="truncate">
             {selectedDate ? format(selectedDate, "PPP") : "Pick a date"}
           </span>
@@ -177,7 +173,10 @@ export function WorkspaceListControls({
   filterColumns,
   onApplyFilters,
   onClearFilters,
+  tooltip = "Filter",
+  align = "start",
 }: WorkspaceListControlsProps) {
+  const [open, setOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState<DraftFilter[]>(() =>
     toDraftFilters(filters),
   );
@@ -241,11 +240,13 @@ export function WorkspaceListControls({
       });
 
     onApplyFilters(validFilters);
+    setOpen(false);
   };
 
   const handleClearFilters = () => {
     setDraftFilters([]);
     onClearFilters();
+    setOpen(false);
   };
 
   const getColumnByName = (name: string) =>
@@ -253,10 +254,11 @@ export function WorkspaceListControls({
     DEFAULT_FILTER_COLUMN;
 
   const hasActiveFilters = filters.length > 0;
+  const hasDraftFilters = draftFilters.length > 0;
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <DropdownMenu>
+    <div className="flex flex-wrap items-center gap-1.5">
+      <DropdownMenu open={open} onOpenChange={setOpen}>
         <Tooltip>
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
@@ -265,43 +267,41 @@ export function WorkspaceListControls({
                 size={hasActiveFilters ? "sm" : "icon-xs"}
                 aria-label={
                   hasActiveFilters
-                    ? `Filter the view, ${filters.length} active`
-                    : "Filter the view"
+                    ? `${tooltip}, ${filters.length} active`
+                    : tooltip
                 }
-                className="text-muted-foreground/60 hover:text-muted-foreground transition-colors duration-150 ease-out"
+                className={
+                  hasActiveFilters
+                    ? "h-7 gap-1.5 rounded-sm border-stroke-strong bg-muted px-2 text-label font-medium text-foreground hover:bg-surface-selected dark:border-edge-4 dark:bg-surface-3 dark:hover:bg-surface-4"
+                    : "size-7 rounded-sm border-border bg-card text-icon shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover hover:text-foreground dark:border-edge-2 dark:bg-surface-2 dark:hover:bg-surface-3"
+                }
               >
-                <Icon
-                  icon={FilterEditIcon}
-                  size={12}
-                  strokeWidth={2}
-                  className="transition-colors duration-150 ease-out"
-                />
+                <Icon icon={FilterIcon} size={13} strokeWidth={2} />
                 {hasActiveFilters && (
-                  <span className="rounded-full bg-border size-4 flex items-center justify-center border border-foreground/20 text-[10px] font-medium text-muted-foreground tabular-nums">
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-tile bg-invert px-1 text-[10px] font-semibold text-invert-foreground tabular-nums">
                     {filters.length}
                   </span>
                 )}
               </Button>
             </DropdownMenuTrigger>
           </TooltipTrigger>
-          <TooltipContent>Filter the view</TooltipContent>
+          <TooltipContent>{tooltip}</TooltipContent>
         </Tooltip>
         <DropdownMenuContent
-          className="w-full"
-          align="start"
-          style={dropdownShadowStyle}
+          className="w-auto min-w-[340px] rounded-xl border border-border bg-popover p-0 shadow-lg"
+          align={align}
         >
-          {draftFilters.length === 0 ? (
-            <div className="px-2 py-2 min-w-110">
-              <p className="mb-1 text-sm font-semibold">
+          {!hasDraftFilters ? (
+            <div className="px-4 py-3.5">
+              <p className="text-body-s font-medium text-foreground">
                 No filters applied to this view
               </p>
-              <p className="text-sm text-muted-foreground">
-                Add a column below to filter the view
+              <p className="mt-0.5 text-label text-muted-foreground">
+                Add a column condition below to narrow the list.
               </p>
             </div>
           ) : (
-            <div className="space-y-2 px-2 py-2 min-w-110">
+            <div className="space-y-2 p-3">
               {draftFilters.map((filter) => {
                 const selectedColumn = getColumnByName(filter.field);
                 const operators = getOperatorsForType(selectedColumn.type);
@@ -312,7 +312,7 @@ export function WorkspaceListControls({
                 return (
                   <div
                     key={filter.id}
-                    className="flex items-center text-sm space-x-2"
+                    className="flex items-center gap-1.5 text-label"
                   >
                     <Select
                       value={filter.field}
@@ -320,13 +320,13 @@ export function WorkspaceListControls({
                         handleFilterChange(filter.id, "field", value)
                       }
                     >
-                      <SelectTrigger className="h-8 w-auto min-w-[150px] text-sm whitespace-nowrap">
+                      <SelectTrigger className="h-7 w-auto min-w-[140px] rounded-sm text-label whitespace-nowrap">
                         <SelectValue placeholder="Select column" />
                       </SelectTrigger>
                       <SelectContent style={selectContentStyle}>
                         {filterColumns.map((column) => (
                           <SelectItem
-                            className="text-sm"
+                            className="text-label"
                             key={column.name}
                             value={column.name}
                           >
@@ -342,13 +342,13 @@ export function WorkspaceListControls({
                         handleFilterChange(filter.id, "operator", value)
                       }
                     >
-                      <SelectTrigger className="h-8 w-full text-sm">
-                        <SelectValue className="text-sm" placeholder="Op" />
+                      <SelectTrigger className="h-7 min-w-[110px] rounded-sm text-label">
+                        <SelectValue placeholder="Condition" />
                       </SelectTrigger>
                       <SelectContent style={selectContentStyle}>
                         {operators.map((operator) => (
                           <SelectItem
-                            className="text-sm"
+                            className="text-label"
                             key={operator.value}
                             value={operator.value}
                           >
@@ -379,17 +379,18 @@ export function WorkspaceListControls({
                             event.target.value,
                           )
                         }
-                        className="h-8 w-full text-sm grow"
+                        className="h-7 min-w-[130px] grow rounded-sm text-label"
                       />
                     ) : null}
 
                     <Button
+                      type="button"
                       variant="ghost"
-                      size="icon"
+                      size="icon-xs"
                       onClick={() => handleRemoveFilter(filter.id)}
-                      className="p-0 text-muted-foreground/60 hover:text-foreground"
+                      className="size-7 shrink-0 rounded-sm text-icon hover:bg-surface-hover hover:text-foreground"
                     >
-                      <Icon icon={CancelSquareIcon} size={16} strokeWidth={2} />
+                      <Icon icon={Cancel01Icon} size={13} strokeWidth={2} />
                       <span className="sr-only">Remove filter</span>
                     </Button>
                   </div>
@@ -398,49 +399,54 @@ export function WorkspaceListControls({
             </div>
           )}
 
-          <DropdownMenuSeparator />
+          <DropdownMenuSeparator className="my-0 bg-separator" />
 
-          <div className="flex justify-between items-center px-2 py-2">
+          <div className="flex items-center justify-between gap-2 bg-subtle px-3 py-2 dark:bg-surface-2">
             <Button
+              type="button"
               variant="outline"
               size="sm"
-              className="text-sm group"
+              className="h-7 gap-1 rounded-sm border-border bg-card px-2.5 text-label font-medium text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover dark:border-edge-3 dark:bg-surface-3 dark:hover:bg-surface-4"
               onClick={handleAddFilter}
             >
-              <Icon
-                icon={FilterAddIcon}
-                size={12}
-                strokeWidth={2}
-                className="text-muted-foreground/60 group-hover:text-foreground transition-colors duration-150 ease-out"
-              />
+              <Icon icon={PlusSignIcon} size={12} strokeWidth={2.25} className="text-icon" />
               Add filter
             </Button>
-            <Button
-              size="sm"
-              className="text-sm group"
-              variant="secondary"
-              onClick={handleApplyFilters}
-            >
-              <Icon
-                icon={FilterResetIcon}
-                size={12}
-                strokeWidth={2}
-                className="text-muted-foreground/60 group-hover:text-foreground transition-colors duration-150 ease-out"
-              />
-              Apply filter
-            </Button>
+            <div className="flex items-center gap-1.5">
+              {(hasDraftFilters || hasActiveFilters) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 rounded-sm px-2 text-label font-medium text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                  onClick={handleClearFilters}
+                >
+                  Clear all
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                disabled={!hasDraftFilters && !hasActiveFilters}
+                className="h-7 rounded-sm bg-invert px-2.5 text-label font-medium text-invert-foreground hover:bg-invert/90 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-60"
+                onClick={handleApplyFilters}
+              >
+                Apply filter
+              </Button>
+            </div>
           </div>
         </DropdownMenuContent>
       </DropdownMenu>
 
       {hasActiveFilters && (
         <Button
+          type="button"
           variant="outline"
           size="sm"
-          className="group"
+          className="h-7 gap-1 rounded-sm border-border bg-card px-2 text-label font-medium text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover dark:border-edge-2 dark:bg-surface-2 dark:hover:bg-surface-3"
           onClick={handleClearFilters}
         >
-          <Icon icon={FilterRemoveIcon} size={16} strokeWidth={2} />
+          <Icon icon={Cancel01Icon} size={12} strokeWidth={2} className="text-icon" />
           Clear filters
         </Button>
       )}

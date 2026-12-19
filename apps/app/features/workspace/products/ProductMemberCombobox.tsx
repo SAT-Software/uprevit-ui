@@ -120,17 +120,33 @@ export default function ProductMemberCombobox({
             role="combobox"
             aria-expanded={open}
             disabled={disabled}
-            className="w-full justify-between bg-background font-normal"
+            className="h-9 w-full justify-between rounded-md bg-background px-2.5 text-body-s font-normal"
           >
             <span className="flex min-w-0 items-center gap-2">
-              {value ? <ProductMemberAvatar member={value} /> : null}
+              {value ? (
+                <ProductMemberAvatar member={value} className="size-5 shrink-0" />
+              ) : auth.user?.profile?.name ? (
+                <ProductMemberAvatar
+                  member={{
+                    name: String(auth.user.profile.name),
+                    profileAvatar: auth.user.profile.picture as
+                      | string
+                      | undefined,
+                  }}
+                  className="size-5 shrink-0"
+                />
+              ) : null}
               <span className="truncate">
                 {value
                   ? `${value.name}${value._id === currentUserId ? " (Me)" : ""}`
                   : placeholder}
               </span>
             </span>
-            <Icon icon={UnfoldMoreIcon} size={16} className="shrink-0 opacity-50" />
+            <Icon
+              icon={UnfoldMoreIcon}
+              size={15}
+              className="shrink-0 text-faint-foreground"
+            />
           </Button>
         )}
       </PopoverTrigger>

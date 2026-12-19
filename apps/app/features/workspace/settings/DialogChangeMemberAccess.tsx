@@ -3,9 +3,9 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "react-oidc-context";
+import { useRenewSession } from "@/hooks/auth/useSessionRenewal";
 import {
   Alert02Icon,
-  ArrowDown01Icon,
   ArrowUpRight01Icon,
   Cancel01Icon,
   RefreshIcon,
@@ -15,7 +15,7 @@ import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Badge } from "@uprevit/ui/components/ui/badge";
 import { Button } from "@uprevit/ui/components/ui/button";
-import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
+import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import {
   Field,
   FieldContent,
@@ -48,13 +48,18 @@ import {
   getMemberAccessOptionValue,
   type AccessOptionValue,
 } from "./memberAccessOptions";
-import { UserTypeBadge } from "./UserTypeBadge";
 
-function plural(count: number, word: string) {
-  return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
+import { pluralize as plural } from "@/utils/pluralize";
 
-export function DialogChangeMemberAccess({ user }: { user: User }) {
+export function DialogChangeMemberAccess({
+  user,
+  open,
+  onOpenChange,
+}: {
+  user: User;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const id = useId();
   const isAdminMember = user.userType === "admin";
   const options = isAdminMember ? ADMIN_ACCESS_OPTIONS : MEMBER_ACCESS_OPTIONS;
@@ -62,10 +67,10 @@ export function DialogChangeMemberAccess({ user }: { user: User }) {
     userType: user.userType ?? null,
     isManager: user.isManager === true,
   });
-  const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<AccessOptionValue>(current);
   const { mutate: updateAccess, isPending } = useUpdateUserAccess();
   const auth = useAuth();
+  const { renewSession } = useRenewSession();
 
   const next: MemberAccess = getMemberAccessOption(selected).access;
   const changed = selected !== current;
@@ -82,7 +87,7 @@ export function DialogChangeMemberAccess({ user }: { user: User }) {
   const checking = changed && losesEditAccess && blockersQuery.isFetching;
 
   function handleOpenChange(nextOpen: boolean) {
-    setOpen(nextOpen);
+    onOpenChange(nextOpen);
     setSelected(current);
   }
 
@@ -92,9 +97,9 @@ export function DialogChangeMemberAccess({ user }: { user: User }) {
       { userId: user._id, access: next },
       {
         onSuccess: () => {
-          setOpen(false);
+          onOpenChange(false);
           if (user.cognitoSub && user.cognitoSub === auth.user?.profile?.sub) {
-            void auth.signinSilent().catch(() => undefined);
+            void renewSession("manual");
           }
         },
         onError: (error) => {
@@ -108,17 +113,6 @@ export function DialogChangeMemberAccess({ user }: { user: User }) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 max-w-full gap-1 px-1"
-          aria-label={`Change access for ${user.name}`}
-        >
-          <UserTypeBadge userType={user.userType} isManager={user.isManager} />
-          <Icon icon={ArrowDown01Icon} size={12} strokeWidth={2} />
-        </Button>
-      </DialogTrigger>
       <AppDialogContent
         title="Change access"
         description={`Choose what ${user.name} can do in this workspace.`}
@@ -262,13 +256,13 @@ function MemberAccessBlockersPanel({
   ].filter((group) => group.items.length > 0);
 
   return (
-    <div className="overflow-hidden rounded-md border border-amber-500/30 bg-amber-500/10">
+    <div className="overflow-hidden rounded-md border border-warning/30 bg-warning-soft">
       <div className="flex items-start gap-3 p-3">
         <Icon
           icon={Alert02Icon}
           size={18}
           strokeWidth={2}
-          className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
+          className="mt-0.5 shrink-0 text-warning-foreground"
         />
         <div className="min-w-0 flex-1 space-y-1 text-sm">
           <p className="font-medium">
@@ -298,7 +292,7 @@ function MemberAccessBlockersPanel({
       <Tabs
         key={groups.map((group) => group.value).join()}
         defaultValue={groups[0]?.value}
-        className="gap-0 border-t border-amber-500/30 bg-background"
+        className="gap-0 border-t border-warning/30 bg-background"
       >
         {groups.length > 1 ? (
           <TabsList variant="line" className="w-full justify-start border-b px-2">

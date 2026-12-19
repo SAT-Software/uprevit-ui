@@ -17,7 +17,10 @@ export type AnalyticsData = {
   tiles: {
     in_progress: number;
     released: number;
+    released_previous?: number;
     on_time_rate: number | null;
+    on_time_count?: number;
+    on_time_total?: number;
     median_days_to_release: number | null;
     pending_approvals: number;
     overdue: number;

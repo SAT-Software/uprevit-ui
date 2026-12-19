@@ -39,8 +39,8 @@ When status is **Released** or **Obsolete**, the grid is **read-only**: no edits
 ## Toolbar extras
 
 - **Search table** — find text anywhere in the grid.
-- **Column filters and sorting** — use a column header's filter and sort buttons to narrow or order rows.
-- **Export this table** — download the current grid immediately as an Excel workbook (local export, not the background queue).
+- **Column filters and sorting** — choose **Sort A → Z** from the column menu. Click the sort arrow to switch to descending order, then click it again to clear sorting.
+- **Export** — choose **Download Excel (instant)** for the current workbook, or save first to queue a PDF or Excel export of the saved version.
 
 For workspace-wide PDF/Excel jobs, see [Exports](/docs/review-outputs/exports).
 
@@ -48,13 +48,11 @@ For workspace-wide PDF/Excel jobs, see [Exports](/docs/review-outputs/exports).
 
 Click **Import file** to load a CSV, XLSX, XLS, or Numbers file. Import replaces the current grid; if it already contains data, confirm the replacement first. Click **Save** after importing to keep the result.
 
-- **One sheet:** the first row becomes column headers. An optional second row containing only `constant`, `variable`, `na`, or `blank` values becomes column types. The remaining rows become cell values.
-- **Multiple sheets:** all sheets are stacked vertically in workbook order inside the existing single grid. Each non-empty sheet starts with its name, followed by its original rows, including headers and any type row. A blank row separates sheets. Headers and type rows stay as ordinary cells because different sheets can have different layouts; global column headers and types start blank.
-- Empty sheets are skipped. Import keeps cell values, including cached formula results, but does not preserve formulas, images, merged cells, or Excel formatting.
-- The file must be at most **5 MB**, with at most **150 columns**, **5,000 combined rows** (including sheet names and separators), and **750,000 cells**. Files exceeding these limits are rejected without replacing the current grid.
-- Export downloads the stacked result as **one Excel sheet**. It does not recreate the original sheet tabs.
+- Each imported sheet has its own tab. Choose **Raw cells** to keep every row as data, or select the appropriate header layout for older Uprevit exports.
+- Each sheet supports **150 columns** and **5,000 data rows**. The workbook limit is **750,000 data cells** and **5 MiB**.
+- Use the sheet tabs to change the order. A change to the order of existing sheets counts as one change in the product's redline summary.
 
-These import rules also apply to [Operational Parameters](/docs/product-documentation/operational-parameters). Separate editable sheet tabs are planned for a future version.
+These import rules also apply to [Operational Parameters](/docs/product-documentation/operational-parameters).
 
 ## Tab completion
 

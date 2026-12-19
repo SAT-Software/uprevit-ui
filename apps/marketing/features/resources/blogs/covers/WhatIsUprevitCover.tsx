@@ -305,7 +305,7 @@ export function WhatIsUprevitCover() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <span className="font-mono text-[9px] uppercase leading-3 tracking-[0.08em] text-faint-foreground">
+              <span className="font-ui tabular-nums text-[9px] uppercase leading-3 tracking-[0.08em] text-faint-foreground">
                 Symbols
               </span>
               <div className="flex gap-1.5">
@@ -355,7 +355,7 @@ export function WhatIsUprevitCover() {
                   </StatusBadge>
                 ))}
               </div>
-              <span className="font-mono text-[11px] leading-[14px] text-muted-foreground tabular-nums">
+              <span className="font-ui text-[11px] leading-[14px] text-muted-foreground tabular-nums">
                 v3.0
               </span>
             </div>

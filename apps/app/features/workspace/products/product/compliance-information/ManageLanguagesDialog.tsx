@@ -1,9 +1,7 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
-
-import { CountryFlag } from "@/components/common/CountryFlag";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
+import { useMemo, useState } from "react";
+import { PRODUCT_CARD_ACTION_CLASS } from "../ProductTabPrimitives";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Checkbox } from "@uprevit/ui/components/ui/checkbox";
 import {
@@ -12,9 +10,12 @@ import {
   DialogTrigger,
 } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
-import { Input } from "@uprevit/ui/components/ui/input";
 import { ScrollArea } from "@uprevit/ui/components/ui/scroll-area";
 import { Spinner } from "@uprevit/ui/components/ui/spinner";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@uprevit/ui/components/ui/toggle-group";
 import {
   Tooltip,
   TooltipContent,
@@ -27,25 +28,8 @@ import {
 import { useUpdateProductTabData } from "@/hooks/product/useUpdateProductTabData";
 import { cn } from "@uprevit/ui/lib/utils";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import {
-  Add01Icon,
-  Cancel01Icon,
-  CheckmarkCircle01Icon,
-  Delete02Icon,
-  LanguageSquareIcon,
-  Tick01Icon,
-} from "@hugeicons/core-free-icons";
+import { Search02Icon, TranslateIcon } from "@hugeicons/core-free-icons";
 import { useProductAccess } from "@/hooks/product/useProductAccess";
-
-type ManageLanguagesDialogProps = {
-  productId: string;
-  selectedLanguages: Array<{
-    code: string;
-    name: string;
-    country?: string;
-  }>;
-  isContentLocked?: boolean;
-};
 
 type LanguageRecord = {
   code: string;
@@ -53,9 +37,19 @@ type LanguageRecord = {
   country?: string;
 };
 
-const sortLanguages = (languages: LanguageRecord[]) => {
-  return [...languages].sort((a, b) => a.name.localeCompare(b.name));
+type ManageLanguagesDialogProps = {
+  productId: string;
+  selectedLanguages: LanguageRecord[];
+  isContentLocked?: boolean;
 };
+
+type CatalogView = "all" | "selected";
+
+const sortLanguages = (languages: LanguageRecord[]) =>
+  [...languages].sort((a, b) => a.name.localeCompare(b.name));
+
+const SEGMENT_ITEM_CLASS =
+  "h-6 min-w-0 rounded-tile border border-transparent px-2 text-label font-normal text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:border-stroke-primary data-[state=on]:bg-card data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-[0_1px_2px_rgb(0_0_0/0.05)] dark:data-[state=on]:border-edge-3 dark:data-[state=on]:bg-surface-3";
 
 export default function ManageLanguagesDialog({
   productId,
@@ -63,9 +57,9 @@ export default function ManageLanguagesDialog({
   isContentLocked = false,
 }: ManageLanguagesDialogProps) {
   const { lockedMessage } = useProductAccess();
-  const id = useId();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [view, setView] = useState<CatalogView>("all");
   const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
   const { mutate: updateLanguages, isPending } = useUpdateProductTabData();
 
@@ -81,86 +75,52 @@ export default function ManageLanguagesDialog({
           },
         ] as const,
     );
-
     return new Map<string, LanguageRecord>(entries);
   }, [selectedLanguages]);
 
-  const orderedLanguages = useMemo(() => {
-    return sortLanguages(Array.from(catalog.values()));
-  }, [catalog]);
-
-  const filteredLanguages = useMemo(() => {
-    const searchValue = search.trim().toLowerCase();
-    if (!searchValue) return orderedLanguages;
-
-    return orderedLanguages.filter((item) => {
-      return [item.code, item.name, item.country]
-        .filter(Boolean)
-        .some((value) => value!.toLowerCase().includes(searchValue));
-    });
-  }, [orderedLanguages, search]);
-
-  const selectedCodeSet = useMemo(
-    () => new Set(selectedCodes),
-    [selectedCodes],
+  const initialCodes = useMemo(
+    () => new Set(selectedLanguages.map((item) => item.code.toUpperCase())),
+    [selectedLanguages],
   );
-  const visibleCodes = filteredLanguages.map((item) => item.code);
-  const allVisibleSelected =
-    visibleCodes.length > 0 &&
-    visibleCodes.every((code) => selectedCodeSet.has(code));
+  const selectedCodeSet = useMemo(() => new Set(selectedCodes), [selectedCodes]);
 
-  const selectedLanguageItems = useMemo(() => {
-    return sortLanguages(
-      selectedCodes
-        .map((code) => catalog.get(code))
-        .filter((item): item is LanguageRecord => Boolean(item)),
+  const letterGroups = useMemo(() => {
+    const searchValue = search.trim().toLowerCase();
+    const visible = sortLanguages(Array.from(catalog.values())).filter(
+      (item) =>
+        (view === "all" || selectedCodeSet.has(item.code)) &&
+        (!searchValue ||
+          [item.code, item.name, item.country].some((value) =>
+            value?.toLowerCase().includes(searchValue),
+          )),
     );
-  }, [catalog, selectedCodes]);
 
-  const selectedCountLabel = useMemo(() => {
-    if (selectedLanguageItems.length === 0) {
-      return "No languages selected";
-    }
+    const groups = new Map<string, LanguageRecord[]>();
+    visible.forEach((item) => {
+      const letter = item.name.charAt(0).toUpperCase();
+      groups.set(letter, [...(groups.get(letter) ?? []), item]);
+    });
+    return Array.from(groups);
+  }, [catalog, search, view, selectedCodeSet]);
 
-    return `${selectedLanguageItems.length} language${selectedLanguageItems.length === 1 ? "" : "s"} selected`;
-  }, [selectedLanguageItems]);
+  const addedCount = selectedCodes.filter((code) => !initialCodes.has(code))
+    .length;
+  const removedCount = Array.from(initialCodes).filter(
+    (code) => !selectedCodeSet.has(code),
+  ).length;
 
   const toggleLanguage = (code: string) => {
-    setSelectedCodes((current) => {
-      const normalizedCode = code.toUpperCase();
-      if (current.includes(normalizedCode)) {
-        return current.filter((item) => item !== normalizedCode);
-      }
-
-      return [...current, normalizedCode];
-    });
+    setSelectedCodes((current) =>
+      current.includes(code)
+        ? current.filter((item) => item !== code)
+        : [...current, code],
+    );
   };
 
-  const handleSelectAllVisible = () => {
+  const toggleGroup = (codes: string[], allSelected: boolean) => {
     setSelectedCodes((current) => {
-      const currentSet = new Set(current);
-
-      if (allVisibleSelected) {
-        return current.filter((code) => !visibleCodes.includes(code));
-      }
-
-      visibleCodes.forEach((code) => {
-        currentSet.add(code);
-      });
-
-      return Array.from(currentSet);
-    });
-  };
-
-  const handleApplyGroup = (codes: string[]) => {
-    setSelectedCodes((current) => {
-      const next = new Set(current);
-
-      codes.forEach((code) => {
-        next.add(code.toUpperCase());
-      });
-
-      return Array.from(next);
+      if (allSelected) return current.filter((code) => !codes.includes(code));
+      return Array.from(new Set([...current, ...codes]));
     });
   };
 
@@ -179,9 +139,7 @@ export default function ManageLanguagesDialog({
         data: { languages },
       },
       {
-        onSuccess: () => {
-          setOpen(false);
-        },
+        onSuccess: () => setOpen(false),
         onError: (error) => {
           console.error("Failed to update languages information:", error);
         },
@@ -191,12 +149,10 @@ export default function ManageLanguagesDialog({
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
-
     if (nextOpen) {
       setSearch("");
-      setSelectedCodes(
-        selectedLanguages.map((item) => item.code.toUpperCase()),
-      );
+      setView("all");
+      setSelectedCodes(Array.from(initialCodes));
     }
   };
 
@@ -209,8 +165,12 @@ export default function ManageLanguagesDialog({
             tabIndex={isContentLocked ? 0 : undefined}
           >
             <DialogTrigger asChild>
-              <Button size="sm" variant="secondary" disabled={isContentLocked}>
-                <Icon icon={LanguageSquareIcon} />
+              <Button
+                variant="outline"
+                disabled={isContentLocked}
+                className={PRODUCT_CARD_ACTION_CLASS}
+              >
+                <Icon icon={TranslateIcon} size={13} strokeWidth={1.9} />
                 Manage Languages
               </Button>
             </DialogTrigger>
@@ -223,243 +183,223 @@ export default function ManageLanguagesDialog({
         </TooltipContent>
       </Tooltip>
       <AppDialogContent
-        title="Manage Product Languages"
+        title="Manage product languages"
         description="Select individual languages or apply preset market language groups."
         variant="custom"
-        className="sm:max-w-4xl"
+        className="sm:max-w-[780px]"
         bodyClassName="overflow-hidden p-0"
+        footerClassName="flex-wrap justify-between gap-y-3 bg-subtle px-[22px] py-3.5 dark:bg-surface-2"
         footer={
           <>
-            <DialogClose asChild>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <p className="text-[12.5px] leading-4 font-medium text-foreground tabular-nums">
+                {selectedCodes.length} selected
+              </p>
+              <span aria-hidden className="h-3.5 w-px shrink-0 bg-border" />
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={cn(
+                    "inline-flex h-[22px] items-center rounded-sm border border-stroke-primary bg-card px-[7px] text-[11.5px] leading-[14px] font-medium tabular-nums",
+                    addedCount ? "text-success" : "text-placeholder",
+                  )}
+                >
+                  +{addedCount} added
+                </span>
+                <span
+                  className={cn(
+                    "inline-flex h-[22px] items-center rounded-sm border border-stroke-primary bg-card px-[7px] text-[11.5px] leading-[14px] font-medium tabular-nums",
+                    removedCount ? "text-destructive" : "text-placeholder",
+                  )}
+                >
+                  {removedCount} removed
+                </span>
+              </div>
+              <span aria-hidden className="h-3.5 w-px shrink-0 bg-border" />
+              <button
+                type="button"
+                onClick={() => setSelectedCodes([])}
+                disabled={isPending || selectedCodes.length === 0}
+                className="cursor-pointer text-label leading-4 text-icon underline underline-offset-2 transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              >
+                Clear all
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              <DialogClose asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isPending}
+                  className="h-[34px] rounded-md px-3.5 text-body-s"
+                >
+                  Cancel
+                </Button>
+              </DialogClose>
               <Button
                 type="button"
-                variant="secondary"
                 size="sm"
+                onClick={handleSave}
                 disabled={isPending}
+                aria-busy={isPending}
+                className="h-[34px] rounded-md px-4 text-body-s"
               >
-                <Icon icon={Cancel01Icon} size={16} strokeWidth={2} />
-                Cancel
+                {isPending ? <Spinner className="size-3.5" /> : null}
+                {isPending ? "Saving…" : "Save languages"}
               </Button>
-            </DialogClose>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSave}
-              disabled={isPending}
-              aria-busy={isPending}
-            >
-              {isPending ? (
-                <Spinner />
-              ) : (
-                <Icon icon={CheckmarkCircle01Icon} size={16} strokeWidth={2} />
-              )}
-              {isPending ? "Saving…" : "Save Languages"}
-            </Button>
+            </div>
           </>
         }
       >
-        <div className="flex h-[560px] flex-col">
-          <div className="grid min-h-0 flex-1 divide-x divide-border lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.85fr)]">
-            <section className="flex min-h-0 flex-col">
-              <div className="flex h-10 shrink-0 items-center justify-between border-b bg-muted/30 px-3">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-foreground">
-                    Language Catalog
-                  </p>
-                  <InfoTooltip content="Search by code, language, or country. Click anywhere on a row to select or clear it." />
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setSelectedCodes([])}
-                    disabled={isPending || selectedLanguageItems.length === 0}
-                  >
-                    <Icon icon={Delete02Icon} size={16} strokeWidth={2} />
-                    Clear All
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={handleSelectAllVisible}
-                    disabled={!visibleCodes.length}
-                  >
-                    <Icon
-                      icon={allVisibleSelected ? Cancel01Icon : Tick01Icon}
-                      size={16}
-                      strokeWidth={2}
-                    />
-                    {allVisibleSelected ? "Clear Visible" : "Select Visible"}
-                  </Button>
-                </div>
-              </div>
+        <div className="flex h-[70vh] flex-col sm:h-[440px] sm:flex-row">
+          <section className="flex max-h-[35%] w-full shrink-0 flex-col border-b border-separator sm:max-h-none sm:w-[260px] sm:border-r sm:border-b-0 bg-subtle dark:bg-surface-2">
+            <div className="flex h-10 shrink-0 items-center justify-between border-b border-separator px-3.5">
+              <p className="text-[12.5px] leading-4 font-medium text-foreground">
+                Market presets
+              </p>
+              <span className="text-[11.5px] leading-[14px] text-icon tabular-nums">
+                {COMPLIANCE_LANGUAGE_GROUPS.length}
+              </span>
+            </div>
+            <ScrollArea className="min-h-0 flex-1">
+              <div className="flex flex-col gap-px p-1.5">
+                {COMPLIANCE_LANGUAGE_GROUPS.map((group) => {
+                  const missing = group.languages.filter(
+                    (code) => !selectedCodeSet.has(code),
+                  );
+                  const selectedCount = group.languages.length - missing.length;
+                  const allSelected = missing.length === 0;
+                  const missingName =
+                    missing.length === 1 ? catalog.get(missing[0])?.name : null;
 
-              <div className="shrink-0 border-b px-3 py-2">
-                <Input
-                  id={`${id}-language-search`}
+                  return (
+                    <label
+                      key={group.id}
+                      title={group.description}
+                      className={cn(
+                        "flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-sm px-2 transition-colors duration-150 ease-out",
+                        allSelected
+                          ? "bg-card shadow-[inset_0_0_0_1px_var(--color-border)] dark:bg-surface-3"
+                          : "hover:bg-surface-hover",
+                      )}
+                    >
+                      <Checkbox
+                        checked={
+                          allSelected
+                            ? true
+                            : selectedCount > 0
+                              ? "indeterminate"
+                              : false
+                        }
+                        onCheckedChange={() =>
+                          toggleGroup(group.languages, allSelected)
+                        }
+                        className="size-3.5"
+                      />
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <span
+                          className={cn(
+                            "truncate text-[12.5px] leading-4 text-foreground",
+                            allSelected && "font-medium",
+                          )}
+                        >
+                          {group.name}
+                        </span>
+                        <span className="truncate text-caption leading-[14px] text-icon tabular-nums">
+                          {selectedCount} of {group.languages.length}
+                          {missingName && selectedCount > 0
+                            ? ` — add ${missingName}`
+                            : ""}
+                        </span>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </ScrollArea>
+          </section>
+
+          <section className="flex min-w-0 flex-1 flex-col">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-separator px-3 py-1.5 sm:h-10 sm:flex-nowrap sm:py-0">
+              <div className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-sm border border-border bg-card px-[9px] transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 dark:border-edge-3 dark:bg-surface-3">
+                <Icon
+                  icon={Search02Icon}
+                  size={12}
+                  strokeWidth={2}
+                  className="shrink-0 text-placeholder"
+                />
+                <input
+                  type="text"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search by code, language, or country"
+                  aria-label="Search languages"
+                  className="h-full min-w-0 flex-1 bg-transparent text-[12.5px] leading-4 text-foreground outline-none placeholder:text-placeholder"
                 />
               </div>
+              <ToggleGroup
+                type="single"
+                value={view}
+                onValueChange={(value) => {
+                  if (value) setView(value as CatalogView);
+                }}
+                aria-label="Catalog view"
+                className="shrink-0 gap-0.5 rounded-sm bg-muted p-0.5 dark:bg-surface-2"
+              >
+                <ToggleGroupItem value="all" className={SEGMENT_ITEM_CLASS}>
+                  All {catalog.size}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="selected" className={SEGMENT_ITEM_CLASS}>
+                  Selected {selectedCodes.length}
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </div>
 
-              <ScrollArea className="min-h-0 flex-1">
-                <div className="pb-1">
-                  {filteredLanguages.length === 0 ? (
-                    <div className="px-3 py-10 text-center text-sm text-muted-foreground">
-                      No languages match your search.
-                    </div>
-                  ) : (
-                    filteredLanguages.map((language, index) => {
-                      const isSelected = selectedCodeSet.has(language.code);
-                      const checkboxId = `${id}-${language.code.toLowerCase()}`;
-
-                      return (
+            <ScrollArea className="min-h-0 flex-1">
+              {letterGroups.length === 0 ? (
+                <p className="px-3 py-10 text-center text-body-s text-muted-foreground">
+                  {view === "selected" && !search
+                    ? "No languages selected."
+                    : "No languages match your search."}
+                </p>
+              ) : (
+                <div className="flex flex-col pb-1.5">
+                  {letterGroups.map(([letter, languages]) => (
+                    <div key={letter} className="flex flex-col">
+                      <p className="px-3 pt-2 pb-1 text-caption leading-[14px] font-medium text-faint-foreground">
+                        {letter}
+                      </p>
+                      {languages.map((language) => (
                         <label
                           key={language.code}
-                          htmlFor={checkboxId}
-                          className={cn(
-                            "flex w-full cursor-pointer items-start gap-3 px-3 py-3 text-left transition-colors",
-                            index !== filteredLanguages.length - 1 &&
-                              "border-b border-border",
-                            isSelected ? "bg-accent/50" : "hover:bg-accent/30",
-                          )}
+                          className="flex h-[34px] shrink-0 cursor-pointer items-center gap-2.5 px-3 transition-colors duration-150 ease-out hover:bg-foreground/[0.03]"
                         >
                           <Checkbox
-                            id={checkboxId}
-                            checked={isSelected}
+                            checked={selectedCodeSet.has(language.code)}
                             onCheckedChange={() =>
                               toggleLanguage(language.code)
                             }
+                            className="size-3.5"
                           />
-                          <CountryFlag country={language.country} />
-                          <div className="min-w-11 shrink-0 text-xs font-medium tracking-wide text-muted-foreground">
+                          <span className="w-10 shrink-0 text-caption leading-[14px] text-muted-foreground">
                             {language.code}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium text-foreground">
-                              {language.name}
-                            </p>
-                            {language.country && (
-                              <p className="mt-0.5 text-xs text-muted-foreground">
-                                {language.country}
-                              </p>
-                            )}
-                          </div>
-                          <Icon
-                            icon={CheckmarkCircle01Icon}
-                            size={16}
-                            strokeWidth={2}
-                            className={cn(
-                              "shrink-0 transition-opacity",
-                              isSelected
-                                ? "text-primary opacity-100"
-                                : "opacity-0",
-                            )}
-                          />
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-[12.5px] leading-4 text-foreground">
+                            {language.name}
+                          </span>
+                          {language.country ? (
+                            <span className="hidden shrink-0 text-label leading-4 text-icon sm:inline">
+                              {language.country}
+                            </span>
+                          ) : null}
                         </label>
-                      );
-                    })
-                  )}
+                      ))}
+                    </div>
+                  ))}
                 </div>
-              </ScrollArea>
-            </section>
-
-            <section className="flex min-h-0 flex-col">
-              <div className="flex h-10 shrink-0 items-center border-b bg-muted/30 px-3">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-foreground">
-                    Market Groups
-                  </p>
-                  <InfoTooltip content="Add common packaging and labeling sets for major launch regions." />
-                </div>
-              </div>
-
-              <ScrollArea className="min-h-0 flex-1">
-                <div className="pb-1">
-                  {COMPLIANCE_LANGUAGE_GROUPS.map((group, index) => {
-                    const selectedCount = group.languages.filter((code) =>
-                      selectedCodeSet.has(code.toUpperCase()),
-                    ).length;
-                    const allGroupLanguagesSelected =
-                      selectedCount === group.languages.length;
-
-                    return (
-                      <div
-                        key={group.id}
-                        className={cn(
-                          "px-3 py-3 transition-colors",
-                          allGroupLanguagesSelected && "bg-muted/25",
-                          index !== COMPLIANCE_LANGUAGE_GROUPS.length - 1 &&
-                            "border-b border-border",
-                        )}
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <p className="text-sm font-medium text-foreground">
-                                {group.name}
-                              </p>
-                              <InfoTooltip content={group.description} />
-                            </div>
-                            <p className="mt-1.5 text-xs text-muted-foreground w-[80%]">
-                              {group.languages.join(", ")}
-                            </p>
-                          </div>
-                          <div className="flex shrink-0 flex-col items-end gap-2">
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  type="button"
-                                  size="icon-xs"
-                                  variant="outline"
-                                  onClick={() =>
-                                    handleApplyGroup(group.languages)
-                                  }
-                                  disabled={allGroupLanguagesSelected}
-                                  aria-label={
-                                    allGroupLanguagesSelected
-                                      ? `${group.name} languages added`
-                                      : `Add ${group.name} languages`
-                                  }
-                                >
-                                  <Icon
-                                    icon={
-                                      allGroupLanguagesSelected
-                                        ? CheckmarkCircle01Icon
-                                        : Add01Icon
-                                    }
-                                    size={14}
-                                    strokeWidth={2}
-                                  />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent side="left">
-                                {allGroupLanguagesSelected
-                                  ? "All languages added"
-                                  : "Add languages"}
-                              </TooltipContent>
-                            </Tooltip>
-                            <p className="text-[11px] text-muted-foreground">
-                              {selectedCount}/{group.languages.length} selected
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </ScrollArea>
-            </section>
-          </div>
-
-          <div className="flex h-10 shrink-0 items-center border-t bg-muted/20 px-3">
-            <p className="text-sm font-medium text-foreground">
-              {selectedCountLabel}
-            </p>
-          </div>
+              )}
+            </ScrollArea>
+          </section>
         </div>
       </AppDialogContent>
     </Dialog>

@@ -2,30 +2,31 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { SortingState } from "@tanstack/react-table";
+import { useAuth } from "react-oidc-context";
 
 import {
   ArchivedProductsTable,
   ProductArchiveRow,
 } from "@/features/workspace/archive/products/ArchivedProductsTable";
 import { RestoreEntityDialog } from "@/features/workspace/archive/RestoreEntityDialog";
+import { showInsufficientRestorePrivilegesToast } from "@/features/workspace/archive/ArchiveTablePrimitives";
 import { useGetArchivedProducts } from "@/hooks/archive/useGetArchivedProducts";
 import { useUpdateProduct } from "@/hooks/product/useUpdateProduct";
 import {
-  ListFilterColumn,
+  type ListFilter,
+  type ListFilterColumn,
   useWorkspaceListQuery,
 } from "@/lib/workspace-list-query";
-import { useAuth } from "react-oidc-context";
 import { isAdminProfile } from "@/utils/isAdmin";
-import { toast } from "sonner";
 
 const ARCHIVED_PRODUCT_FILTER_COLUMNS: ListFilterColumn[] = [
   { name: "product_plan_number", label: "PPN", type: "text" },
-  { name: "product_name", label: "Product Name", type: "text" },
-  { name: "project_name", label: "Project Name", type: "text" },
-  { name: "department_name", label: "Department Name", type: "text" },
+  { name: "product_name", label: "Product name", type: "text" },
+  { name: "project_name", label: "Project name", type: "text" },
+  { name: "department_name", label: "Department name", type: "text" },
   { name: "version", label: "Version", type: "number" },
-  { name: "archivedBy", label: "Archived By", type: "text" },
-  { name: "archivedOn", label: "Archived On", type: "date" },
+  { name: "archivedBy", label: "Archived by", type: "text" },
+  { name: "archivedOn", label: "Archived on", type: "date" },
 ];
 
 const ARCHIVED_PRODUCT_SORT_FIELDS = [
@@ -42,18 +43,45 @@ const ARCHIVED_PRODUCT_SORT_FIELDS = [
 ];
 
 export function ArchivedProducts() {
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
   const listState = useWorkspaceListQuery({
     defaultSort: "archivedOn",
     defaultOrder: "desc",
     allowedSortFields: ARCHIVED_PRODUCT_SORT_FIELDS,
     filterColumns: ARCHIVED_PRODUCT_FILTER_COLUMNS,
   });
+
+  const mergedFilters = useMemo<ListFilter[]>(() => {
+    const base = listState.query.filters;
+    if (!debouncedSearch) return base;
+    return [
+      ...base,
+      {
+        field: "product_name",
+        operator: "contains",
+        value: debouncedSearch,
+      },
+    ];
+  }, [debouncedSearch, listState.query.filters]);
+
   const {
     data: archivedProducts,
     isPending,
     isError: isQueryError,
     refetch,
-  } = useGetArchivedProducts(listState.query);
+  } = useGetArchivedProducts({
+    ...listState.query,
+    filters: mergedFilters,
+  });
   const { mutate: updateProductStatus, isPending: isRestorePending } =
     useUpdateProduct();
   const auth = useAuth();
@@ -65,7 +93,7 @@ export function ArchivedProducts() {
 
   const handleRestoreClick = (row: ProductArchiveRow) => {
     if (!isAdmin) {
-      toast.warning("Insufficient privileges, contact Admin");
+      showInsufficientRestorePrivilegesToast();
       return;
     }
     setSelectedItemToRestore(row);
@@ -76,7 +104,11 @@ export function ArchivedProducts() {
     if (!selectedItemToRestore) return;
 
     updateProductStatus(
-      { _id: selectedItemToRestore._id, action: "restore" },
+      {
+        _id: selectedItemToRestore._id,
+        toastEntityName: selectedItemToRestore.product_name,
+        action: "restore",
+      },
       {
         onSuccess: () => setRestoreDialogOpen(false),
         onError: () => setRestoreDialogOpen(false),
@@ -88,14 +120,18 @@ export function ArchivedProducts() {
   const pagination = archivedProducts?.result?.pagination;
   const isListBusy = isPending;
   const isError = isQueryError && !archivedProducts;
+  const hasSearchOrFilters =
+    Boolean(debouncedSearch) || listState.query.filters.length > 0;
   const hasItemsToList =
     isListBusy ||
     isError ||
     (pagination?.totalCount ?? 0) > 0 ||
-    listState.query.filters.length > 0;
+    hasSearchOrFilters;
 
   const sorting = useMemo<SortingState>(
-    () => [{ id: listState.query.sort, desc: listState.query.order === "desc" }],
+    () => [
+      { id: listState.query.sort, desc: listState.query.order === "desc" },
+    ],
     [listState.query.order, listState.query.sort],
   );
 
@@ -110,10 +146,21 @@ export function ArchivedProducts() {
     }
   }, [listState, pagination]);
 
+  const handleClearAllFilters = () => {
+    setSearchInput("");
+    setDebouncedSearch("");
+    listState.clearFilters();
+  };
+
   return (
     <>
       <ArchivedProductsTable
         data={items}
+        searchValue={searchInput}
+        onSearchChange={(next) => {
+          setSearchInput(next);
+          if (listState.query.page !== 1) listState.setPage(1);
+        }}
         onRestore={handleRestoreClick}
         loadingRowId={isRestorePending ? selectedItemToRestore?._id : null}
         sorting={sorting}
@@ -128,6 +175,8 @@ export function ArchivedProducts() {
         filterColumns={ARCHIVED_PRODUCT_FILTER_COLUMNS}
         onApplyFilters={listState.setFilters}
         onClearFilters={listState.clearFilters}
+        onClearSearchAndFilters={handleClearAllFilters}
+        hasSearchOrFilters={hasSearchOrFilters}
         isLoading={isListBusy}
         isError={isError}
         onRetry={() => refetch()}

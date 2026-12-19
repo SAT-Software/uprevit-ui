@@ -94,8 +94,8 @@ function ScopedThreadsCard({ reduceMotion }: { reduceMotion: boolean }) {
                 <span className="truncate font-ui text-[11.5px] font-semibold leading-4 text-foreground">
                   Marta Lindqvist
                 </span>
-                <span className="font-mono text-[10px] text-muted-foreground">PX-2042</span>
-                <span className="font-mono text-[9.5px] text-muted-foreground">10:24</span>
+                <span className="font-ui tabular-nums text-[10px] text-muted-foreground">PX-2042</span>
+                <span className="font-ui tabular-nums text-[9.5px] text-muted-foreground">10:24</span>
               </div>
 
               <StatusBadge tone={isAddressed ? "released" : "review"} size="sm">
@@ -134,12 +134,12 @@ function ScopedThreadsCard({ reduceMotion }: { reduceMotion: boolean }) {
                     <span className="font-ui text-[11px] font-semibold leading-3.5 text-foreground">
                       Sara Patel
                     </span>
-                    <span className="font-mono text-[9.5px] text-muted-foreground">10:31</span>
+                    <span className="font-ui tabular-nums text-[9.5px] text-muted-foreground">10:31</span>
                   </div>
                   <span className="font-ui text-[10.5px] leading-[1.45] text-muted-foreground">
                     Resized carton to 150 × 100 mm and uploaded the revised dieline.
                   </span>
-                  <span className="inline-flex w-fit items-center gap-1 rounded-[5px] border border-separator bg-subtle px-1.5 py-0.5 font-mono text-[9.5px] text-foreground/75 dark:border-edge-2 dark:bg-surface-3">
+                  <span className="inline-flex w-fit items-center gap-1 rounded-[5px] border border-separator bg-subtle px-1.5 py-0.5 font-ui tabular-nums text-[9.5px] text-foreground/75 dark:border-edge-2 dark:bg-surface-3">
                     <Icon icon={Note01Icon} size={10} strokeWidth={1.8} />
                     carton-dieline-v5.pdf
                   </span>
@@ -165,7 +165,7 @@ function ScopedThreadsCard({ reduceMotion }: { reduceMotion: boolean }) {
                     <span className="font-ui text-[11px] font-semibold leading-3.5 text-foreground">
                       Marta Lindqvist
                     </span>
-                    <span className="font-mono text-[9.5px] text-muted-foreground">10:38</span>
+                    <span className="font-ui tabular-nums text-[9.5px] text-muted-foreground">10:38</span>
                   </div>
                   <span className="font-ui text-[10.5px] leading-[1.45] text-muted-foreground">
                     Verified DE/FR margins against Annex I — ready to resolve.
@@ -313,7 +313,7 @@ function ExplicitDecisionsCard({ reduceMotion }: { reduceMotion: boolean }) {
                 <Icon icon={GitBranchIcon} size={13} strokeWidth={2} />
                 EU MDR Symbol &amp; UDI Update
               </span>
-              <span className="flex items-center gap-2 font-mono text-[10px] text-muted-foreground">
+              <span className="flex items-center gap-2 font-ui tabular-nums text-[10px] text-muted-foreground">
                 WF-042
                 <StatusBadge tone={allReady ? "released" : "draft"} size="sm">
                   {allReady ? "Ready" : "Verifying"}
@@ -321,7 +321,7 @@ function ExplicitDecisionsCard({ reduceMotion }: { reduceMotion: boolean }) {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 font-mono text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-2 font-ui tabular-nums text-[10px] text-muted-foreground">
               <span className="rounded bg-subtle px-1.5 py-0.5 text-foreground/75 dark:bg-surface-3">
                 v3.0 Master
               </span>
@@ -332,7 +332,7 @@ function ExplicitDecisionsCard({ reduceMotion }: { reduceMotion: boolean }) {
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-b border-separator bg-subtle/50 px-3.5 py-2 font-mono text-[10px] dark:border-edge-1 dark:bg-surface-3/25">
+          <div className="flex items-center justify-between border-b border-separator bg-subtle/50 px-3.5 py-2 font-ui tabular-nums text-[10px] dark:border-edge-1 dark:bg-surface-3/25">
             <span className="flex items-center gap-2.5">
               <span className="font-ui text-muted-foreground">4 products</span>
               <span className="text-success-strong">+12 updated</span>

@@ -2,14 +2,7 @@
 
 import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
-import { Icon } from "@uprevit/ui/components/common/Icon";
-import {
-  Cancel01Icon,
-  Clock01Icon,
-  Download04Icon,
-  Pdf01Icon,
-  Xls01Icon,
-} from "@hugeicons/core-free-icons";
+import { ExportFormatIcon } from "@/features/workspace/exports/ExportJobsSheet";
 
 export type ExportFormat = "pdf" | "excel";
 
@@ -30,7 +23,6 @@ export function ExportReportDialog({
 }: ExportReportDialogProps) {
   const isPDF = format === "pdf";
   const formatLabel = isPDF ? "PDF" : "Excel";
-  const FormatIcon = isPDF ? Pdf01Icon : Xls01Icon;
 
   const handleExport = () => {
     onExport(format);
@@ -39,52 +31,35 @@ export function ExportReportDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <AppDialogContent
-        title={`Export as ${formatLabel}`}
-        description="This export will run in the background so you can keep working while the file is generated."
-        variant="confirm"
+        title={`Export Report`}
+        description={`Export the current filtered report results as a ${formatLabel} file.`}
+        variant="custom"
         size="md"
-        confirmContent={{
-          heading: `Export as ${formatLabel}`,
-          message: (
-            <>
-              We will queue a {formatLabel} export for the current filtered
-              results. Track progress and download from the Exports panel.
-            </>
-          ),
-          icon: FormatIcon,
-        }}
+        className="sm:max-w-[480px]"
         primaryAction={{
-          label: `Start ${formatLabel} Export`,
-          loadingLabel: "Starting…",
+          label: `Export ${formatLabel}`,
+          loadingLabel: "Exporting…",
           onClick: handleExport,
           loading: isExporting,
           disabled: isExporting,
-          icon: Download04Icon,
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: isExporting,
-          icon: Cancel01Icon,
         }}
       >
-        <div className="px-4 pb-4">
-          <div className="rounded-lg border border-border bg-muted/30 p-3">
-            <div className="flex items-start gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                <Icon
-                  icon={Clock01Icon}
-                  size={20}
-                  strokeWidth={2}
-                  className="text-muted-foreground"
-                />
-              </div>
-              <div className="min-w-0 flex-1 space-y-1 text-sm">
-                <p className="font-medium text-foreground">Background export</p>
-                <p className="text-muted-foreground">
-                  You can continue working while the export is generated. Check
-                  the Exports panel for status updates.
-                </p>
-              </div>
+        <div className="px-5 py-[18px]">
+          <div className="flex items-start gap-3">
+            <ExportFormatIcon format={format} size="lg" />
+            <div className="space-y-1">
+              <h4 className="text-body-m leading-[18px] font-semibold text-foreground">
+                Export as {formatLabel}
+              </h4>
+              <p className="text-[12.5px] leading-[18px] text-muted-foreground">
+                This export runs in the background for the current filtered
+                results. Track progress and download from the Exports panel or
+                the ready notification.
+              </p>
             </div>
           </div>
         </div>

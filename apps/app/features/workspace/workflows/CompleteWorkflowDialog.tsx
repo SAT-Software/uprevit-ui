@@ -26,7 +26,7 @@ export function CompleteWorkflowDialog({
       }}
     >
       <AppDialogContent
-        title="Complete Workflow"
+        title="Complete workflow"
         description={`Complete ${workflow.numberLabel}.`}
         variant="confirm"
         size="sm"
@@ -36,10 +36,10 @@ export function CompleteWorkflowDialog({
             <ul className="list-disc space-y-1 pl-4">
               <li>
                 {productCount}{" "}
-                {productCount === 1 ? "Product is" : "Products are"} Released.
+                {productCount === 1 ? "product is" : "products are"} released.
               </li>
               <li>
-                Each Product&apos;s previous release becomes Obsolete.
+                Each product&apos;s previous release becomes Obsolete.
               </li>
               <li>The workflow becomes a read-only record.</li>
             </ul>
@@ -47,7 +47,7 @@ export function CompleteWorkflowDialog({
           icon: CheckmarkBadge01Icon,
         }}
         primaryAction={{
-          label: "Complete Workflow",
+          label: "Complete workflow",
           loadingLabel: "Completing…",
           onClick: () =>
             complete(undefined, { onSuccess: () => onOpenChange(false) }),

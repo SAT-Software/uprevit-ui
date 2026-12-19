@@ -24,12 +24,17 @@ export function ConfirmWorkflowRemovalDialog({
   isPending: boolean;
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!isPending) onOpenChange(next);
+      }}
+    >
       <AppDialogContent
         title={title}
         description={title}
         variant="confirm-destructive"
-        size="md"
+        size="sm"
         confirmContent={{
           heading: "Confirm removal",
           message,

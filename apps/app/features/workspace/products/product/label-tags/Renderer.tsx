@@ -1,5 +1,5 @@
 import { AnnotationState, Renderer } from "@markerjs/markerjs3";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 type Props = {
   targetImage: string;
@@ -8,6 +8,7 @@ type Props = {
   mode?: "download" | "upload";
   onComplete?: () => void;
   onRendered?: (dataUrl: string) => void;
+  onError?: (error: Error) => void;
 };
 
 const Render = ({
@@ -17,42 +18,74 @@ const Render = ({
   mode = "upload",
   onComplete,
   onRendered,
+  onError,
 }: Props) => {
+  const onCompleteRef = useRef(onComplete);
+  const onRenderedRef = useRef(onRendered);
+  const onErrorRef = useRef(onError);
+
   useEffect(() => {
+    onCompleteRef.current = onComplete;
+    onRenderedRef.current = onRendered;
+    onErrorRef.current = onError;
+  }, [onComplete, onRendered, onError]);
+
+  useEffect(() => {
+    let cancelled = false;
     const targetImg = document.createElement("img");
-    // Set crossOrigin before src to avoid tainted canvas
     targetImg.crossOrigin = "anonymous";
 
     targetImg.onload = async () => {
-      const renderer = new Renderer();
-      renderer.targetImage = targetImg;
+      try {
+        const renderer = new Renderer();
+        renderer.targetImage = targetImg;
 
-      const dataUrl = await renderer.rasterize(annotation);
+        const dataUrl = await renderer.rasterize(annotation);
+        if (cancelled) return;
 
-      if (mode === "download") {
-        // Download the rendered image locally
-        const link = document.createElement("a");
-        link.href = dataUrl;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      } else if (mode === "upload" && onRendered) {
-        // Pass the data URL to the callback for upload
-        onRendered(dataUrl);
+        if (!dataUrl) {
+          throw new Error("Failed to render annotated image");
+        }
+
+        if (mode === "download") {
+          const link = document.createElement("a");
+          link.href = dataUrl;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        } else if (mode === "upload" && onRenderedRef.current) {
+          onRenderedRef.current(dataUrl);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          onErrorRef.current?.(
+            error instanceof Error
+              ? error
+              : new Error("Failed to render annotated image"),
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          onCompleteRef.current?.();
+        }
       }
-
-      // Notify parent that render is complete
-      onComplete?.();
     };
 
-    targetImg.onerror = (error) => {
-      console.error("Failed to load image:", error);
-      onComplete?.();
+    targetImg.onerror = () => {
+      if (cancelled) return;
+      onErrorRef.current?.(new Error("Failed to load image for rendering"));
+      onCompleteRef.current?.();
     };
 
     targetImg.src = targetImage;
-  }, [targetImage, annotation, filename, mode, onRendered, onComplete]);
+
+    return () => {
+      cancelled = true;
+      targetImg.onload = null;
+      targetImg.onerror = null;
+    };
+  }, [targetImage, annotation, filename, mode]);
 
   return null;
 };

@@ -8,6 +8,7 @@ import {
 import dynamic from "next/dynamic";
 import * as React from "react";
 import { AuthProvider } from "react-oidc-context";
+import { SessionRenewalProvider } from "@/hooks/auth/useSessionRenewal";
 import { shouldRetryQuery } from "@/lib/api-error";
 
 const ReactQueryDevtools =
@@ -31,6 +32,7 @@ const cognitoAuthConfig = {
   response_type: "code",
   scope: "email openid phone",
   requestTimeoutInSeconds: 10,
+  maxSilentRenewTimeoutRetries: 3,
   metadataSeed: URL.canParse(process.env.NEXT_PUBLIC_COGNITO_DOMAIN ?? "")
     ? {
         revocation_endpoint: new URL(
@@ -69,10 +71,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthProvider {...cognitoAuthConfig}>
-      <QueryClientProvider client={queryClient}>
-        {children}
-        {ReactQueryDevtools ? <ReactQueryDevtools /> : null}
-      </QueryClientProvider>
+      <SessionRenewalProvider>
+        <QueryClientProvider client={queryClient}>
+          {children}
+          {ReactQueryDevtools ? <ReactQueryDevtools /> : null}
+        </QueryClientProvider>
+      </SessionRenewalProvider>
     </AuthProvider>
   );
 }

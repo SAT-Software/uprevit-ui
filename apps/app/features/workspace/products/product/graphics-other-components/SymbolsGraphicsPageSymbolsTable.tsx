@@ -1,7 +1,7 @@
 "use client";
 
+import { StarSquareIcon } from "@hugeicons/core-free-icons";
 import type { ListFilterColumn } from "@/lib/workspace-list-query";
-import AddSymbolsDialog from "./AddSymbolsDialog";
 import EditSymbolsDialog from "./EditSymbolsDialog";
 import DeleteSymbolsSchematicsDialog from "./DeleteSymbolsSchematicsDialog";
 import SymbolsGraphicsTable, {
@@ -28,7 +28,9 @@ const FILTER_COLUMNS: ListFilterColumn[] = [
 
 const columns = [
   graphicsImageColumn<Item>(),
-  graphicsNameColumn<Item>("Symbol Text"),
+  graphicsNameColumn<Item>("Symbol Text", (item) =>
+    item.standard_ref_number ? `Ref ${item.standard_ref_number}` : undefined,
+  ),
   graphicsYesNoColumn<Item>("Text Present"),
   graphicsPresenceColumn<Item>("Presence on Labels", "symbolsTextPresent"),
 ];
@@ -46,21 +48,15 @@ export default function SymbolsGraphicsPageSymbolsTable({
 }) {
   return (
     <SymbolsGraphicsTable
-      title="Symbols"
-      info="Add and manage regulatory and product symbols used on labels and packaging."
-      emptyMessage="No symbols found."
+      itemLabel={{ singular: "symbol", plural: "symbols" }}
+      emptyIcon={StarSquareIcon}
+      emptyTitle="No symbols added"
+      emptyDescription="Add ISO 15223-1 regulatory symbols or upload custom symbols used on labels."
       data={data}
       columns={columns}
       filterColumns={FILTER_COLUMNS}
       isContentLocked={isContentLocked}
       isRedlineView={isRedlineView}
-      addDialog={
-        <AddSymbolsDialog
-          productId={productId}
-          isContentLocked={isContentLocked}
-          existingSymbols={data || []}
-        />
-      }
       renderEditDialog={(item, open, onOpenChange) => (
         <EditSymbolsDialog
           key={`edit-${getPersistentItemId(item)}`}

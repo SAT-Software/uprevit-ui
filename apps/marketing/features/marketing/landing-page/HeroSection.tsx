@@ -74,7 +74,7 @@ export default function HeroSection() {
       <TileRow
         as="section"
         aria-labelledby="hero-heading"
-        centerClassName="relative flex flex-col items-center overflow-hidden px-5 pt-14 pb-12 sm:px-8 sm:pt-18 sm:pb-24 lg:px-10 lg:pt-[76px] lg:pb-[196px]"
+        centerClassName="relative flex flex-col items-center justify-center overflow-hidden px-5 py-14 sm:px-8 sm:py-20 lg:px-10 lg:py-32"
       >
         <div
           aria-hidden="true"
@@ -160,7 +160,7 @@ export default function HeroSection() {
           </div>
 
           <div
-            className="hero-enter flex w-full items-center justify-center pt-3 sm:mx-[-50vw] sm:w-[calc(100%+100vw)]"
+            className="hero-enter flex w-full items-center justify-center pt-3"
             style={
               {
                 "--hero-delay": "130ms",
@@ -169,13 +169,6 @@ export default function HeroSection() {
               } as React.CSSProperties
             }
           >
-            <div
-              aria-hidden="true"
-              className="hidden flex-1 items-center sm:flex"
-            >
-              <span className="h-[1.2px] flex-1 bg-[repeating-linear-gradient(270deg,var(--grid)_0_3px,transparent_3px_6px)]" />
-            </div>
-
             <div className="flex w-full shrink-0 flex-col items-stretch justify-center gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
               <Link
                 href="/contact?topic=demo"
@@ -199,13 +192,6 @@ export default function HeroSection() {
                   className="transition-transform duration-150 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover/cta:translate-x-0.5"
                 />
               </button>
-            </div>
-
-            <div
-              aria-hidden="true"
-              className="hidden flex-1 items-center sm:flex"
-            >
-              <span className="h-[1.2px] flex-1 bg-[repeating-linear-gradient(90deg,var(--grid)_0_3px,transparent_3px_6px)]" />
             </div>
           </div>
         </div>

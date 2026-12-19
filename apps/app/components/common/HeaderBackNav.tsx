@@ -2,7 +2,7 @@
 
 import { GuardedLink } from "@/components/common/GuardedLink";
 import { useGetCurrentSourceFilesFolder } from "@/hooks/source-files/useGetCurrentSourceFilesFolder";
-import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
@@ -31,9 +31,6 @@ function getStaticBackNav(pathname: string): BackNav | null {
   }
   if (/^\/workflows\/[^/]+$/.test(pathname)) {
     return { href: "/workflows", label: "All workflows" };
-  }
-  if (/^\/bookmarked-products\/[^/]+$/.test(pathname)) {
-    return { href: "/bookmarked-products", label: "Bookmarked products" };
   }
 
   if (/^\/settings\/billing\/invoices\/[^/]+$/.test(pathname)) {
@@ -67,52 +64,96 @@ function getStaticBackNav(pathname: string): BackNav | null {
   return null;
 }
 
-function useSourceFilesBackNav(folderId: string): BackNav | null | "loading" {
+function SourceFilesBreadcrumb({ folderId }: { folderId: string }) {
   const { data, isLoading } = useGetCurrentSourceFilesFolder(folderId);
-  const parentId = data?.result?.parentId ?? data?.result?.parent_id ?? null;
+  const currentName = data?.result?.name as string | undefined;
+  const parentId = (data?.result?.parentId ??
+    data?.result?.parent_id ??
+    null) as string | null;
   const { data: parentData, isLoading: isParentLoading } =
     useGetCurrentSourceFilesFolder(parentId ?? "");
+  const parentName = parentData?.result?.name as string | undefined;
+  const grandParentId = (parentData?.result?.parentId ??
+    parentData?.result?.parent_id ??
+    null) as string | null;
 
-  if (!folderId) return null;
-  if (isLoading) return "loading";
-  if (parentId == null) {
-    return { href: "/source-files", label: "Source files" };
+  if (isLoading || (parentId && isParentLoading)) {
+    return <Skeleton className="h-4 w-56 rounded" />;
   }
-  if (isParentLoading) return "loading";
 
-  return {
-    href: `/source-files/view/${parentId}`,
-    label: parentData?.result?.name ?? "Parent folder",
-  };
+  return (
+    <nav
+      aria-label="Breadcrumb"
+      className="flex min-w-0 items-center gap-1.5 text-body-s leading-4"
+    >
+      <GuardedLink
+        href="/source-files"
+        className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+      >
+        Source files
+      </GuardedLink>
+      {grandParentId ? (
+        <>
+          <span aria-hidden className="shrink-0 text-faint-foreground">
+            /
+          </span>
+          <GuardedLink
+            href={`/source-files/view/${grandParentId}`}
+            className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            …
+          </GuardedLink>
+        </>
+      ) : null}
+      {parentId ? (
+        <>
+          <span aria-hidden className="shrink-0 text-faint-foreground">
+            /
+          </span>
+          <GuardedLink
+            href={`/source-files/view/${parentId}`}
+            className="max-w-[180px] truncate text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {parentName ?? "Parent folder"}
+          </GuardedLink>
+        </>
+      ) : null}
+      {currentName ? (
+        <>
+          <span aria-hidden className="shrink-0 text-faint-foreground">
+            /
+          </span>
+          <span className="truncate font-medium text-foreground">
+            {currentName}
+          </span>
+        </>
+      ) : null}
+    </nav>
+  );
 }
 
 export function HeaderBackNav() {
   const pathname = usePathname();
   const params = useParams();
-  const staticNav = getStaticBackNav(pathname);
-  const sourceFilesFolderId = pathname.startsWith("/source-files/view/")
-    ? getRouteParam(params.slug)
-    : "";
-  const sourceFilesNav = useSourceFilesBackNav(sourceFilesFolderId);
 
-  const nav =
-    staticNav ?? (sourceFilesNav === "loading" ? "loading" : sourceFilesNav);
-
-  if (!nav) return null;
-
-  if (nav === "loading") {
-    return <Skeleton className="h-7 w-36 rounded-md" />;
+  if (pathname.startsWith("/source-files/view/")) {
+    const folderId = getRouteParam(params.slug);
+    if (!folderId) return null;
+    return <SourceFilesBreadcrumb folderId={folderId} />;
   }
+
+  const nav = getStaticBackNav(pathname);
+  if (!nav) return null;
 
   return (
     <Button
       asChild
       variant="outline"
-      size="sm"
-      className="max-w-[min(100%,16rem)]"
+      size="none"
+      className="h-7 max-w-[min(100%,16rem)] gap-1.5 rounded-md border-stroke-primary bg-card px-2.5 text-label leading-4 font-medium text-fg-secondary shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[color,background-color,transform] duration-150 ease-out hover:bg-surface-hover hover:text-foreground active:scale-[0.98] dark:border-edge-2 dark:bg-surface-2 dark:hover:bg-surface-3 [&_svg]:text-icon hover:[&_svg]:text-foreground"
     >
       <GuardedLink href={nav.href} className="min-w-0">
-        <Icon icon={ArrowLeft02Icon} />
+        <Icon icon={ArrowLeft01Icon} size={13} strokeWidth={2} />
         <span className="truncate">{nav.label}</span>
       </GuardedLink>
     </Button>

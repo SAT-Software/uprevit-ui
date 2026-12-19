@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { PRODUCT_CARD_PRIMARY_CLASS } from "../ProductTabPrimitives";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
@@ -21,6 +22,7 @@ import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Cancel01Icon,
+  PlusSignIcon,
   PlusSignSquareIcon,
   Tick01Icon,
   UnfoldMoreIcon,
@@ -129,8 +131,8 @@ export default function AddStandardDialog({
             tabIndex={isContentLocked ? 0 : undefined}
           >
             <DialogTrigger asChild>
-              <Button size="sm" variant="secondary" disabled={isContentLocked}>
-                <Icon icon={PlusSignSquareIcon} />
+              <Button disabled={isContentLocked} className={PRODUCT_CARD_PRIMARY_CLASS}>
+                <Icon icon={PlusSignIcon} size={13} strokeWidth={2.25} />
                 Add Standard
               </Button>
             </DialogTrigger>
@@ -323,24 +325,24 @@ export default function AddStandardDialog({
               />
 
               {standardSelect && selectedStandardData && (
-                <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs dark:border-blue-800/30 dark:bg-blue-950/30">
-                  <h4 className="mb-2 font-medium text-blue-900 dark:text-blue-200">
+                <div className="rounded-lg border border-info/20 bg-info-soft p-3 text-xs">
+                  <h4 className="mb-1.5 font-medium text-info-strong">
                     Selected Details
                   </h4>
-                  <div className="space-y-1 text-blue-800 dark:text-blue-300">
+                  <div className="space-y-1 text-foreground/85">
                     <p>
-                      <span className="font-medium">Type:</span>{" "}
+                      <span className="font-medium text-muted-foreground">Type:</span>{" "}
                       {selectedStandardData.type}
                     </p>
                     <p>
-                      <span className="font-medium">Category:</span>{" "}
+                      <span className="font-medium text-muted-foreground">Category:</span>{" "}
                       {selectedStandardData.category}
                     </p>
                     <p>
-                      <span className="font-medium">Scope:</span>{" "}
+                      <span className="font-medium text-muted-foreground">Scope:</span>{" "}
                       {selectedStandardData.scope}
                     </p>
-                    <p className="mt-2 italic leading-relaxed text-foreground/80">
+                    <p className="mt-2 leading-relaxed text-muted-foreground">
                       {selectedStandardData.description}
                     </p>
                   </div>

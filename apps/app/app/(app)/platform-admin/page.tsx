@@ -1,57 +1,38 @@
 "use client";
 
 import { PlatformAdminGuard } from "@/components/common/PlatformAdminGuard";
-import { PlatformAdminHeader } from "@/features/platform-admin/PlatformAdminHeader";
-import { PlatformAdminNav } from "@/features/platform-admin/PlatformAdminNav";
-import { PlatformAuditLogsSheet } from "@/features/platform-admin/PlatformAuditLogsSheet";
-import { PlatformSummaryCards } from "@/features/platform-admin/PlatformSummaryCards";
+import {
+  PlatformAdminNavTabs,
+  PlatformAdminPageHeader,
+  PlatformLogsButton,
+} from "@/features/platform-admin/PlatformAdminPrimitives";
 import { PlatformOperatorSetupDialog } from "@/features/platform-admin/PlatformOperatorSetupDialog";
-import { ProvisionInviteDialog } from "@/features/platform-admin/ProvisionInviteDialog";
+import { PlatformSummaryCards } from "@/features/platform-admin/PlatformSummaryCards";
 import { PlatformWorkspacesTable } from "@/features/platform-admin/PlatformWorkspacesTable";
-import { ArrowUpRight01Icon, ProfileIcon } from "@hugeicons/core-free-icons";
-import { Icon } from "@uprevit/ui/components/common/Icon";
-import { Button } from "@uprevit/ui/components/ui/button";
-import Link from "next/link";
+import { ProvisionInviteDialog } from "@/features/platform-admin/ProvisionInviteDialog";
 
 export default function PlatformAdminDashboardPage() {
   return (
     <PlatformAdminGuard>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <PlatformAdminHeader
+        <PlatformAdminPageHeader
           title="Platform admin"
-          tooltip="Manage workspaces, billing, and platform activity."
+          description="Manage customer workspaces, billing accounts, usage enforcement, and platform activity."
           actions={
             <>
-              <PlatformAuditLogsSheet
-                title="Platform audit logs"
-                tooltip="Track admin actions, access checks, and changes across the platform."
-                trigger={
-                  <Button type="button" variant="outline" size="sm">
-                    <Icon icon={ProfileIcon} size={16} strokeWidth={2} />
-                    Logs
-                  </Button>
-                }
-              />
+              <PlatformLogsButton />
               <PlatformOperatorSetupDialog />
               <ProvisionInviteDialog />
             </>
           }
-        />
-        <PlatformAdminNav />
+        >
+          <PlatformAdminNavTabs />
+        </PlatformAdminPageHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <PlatformSummaryCards />
-          <div className="p-2">
-            <PlatformWorkspacesTable
-              headerActions={
-                <Button asChild size="sm" variant="secondary">
-                  <Link href="/platform-admin/workspaces">
-                    Show all
-                    <Icon icon={ArrowUpRight01Icon} size={14} strokeWidth={2} />
-                  </Link>
-                </Button>
-              }
-            />
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          <div className="flex flex-col gap-5">
+            <PlatformSummaryCards />
+            <PlatformWorkspacesTable variant="overview" />
           </div>
         </div>
       </div>

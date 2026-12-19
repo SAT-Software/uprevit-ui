@@ -87,7 +87,7 @@ function StepColumn({
           return (
             <li key={step.number} className="flex gap-3.5">
               <div className="flex w-6 shrink-0 flex-col items-center">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-stroke-strong bg-card font-mono text-caption leading-[14px] text-muted-foreground dark:border-edge-3 dark:bg-surface-2">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-stroke-strong bg-card font-ui tabular-nums text-caption leading-[14px] text-muted-foreground dark:border-edge-3 dark:bg-surface-2">
                   {step.number}
                 </span>
                 {!isLast && (

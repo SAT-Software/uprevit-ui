@@ -187,7 +187,7 @@ export function GlobalSearchDialog({
                 <span className="min-w-0 truncate text-foreground/80">
                   <Highlight text={item.title} search={trimmed} />
                 </span>
-                <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
+                <span className="min-w-0 flex-1 truncate font-ui tabular-nums text-xs text-muted-foreground">
                   {item.code && <Highlight text={item.code} search={trimmed} />}
                 </span>
                 {item.meta && (

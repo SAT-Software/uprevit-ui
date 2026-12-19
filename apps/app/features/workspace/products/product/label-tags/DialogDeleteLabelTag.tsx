@@ -9,11 +9,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@uprevit/ui/components/ui/tooltip";
-import {
-  Alert01Icon,
-  Cancel01Icon,
-  Delete02Icon,
-} from "@hugeicons/core-free-icons";
+import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { useUpdateProductTabData } from "@/hooks/product/useUpdateProductTabData";
 import { useProductAccess } from "@/hooks/product/useProductAccess";
@@ -31,13 +27,24 @@ export default function DialogDeleteLabelTag({
   productId,
   labelTag,
   isContentLocked = false,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  hideTrigger = false,
 }: {
   productId: string;
   labelTag: LabelTagItem;
   isContentLocked?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }) {
   const { lockedMessage } = useProductAccess();
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = (nextOpen: boolean) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(nextOpen);
+    controlledOnOpenChange?.(nextOpen);
+  };
   const { mutate: deleteLabelTag, isPending } = useUpdateProductTabData();
 
   function handleConfirm(e: React.MouseEvent<HTMLButtonElement>) {
@@ -68,61 +75,53 @@ export default function DialogDeleteLabelTag({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span
-            className="inline-flex"
-            tabIndex={isContentLocked ? 0 : undefined}
-          >
-            <DialogTrigger asChild>
-              <Button
-                size="icon-xs"
-                variant="destructive"
-                disabled={isContentLocked}
-                aria-label="Delete label"
-              >
-                <Icon icon={Delete02Icon} size={14} strokeWidth={2} />
-              </Button>
-            </DialogTrigger>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="bottom">
-          {isContentLocked
-            ? lockedMessage
-            : "Delete label"}
-        </TooltipContent>
-      </Tooltip>
+      {!hideTrigger && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span
+              className="inline-flex"
+              tabIndex={isContentLocked ? 0 : undefined}
+            >
+              <DialogTrigger asChild>
+                <Button
+                  size="icon-xs"
+                  variant="destructive"
+                  disabled={isContentLocked}
+                  aria-label="Delete label"
+                >
+                  <Icon icon={Delete02Icon} size={13} strokeWidth={1.9} />
+                </Button>
+              </DialogTrigger>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            {isContentLocked
+              ? lockedMessage
+              : "Delete label"}
+          </TooltipContent>
+        </Tooltip>
+      )}
       <AppDialogContent
-        title="Delete Label"
-        description="Delete this label. This action cannot be undone."
+        title="Delete label?"
         variant="confirm-destructive"
-        size="md"
+        size="sm"
         confirmContent={{
-          heading: "Are you sure?",
-          message: (
-            <>
-              This will permanently delete the label{" "}
-              <span className="font-semibold text-foreground">
-                &quot;{labelTag.name || "Untitled Label"}&quot;
-              </span>{" "}
-              data. This action cannot be undone.
-            </>
-          ),
-          icon: Alert01Icon,
+          heading: `Delete “${labelTag.name || "Untitled Label"}”?`,
+          message:
+            "Deleting this label removes its artwork and all tags. This action cannot be undone.",
+          icon: Delete02Icon,
         }}
         primaryAction={{
-          label: "Delete Label",
+          label: "Delete label",
           loadingLabel: "Deleting…",
           onClick: handleConfirm,
           loading: isPending,
           disabled: isPending,
-          icon: Delete02Icon,
           variant: "destructive",
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: isPending,
-          icon: Cancel01Icon,
         }}
       />
     </Dialog>

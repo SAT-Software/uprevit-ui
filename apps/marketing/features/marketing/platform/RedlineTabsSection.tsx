@@ -131,9 +131,9 @@ function WorkbookInlineDiffCard({ reduceMotion }: { reduceMotion: boolean }) {
                 <span className="font-ui text-[11px] font-semibold leading-3.5 text-foreground">
                   Tubing length
                 </span>
-                <span className="font-mono text-[9px] text-muted-foreground">Row 4 · Spec</span>
+                <span className="font-ui tabular-nums text-[9px] text-muted-foreground">Row 4 · Spec</span>
               </div>
-              <span className="flex items-center gap-1.5 font-mono text-[10.5px] leading-3">
+              <span className="flex items-center gap-1.5 font-ui tabular-nums text-[10.5px] leading-3">
                 <span
                   className={cn(
                     "relative transition-colors duration-300",
@@ -189,7 +189,7 @@ function WorkbookInlineDiffCard({ reduceMotion }: { reduceMotion: boolean }) {
                 <span className="font-ui text-[11px] font-semibold leading-3.5 text-foreground">
                   Burst pressure
                 </span>
-                <span className="font-mono text-[9px] text-muted-foreground">
+                <span className="font-ui tabular-nums text-[9px] text-muted-foreground">
                   {row2Done ? "Row 5 · Added" : "Row 5 · Checking"}
                 </span>
               </div>
@@ -201,7 +201,7 @@ function WorkbookInlineDiffCard({ reduceMotion }: { reduceMotion: boolean }) {
                     animate={{ opacity: 1, x: 0, scale: 1 }}
                     exit={{ opacity: 0 }}
                     transition={SPRING}
-                    className="flex items-center gap-1.5 font-mono text-[10.5px] leading-3"
+                    className="flex items-center gap-1.5 font-ui tabular-nums text-[10.5px] leading-3"
                   >
                     <span className="font-semibold text-info-strong">410 kPa</span>
                     <StatusBadge tone="submitted" size="xs">
@@ -214,7 +214,7 @@ function WorkbookInlineDiffCard({ reduceMotion }: { reduceMotion: boolean }) {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="font-mono text-[10px] text-muted-foreground"
+                    className="font-ui tabular-nums text-[10px] text-muted-foreground"
                   >
                     —
                   </motion.span>
@@ -225,7 +225,7 @@ function WorkbookInlineDiffCard({ reduceMotion }: { reduceMotion: boolean }) {
             {/* Row 3: Anchored unchanged row */}
             <div className="flex h-[34px] items-center justify-between rounded-[9px] border border-separator/70 bg-subtle/35 px-3 opacity-75 dark:border-edge-1 dark:bg-surface-3/20">
               <span className="font-ui text-[10.5px] text-muted-foreground">Internal diameter</span>
-              <span className="font-mono text-[10px] text-muted-foreground">3.0 mm</span>
+              <span className="font-ui tabular-nums text-[10px] text-muted-foreground">3.0 mm</span>
             </div>
           </div>
 
@@ -244,7 +244,7 @@ function WorkbookInlineDiffCard({ reduceMotion }: { reduceMotion: boolean }) {
                 className="h-full flex-1 origin-left rounded-full bg-stage-submitted"
               />
             </div>
-            <span className="font-mono text-[9.5px] text-muted-foreground tabular-nums">
+            <span className="font-ui text-[9.5px] text-muted-foreground tabular-nums">
               {changeCount}/14 cells
             </span>
           </div>
@@ -325,7 +325,7 @@ function IsoPresenceDiffCard({ reduceMotion }: { reduceMotion: boolean }) {
                 <span className="font-ui text-[12px] font-semibold leading-4 text-foreground">
                   Damaged Package
                 </span>
-                <span className="font-mono text-[10px] leading-[14px] text-muted-foreground">
+                <span className="font-ui tabular-nums text-[10px] leading-[14px] text-muted-foreground">
                   ISO 15223-1 · 5.2.8
                 </span>
               </div>
@@ -532,7 +532,7 @@ function ComplianceTagsDiffCard({ reduceMotion }: { reduceMotion: boolean }) {
                 }}
                 transition={{ duration: 0.28, ease: EASE_OUT }}
                 className={cn(
-                  "flex h-6 items-center rounded-[5px] border bg-card px-2 font-mono text-[9.5px] font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors duration-300 dark:bg-surface-2",
+                  "flex h-6 items-center rounded-[5px] border bg-card px-2 font-ui tabular-nums text-[9.5px] font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors duration-300 dark:bg-surface-2",
                   stdLit ? "border-stage-released/55" : "border-stroke-primary dark:border-edge-2",
                 )}
               >
@@ -547,7 +547,7 @@ function ComplianceTagsDiffCard({ reduceMotion }: { reduceMotion: boolean }) {
                 }}
                 transition={SPRING}
                 className={cn(
-                  "flex h-6 items-center rounded-[5px] border px-2 font-mono text-[9.5px] font-medium text-foreground transition-colors duration-300",
+                  "flex h-6 items-center rounded-[5px] border px-2 font-ui tabular-nums text-[9.5px] font-medium text-foreground transition-colors duration-300",
                   langLit
                     ? "border-stage-submitted/55 bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:bg-surface-2"
                     : "border-dashed border-foreground/20 bg-transparent text-muted-foreground",
@@ -564,7 +564,7 @@ function ComplianceTagsDiffCard({ reduceMotion }: { reduceMotion: boolean }) {
                 }}
                 transition={SPRING}
                 className={cn(
-                  "flex h-6 items-center rounded-[5px] border px-2 font-mono text-[9.5px] font-medium text-foreground transition-colors duration-300",
+                  "flex h-6 items-center rounded-[5px] border px-2 font-ui tabular-nums text-[9.5px] font-medium text-foreground transition-colors duration-300",
                   tagLit
                     ? "border-foreground/30 bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:bg-surface-2"
                     : "border-dashed border-foreground/20 bg-transparent text-muted-foreground",
@@ -574,7 +574,7 @@ function ComplianceTagsDiffCard({ reduceMotion }: { reduceMotion: boolean }) {
               </motion.span>
             </div>
 
-            <span className="font-mono text-[9.5px] text-muted-foreground">Pouch</span>
+            <span className="font-ui tabular-nums text-[9.5px] text-muted-foreground">Pouch</span>
           </div>
 
           {/* Level 2: Synchronized diff ledger */}
@@ -601,7 +601,7 @@ function ComplianceTagsDiffCard({ reduceMotion }: { reduceMotion: boolean }) {
                 transition={{ duration: 0.3, ease: EASE_OUT }}
                 className="absolute inset-y-0 left-0 w-[2px] origin-top bg-stage-released"
               />
-              <span className="flex min-w-0 items-center gap-1.5 font-mono text-[10px]">
+              <span className="flex min-w-0 items-center gap-1.5 font-ui tabular-nums text-[10px]">
                 <span className="font-ui text-[11px] font-medium text-foreground">ISO 15223-1</span>
                 <span className="relative text-destructive-strong">
                   2016
@@ -692,7 +692,7 @@ function ComplianceTagsDiffCard({ reduceMotion }: { reduceMotion: boolean }) {
                   )}
                 />
                 <span className="truncate font-medium text-foreground">UDI Callout</span>
-                <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                <span className="font-ui text-[10px] text-muted-foreground tabular-nums">
                   {tagLit ? "4 zones" : "3 zones"}
                 </span>
               </span>

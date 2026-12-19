@@ -44,8 +44,8 @@ function WorkspaceBadge({
 }) {
   if (logo) {
     return (
-      <Avatar className="size-[30px] shrink-0 rounded-lg bg-transparent ring-1 ring-black/10 dark:ring-white/10">
-        <AvatarImage src={logo} alt={name} className="object-cover" />
+      <Avatar className="size-[30px] shrink-0 rounded-lg border border-stroke-primary bg-card dark:border-edge-2">
+        <AvatarImage src={logo} alt={name} className="object-contain p-1" />
         <AvatarFallback className="rounded-lg bg-muted text-caption font-semibold text-foreground">
           {name?.charAt(0)?.toUpperCase() ?? "U"}
         </AvatarFallback>

@@ -5,8 +5,6 @@ import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
-  Alert01Icon,
-  Cancel01Icon,
   InformationCircleIcon,
   SentIcon,
 } from "@hugeicons/core-free-icons";
@@ -53,7 +51,7 @@ export default function ConfirmSubmitProductDialog({
         variant="confirm"
         size="md"
         confirmContent={{
-          heading: "Confirm Submission",
+          heading: "Confirm submission",
           message: (
             <>
               You are about to submit{" "}
@@ -63,7 +61,7 @@ export default function ConfirmSubmitProductDialog({
               for approval.
             </>
           ),
-          icon: Alert01Icon,
+          icon: SentIcon,
         }}
         primaryAction={{
           label: `Yes, ${title.toLowerCase()}`,
@@ -71,36 +69,32 @@ export default function ConfirmSubmitProductDialog({
           onClick: handleConfirm,
           loading: isSubmitting,
           disabled: isSubmitting,
-          icon: SentIcon,
-          className: "bg-emerald-700 hover:bg-emerald-800 text-white",
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: isSubmitting,
-          icon: Cancel01Icon,
         }}
       >
-        <div className="space-y-4 px-4 pb-4">
-          <div className="space-y-2 rounded-lg bg-muted/50 p-3">
-            <div className="flex items-center gap-2 text-sm">
+        <div className="px-5 pb-[18px]">
+          <div className="space-y-2 rounded-lg border border-stroke-primary bg-subtle px-3.5 py-3 dark:border-edge-2 dark:bg-surface-2">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-muted-foreground">
               <Icon
                 icon={InformationCircleIcon}
-                size={16}
-                className="text-muted-foreground"
+                size={14}
+                strokeWidth={2}
+                className="text-icon"
               />
-              <span className="font-medium text-muted-foreground">
-                What happens next
-              </span>
+              <span>What happens next</span>
             </div>
-            <ul className="ml-6 list-disc space-y-1 text-sm text-muted-foreground">
+            <ul className="ml-5 list-disc space-y-1 text-[12.5px] leading-[18px] text-muted-foreground">
               <li>
-                The version <strong>stays editable</strong> until it is released
+                The version <strong className="font-medium text-foreground">stays editable</strong> until it is released
               </li>
               <li>
-                An <strong>approval workflow</strong> will release it
+                An <strong className="font-medium text-foreground">approval workflow</strong> will release it
               </li>
               <li>
-                The completion date will be set to <strong>today</strong>
+                The completion date will be set to <strong className="font-medium text-foreground">today</strong>
               </li>
             </ul>
           </div>

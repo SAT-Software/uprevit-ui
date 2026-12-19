@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { useId, useState } from "react";
 import { useAuth } from "react-oidc-context";
@@ -16,11 +17,9 @@ import { ProductCombobox } from "@/components/common/ProductCombobox";
 import { useAddSourceFilesFolder } from "@/hooks/source-files/useAddSourceFilesFolder";
 import { SourceFilesDuplicateProductLinkAlert } from "@/features/workspace/source-files/SourceFilesDuplicateProductLinkAlert";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import {
-  Cancel01Icon,
-  FolderAddIcon,
-} from "@hugeicons/core-free-icons";
+import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 
 interface FormValues {
@@ -30,16 +29,29 @@ interface FormValues {
 export default function DialogAddProductFolder({
   parentId,
   folderId,
+  trigger,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
 }: {
   parentId?: string;
   folderId?: string;
+  trigger?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const { canEdit } = useWorkspaceAccess();
   const formId = useId();
   const productComboboxId = useId();
   const { mutate: addSourceFilesFolder, isPending } =
     useAddSourceFilesFolder(folderId);
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (!isControlled) setUncontrolledOpen(next);
+    controlledOnOpenChange?.(next);
+  };
+
   const auth = useAuth();
   const workspaceId = auth?.user?.profile?.workspaceId;
 
@@ -63,9 +75,12 @@ export default function DialogAddProductFolder({
   const isRootFolder = !parentId;
 
   const onSubmit: SubmitHandler<FormValues> = (data) => {
+    const trimmedName = data.folderName.trim();
+    if (!trimmedName) return;
+
     const sourceFilesFolderData = {
       workspace_id: workspaceId as string,
-      name: data.folderName,
+      name: trimmedName,
       type: "folder",
       parentId: parentId,
       ...(selectedProductId && { product_id: selectedProductId }),
@@ -100,44 +115,45 @@ export default function DialogAddProductFolder({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button>
-          <Icon icon={FolderAddIcon} />
-          Create Folder
-        </Button>
-      </DialogTrigger>
+      {!isControlled ? (
+        <DialogTrigger asChild>
+          {trigger ?? (
+            <Button size="default" className={PRIMARY_CTA_CLASS}>
+              <Icon icon={PlusSignIcon} size={15} strokeWidth={2.25} />
+              New folder
+            </Button>
+          )}
+        </DialogTrigger>
+      ) : null}
       <AppDialogContent
-        title="Create Folder"
+        title="Create folder"
         description="Enter a name for the new folder in your source files."
         variant="form"
         size="md"
         primaryAction={{
-          label: "Create Folder",
+          label: "Create folder",
           loadingLabel: "Creating…",
           form: formId,
           type: "submit",
           loading: isPending,
-          disabled: !folderName || isPending,
-          icon: FolderAddIcon,
+          disabled: !folderName?.trim() || isPending,
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: isPending,
-          icon: Cancel01Icon,
         }}
       >
         <form id={formId} onSubmit={handleSubmit(onSubmit)} noValidate>
-          <FieldGroup className="gap-4 p-4">
+          <FieldGroup className="gap-4 px-[22px] pt-[18px] pb-5">
             <Field data-invalid={!!errors.folderName}>
               <FormFieldLabel
                 htmlFor={`${formId}-folder-name`}
-                label="Folder Name"
-                tooltip="Enter a name for the new folder."
+                label="Folder name"
               />
-              <InputGroup size="md" className="bg-background">
+              <InputGroup size="md" className="bg-card">
                 <InputGroupInput
                   id={`${formId}-folder-name`}
-                  placeholder="e.g. 'Marketing Materials'"
+                  placeholder="e.g. EU MDR 2027 Supplement"
                   aria-invalid={errors.folderName ? "true" : "false"}
                   {...register("folderName", {
                     required: "Folder name is required.",
@@ -152,9 +168,8 @@ export default function DialogAddProductFolder({
               <Field>
                 <FormFieldLabel
                   htmlFor={productComboboxId}
-                  label="Link to Product"
+                  label="Link to product"
                   optional
-                  tooltip="Optionally link this folder to a product for quick access."
                 />
                 <ProductCombobox
                   id={productComboboxId}

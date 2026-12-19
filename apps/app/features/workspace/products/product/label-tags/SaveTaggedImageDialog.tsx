@@ -3,10 +3,8 @@
 import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import {
-  Cancel01Icon,
   CloudUploadIcon,
   InformationCircleIcon,
-  SaveIcon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 
@@ -42,8 +40,8 @@ export default function SaveTaggedImageDialog({
       }}
     >
       <AppDialogContent
-        title="Save Tagged Image"
-        description="Save the annotated image to the cloud. This will update the label tag with the tagged version of the image."
+        title="Save tagged image"
+        description="Save the annotated artwork to the cloud and link it to this label."
         variant="confirm"
         size="md"
         onEscapeKeyDown={(event) => {
@@ -53,48 +51,43 @@ export default function SaveTaggedImageDialog({
           if (isPending) event.preventDefault();
         }}
         confirmContent={{
-          heading: "Upload Tagged Image",
+          heading: "Save tagged image",
           message:
-            "Your annotated image will be saved to the cloud and linked to this label tag.",
+            "Your annotated image will be saved to cloud storage and linked to this label tag.",
           icon: CloudUploadIcon,
         }}
         primaryAction={{
-          label: "Yes, Save Image",
+          label: "Yes, save image",
           loadingLabel: "Saving…",
           onClick: handleConfirm,
           loading: isPending,
           disabled: isPending,
-          icon: SaveIcon,
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: isPending,
-          icon: Cancel01Icon,
         }}
       >
-        <div className="space-y-2 px-4 pb-4">
-          <div className="rounded-lg bg-muted/50 p-3">
-            <div className="flex items-center gap-2 text-sm">
+        <div className="px-5 pb-[18px]">
+          <div className="space-y-2 rounded-lg border border-stroke-primary bg-subtle px-3.5 py-3 dark:border-edge-2 dark:bg-surface-2">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-muted-foreground">
               <Icon
                 icon={InformationCircleIcon}
-                size={16}
+                size={14}
                 strokeWidth={2}
-                className="text-muted-foreground"
+                className="text-icon"
               />
-              <span className="font-medium text-muted-foreground">
-                What happens next
-              </span>
+              <span>What happens next</span>
             </div>
-            <ul className="ml-6 mt-2 list-disc space-y-1 text-sm text-muted-foreground">
+            <ul className="ml-5 list-disc space-y-1 text-[12.5px] leading-[18px] text-muted-foreground">
               <li>
-                The annotated image will be <strong>uploaded</strong> to cloud
-                storage
+                The annotated image will be <strong className="font-medium text-foreground">uploaded</strong> to cloud storage
               </li>
               <li>
-                It will <strong>replace</strong> any previous tagged image
+                It will <strong className="font-medium text-foreground">replace</strong> any previous tagged image
               </li>
               <li>
-                The original label image will remain <strong>unchanged</strong>
+                The original label image will remain <strong className="font-medium text-foreground">unchanged</strong>
               </li>
             </ul>
           </div>

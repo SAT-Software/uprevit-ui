@@ -167,7 +167,7 @@ function ExportQueueFlow({ reduceMotion }: { reduceMotion: boolean }) {
               Export queue
             </span>
             <span className="flex items-center gap-2">
-              <span className="flex size-5 items-center justify-center rounded-full border border-stroke-primary bg-subtle font-mono text-[10px] font-medium text-muted-foreground tabular-nums dark:border-edge-2 dark:bg-surface-3">
+              <span className="flex size-5 items-center justify-center rounded-full border border-stroke-primary bg-subtle font-ui text-[10px] font-medium text-muted-foreground tabular-nums dark:border-edge-2 dark:bg-surface-3">
                 3
               </span>
               <span className="flex size-5 items-center justify-center rounded-md text-muted-foreground">
@@ -181,7 +181,7 @@ function ExportQueueFlow({ reduceMotion }: { reduceMotion: boolean }) {
               <span className="flex min-w-0 items-center gap-3.5 pl-1.5">
                 <DocumentTileIcon kind="pdf" size="sm" />
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-mono text-[11.5px] font-medium text-foreground">
+                  <span className="truncate font-ui tabular-nums text-[11.5px] font-medium text-foreground">
                     PX-2042_IV_Extension_v4.pdf
                   </span>
                   <span className="truncate font-ui text-[10.5px] text-muted-foreground">
@@ -190,7 +190,7 @@ function ExportQueueFlow({ reduceMotion }: { reduceMotion: boolean }) {
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-2.5">
-                <span className="font-mono text-[10px] text-muted-foreground tabular-nums">1.8&nbsp;s</span>
+                <span className="font-ui text-[10px] text-muted-foreground tabular-nums">1.8&nbsp;s</span>
                 <span className="flex size-5 items-center justify-center rounded-full bg-invert text-invert-foreground">
                   <Icon icon={Tick02Icon} size={11} strokeWidth={2.5} />
                 </span>
@@ -201,7 +201,7 @@ function ExportQueueFlow({ reduceMotion }: { reduceMotion: boolean }) {
               <span className="flex min-w-0 items-center gap-3.5 pl-1.5">
                 <DocumentTileIcon kind="xlsx" size="sm" />
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-mono text-[11.5px] font-medium text-foreground">
+                  <span className="truncate font-ui tabular-nums text-[11.5px] font-medium text-foreground">
                     PX-1180_Specifications_v3.xlsx
                   </span>
                   <span className="truncate font-ui text-[10.5px] text-muted-foreground">
@@ -210,7 +210,7 @@ function ExportQueueFlow({ reduceMotion }: { reduceMotion: boolean }) {
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-2.5">
-                <span className="font-mono text-[10px] text-muted-foreground tabular-nums">2.4&nbsp;s</span>
+                <span className="font-ui text-[10px] text-muted-foreground tabular-nums">2.4&nbsp;s</span>
                 <span className="flex size-5 items-center justify-center rounded-full bg-invert text-invert-foreground">
                   <Icon icon={Tick02Icon} size={11} strokeWidth={2.5} />
                 </span>
@@ -221,7 +221,7 @@ function ExportQueueFlow({ reduceMotion }: { reduceMotion: boolean }) {
               <span className="flex min-w-0 items-center gap-3.5 pl-1.5">
                 <DocumentTileIcon kind="xlsx" size="sm" />
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-mono text-[11.5px] font-medium text-foreground">
+                  <span className="truncate font-ui tabular-nums text-[11.5px] font-medium text-foreground">
                     EU_MDR_Sterile_EO_Report.xlsx
                   </span>
                   <span className="truncate font-ui text-[10.5px] text-muted-foreground">
@@ -230,7 +230,7 @@ function ExportQueueFlow({ reduceMotion }: { reduceMotion: boolean }) {
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-2.5">
-                {allDone && <span className="font-mono text-[10px] text-muted-foreground tabular-nums">3.1&nbsp;s</span>}
+                {allDone && <span className="font-ui text-[10px] text-muted-foreground tabular-nums">3.1&nbsp;s</span>}
                 <span className="relative flex size-5 items-center justify-center">
                   <AnimatePresence initial={false} mode="popLayout">
                     {allDone ? (
@@ -279,7 +279,7 @@ function ExportQueueFlow({ reduceMotion }: { reduceMotion: boolean }) {
                 className="h-full origin-left rounded-full bg-foreground"
               />
             </div>
-            <span className="font-mono text-[10px] font-medium text-muted-foreground tabular-nums">
+            <span className="font-ui text-[10px] font-medium text-muted-foreground tabular-nums">
               {completedCount}/3
             </span>
           </div>
@@ -311,7 +311,7 @@ function ExportQueueFlow({ reduceMotion }: { reduceMotion: boolean }) {
             >
               <DocumentTileIcon kind={allDone ? "xlsx" : "pdf"} size="sm" />
               <div className="flex min-w-0 flex-col">
-                <span className="truncate font-mono text-[11px] font-semibold text-foreground">
+                <span className="truncate font-ui tabular-nums text-[11px] font-semibold text-foreground">
                   {allDone ? "EU_MDR_Sterile_EO_Report.xlsx" : "PX-2042_IV_Extension_v4.pdf"}
                 </span>
                 <span className="truncate font-ui text-[10px] text-muted-foreground">

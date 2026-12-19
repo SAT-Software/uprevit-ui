@@ -22,7 +22,7 @@ export function AddressRequestDialog({
     <WorkflowNoteDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Mark Addressed"
+      title="Mark addressed"
       variant="confirm"
       heading={`Mark ${item.authorSnapshot.name}'s request as addressed?`}
       message="They are notified and still need to decide. Addressing a request is not an approval."
@@ -31,7 +31,7 @@ export function AddressRequestDialog({
       noteTooltip="Explain what you changed, or why no change is needed."
       notePlaceholder="e.g. Fixed the label, or why it's fine as is"
       required
-      submitLabel="Mark Addressed"
+      submitLabel="Mark addressed"
       submitLoadingLabel="Saving…"
       submitIcon={MessageDone01Icon}
       isPending={isPending}

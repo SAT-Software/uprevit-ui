@@ -1,61 +1,7 @@
 "use client";
 
-import { ToggleGroup, ToggleGroupItem } from "@uprevit/ui/components/ui/toggle-group";
 import { defaultColors } from "@/types/colors";
-import { FC, SVGProps } from "react";
 import { cn } from "@uprevit/ui/lib/utils";
-
-const ColorSampleVisual: FC<SVGProps<SVGSVGElement>> = (props) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="24"
-    height="24"
-    viewBox="0 0 24 24"
-    fill="none"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path
-      fill={props.fill}
-      strokeWidth={2}
-      stroke="currentColor"
-      d="M0,0 H24 V24 H0 Z"
-    />
-  </svg>
-);
-
-const TransparentColorSampleVisual: FC<SVGProps<SVGSVGElement>> = (props) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="24"
-    height="24"
-    viewBox="0 0 24 24"
-    fill="none"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path
-      fill={props.fill}
-      strokeWidth={2}
-      stroke="currentColor"
-      d="M0,0 H24 V24 H0 Z"
-    />
-    <path
-      fill="currentColor"
-      opacity="0.2"
-      strokeWidth="0"
-      d="M0,0 H12 V12 H0 Z"
-    />
-    <path
-      fill="currentColor"
-      opacity="0.2"
-      strokeWidth="0"
-      d="M12,12 H24 V24 H12 Z"
-    />
-  </svg>
-);
 
 type Props = {
   color: string;
@@ -73,30 +19,49 @@ const ColorPicker = ({
   onValueChange,
   className,
   itemClassName,
-  size,
-  variant,
 }: Props) => {
+  const normalizedSelected = color.toLowerCase();
+
   return (
-    <ToggleGroup
-      type="single"
-      value={color}
-      onValueChange={(v) => v && v !== color && onValueChange(v)}
-      size={size}
-      variant={variant}
-      className={cn("flex flex-wrap justify-start max-w-48", className)}
+    <div
+      role="radiogroup"
+      aria-label="Color palette"
+      className={cn("grid grid-cols-6 gap-1.5", className)}
     >
-      {colors.map((c) => (
-        <ToggleGroupItem
-          key={c}
-          value={c}
-          title={c}
-          className={cn(itemClassName)}
-        >
-          {c !== "transparent" && <ColorSampleVisual fill={c} />}
-          {c === "transparent" && <TransparentColorSampleVisual />}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+      {colors.map((c) => {
+        const isTransparent = c === "transparent";
+        const isSelected = c.toLowerCase() === normalizedSelected;
+
+        return (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={isSelected}
+            aria-label={isTransparent ? "No fill (transparent)" : c}
+            title={isTransparent ? "No fill" : c}
+            onClick={() => {
+              if (!isSelected) onValueChange(c);
+            }}
+            className={cn(
+              "size-6 rounded-sm border border-stroke-primary transition-all duration-150 hover:scale-105 hover:border-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              isSelected &&
+                "border-foreground ring-1 ring-foreground ring-offset-1 ring-offset-popover",
+              itemClassName,
+            )}
+            style={
+              isTransparent
+                ? {
+                    backgroundColor: "var(--card)",
+                    backgroundImage:
+                      "linear-gradient(135deg, transparent 45%, var(--destructive) 45%, var(--destructive) 55%, transparent 55%)",
+                  }
+                : { backgroundColor: c }
+            }
+          />
+        );
+      })}
+    </div>
   );
 };
 

@@ -1,10 +1,12 @@
-import { UprevitLogo } from "@/components/common/UprevitLogo";
+import { BrandLogo } from "@uprevit/ui/components/common/BrandLogo";
 
 export function docsNavTitle() {
   return (
     <>
-      <UprevitLogo />
-      <span className="font-semibold mt-0.5">Uprevit Docs</span>
+      <BrandLogo size="xs" />
+      <span className="-ms-1 mt-0.5 text-body-l leading-5 font-medium text-muted-foreground">
+        Docs
+      </span>
     </>
   );
 }

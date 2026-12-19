@@ -100,7 +100,7 @@ const MONO_SYMBOLS: LibrarySymbol[] = [
     left: 72,
     top: 190,
     icon: (
-      <span className="flex h-[22px] items-center justify-center rounded-[2px] border-[1.6px] border-current px-[5px] font-mono text-[11px] leading-3 tracking-[-0.04em]">
+      <span className="flex h-[22px] items-center justify-center rounded-[2px] border-[1.6px] border-current px-[5px] font-ui tabular-nums text-[11px] leading-3 tracking-[-0.04em]">
         REF
       </span>
     ),
@@ -112,7 +112,7 @@ const MONO_SYMBOLS: LibrarySymbol[] = [
     left: 180,
     top: 190,
     icon: (
-      <span className="flex h-5 overflow-hidden rounded-[2px] border-[1.5px] border-current font-mono leading-[10px]">
+      <span className="flex h-5 overflow-hidden rounded-[2px] border-[1.5px] border-current font-ui tabular-nums leading-[10px]">
         <span className="flex items-center px-[3px] text-[7.5px] tracking-[0.02em]">STERILE</span>
         <span className="flex items-center border-l-[1.5px] border-current px-[3.5px] text-[9px]">R</span>
       </span>
@@ -317,7 +317,7 @@ function GlobalSearch({ reduceMotion }: { reduceMotion: boolean }) {
                     isFocused ? "text-foreground" : "text-muted-foreground",
                   )}
                 />
-                <span className="relative flex items-center gap-px font-mono text-[12.5px] leading-4 text-foreground">
+                <span className="relative flex items-center gap-px font-ui tabular-nums text-[12.5px] leading-4 text-foreground">
                   {length === 0 ? (
                     <span className="font-ui text-[12.5px] text-placeholder">
                       Search workspace…
@@ -344,7 +344,7 @@ function GlobalSearch({ reduceMotion }: { reduceMotion: boolean }) {
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.22, ease: EASE_OUT }}
-                      className="whitespace-nowrap font-mono text-[10px] leading-3 text-placeholder"
+                      className="whitespace-nowrap font-ui tabular-nums text-[10px] leading-3 text-placeholder"
                     >
                       8 matches
                     </motion.span>
@@ -357,7 +357,7 @@ function GlobalSearch({ reduceMotion }: { reduceMotion: boolean }) {
                   }}
                   transition={{ duration: 0.14, ease: EASE_OUT }}
                   className={cn(
-                    "flex h-5 min-w-[24px] items-center justify-center rounded-[5px] border px-1.5 font-mono text-[10px] leading-3 transition-colors duration-150",
+                    "flex h-5 min-w-[24px] items-center justify-center rounded-[5px] border px-1.5 font-ui tabular-nums text-[10px] leading-3 transition-colors duration-150",
                     isEnter
                       ? "border-foreground bg-foreground text-background"
                       : "border-stroke-primary bg-muted text-muted-foreground dark:border-edge-2 dark:bg-surface-3",
@@ -441,7 +441,7 @@ function GlobalSearch({ reduceMotion }: { reduceMotion: boolean }) {
                               <span
                                 className={cn(
                                   "truncate text-[10.5px] leading-[13px] transition-colors duration-150",
-                                  match.mono ? "font-mono text-[10px]" : "font-ui",
+                                  match.mono ? "tabular-nums text-[10px]" : "font-ui",
                                   isSelected ? "text-white/60" : "text-icon",
                                 )}
                               >
@@ -453,7 +453,7 @@ function GlobalSearch({ reduceMotion }: { reduceMotion: boolean }) {
                             <span
                               className={cn(
                                 "rounded-[5px] border px-1.5 py-0.5 text-[10px] leading-3 transition-colors duration-150",
-                                match.mono ? "font-mono" : "font-ui font-medium",
+                                match.mono ? "tabular-nums" : "font-ui font-medium",
                                 isSelected
                                   ? "border-transparent bg-white/[0.08] text-white/80"
                                   : "border-stroke-primary bg-muted text-muted-foreground dark:border-edge-2 dark:bg-surface-3",
@@ -465,7 +465,7 @@ function GlobalSearch({ reduceMotion }: { reduceMotion: boolean }) {
                               initial={false}
                               animate={{ opacity: isSelected ? 1 : 0, scale: isSelected ? 1 : 0.85 }}
                               transition={{ duration: 0.18, ease: EASE_OUT }}
-                              className="flex size-[18px] items-center justify-center rounded-[5px] bg-white/[0.14] font-mono text-[10px] leading-3 text-white"
+                              className="flex size-[18px] items-center justify-center rounded-[5px] bg-white/[0.14] font-ui tabular-nums text-[10px] leading-3 text-white"
                             >
                               ↵
                             </motion.span>
@@ -478,7 +478,7 @@ function GlobalSearch({ reduceMotion }: { reduceMotion: boolean }) {
                     className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-9 bg-gradient-to-t from-white via-white/75 to-transparent dark:from-surface-2 dark:via-surface-2/75"
                   />
                 </div>
-                <div className="flex h-7 shrink-0 items-center justify-between border-t border-separator bg-subtle px-3 font-mono text-[9.5px] leading-3 text-placeholder dark:border-edge-1 dark:bg-surface-3/50">
+                <div className="flex h-7 shrink-0 items-center justify-between border-t border-separator bg-subtle px-3 font-ui tabular-nums text-[9.5px] leading-3 text-placeholder dark:border-edge-1 dark:bg-surface-3/50">
                   <span className="flex gap-2.5">
                     <span>↑↓ navigate</span>
                     <span>↵ open record</span>

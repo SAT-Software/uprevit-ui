@@ -1,6 +1,5 @@
 "use client";
 
-import { ErrorState } from "@/components/common/ErrorState";
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -25,7 +24,9 @@ import {
   TooltipTrigger,
 } from "@uprevit/ui/components/ui/tooltip";
 import { cn } from "@uprevit/ui/lib/utils";
+import { ErrorState } from "@/components/common/ErrorState";
 import { InfoTooltip } from "@/components/common/InfoTooltip";
+import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { useWorkflowReadiness } from "@/hooks/workflow/useWorkflows";
 import type { WorkflowReadinessCheck } from "@/types/workflow";
 
@@ -47,17 +48,26 @@ function FailedCheck({ check }: { check: WorkflowReadinessCheck }) {
     <li className="flex items-start gap-3 px-4 py-3">
       <Icon
         icon={CancelCircleIcon}
-        size={18}
+        size={16}
         strokeWidth={2}
         className="mt-0.5 shrink-0 text-destructive"
         aria-label="Failed"
       />
       <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="text-sm font-medium">{check.label}</p>
-        <p className="text-xs text-muted-foreground">{check.message}</p>
+        <p className="text-body-s leading-4 font-medium text-foreground">
+          {check.label}
+        </p>
+        <p className="text-label leading-4 text-muted-foreground">
+          {check.message}
+        </p>
       </div>
       {target ? (
-        <Button variant="outline" size="sm" className="shrink-0" asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 shrink-0 rounded-md border-stroke-strong bg-card px-2.5 text-label font-medium hover:bg-surface-hover dark:border-edge-3 dark:bg-surface-2"
+          asChild
+        >
           <Link href={`${pathname}?tab=${target.tab}`}>
             Go to {target.label}
           </Link>
@@ -72,13 +82,15 @@ function PassedCheck({ check }: { check: WorkflowReadinessCheck }) {
     <li className="flex min-h-9 items-center gap-3 px-4 py-1.5">
       <Icon
         icon={CheckmarkCircle02Icon}
-        size={16}
+        size={15}
         strokeWidth={2}
-        className="shrink-0 text-emerald-600 dark:text-emerald-400"
+        className="shrink-0 text-success-strong"
         aria-label="Passed"
       />
-      <p className="min-w-0 flex-1 text-sm">{check.label}</p>
-      <p className="hidden shrink-0 text-xs text-muted-foreground sm:block">
+      <p className="min-w-0 flex-1 text-body-s leading-4 text-foreground">
+        {check.label}
+      </p>
+      <p className="hidden shrink-0 text-label leading-4 text-muted-foreground sm:block">
         {check.message}
       </p>
     </li>
@@ -99,25 +111,20 @@ export function WorkflowReadinessChecklist({
   const passed = checks.filter((check) => check.passed);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-background">
-      <div
-        className={cn(
-          "flex h-10 items-center justify-between gap-2 border-b border-border bg-muted/60 pl-3",
-          onStart ? "pr-2" : "pr-4",
-        )}
-      >
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium">Ready to start?</p>
+    <section className={cn(WORKSPACE_PANEL_CLASS, "flex flex-col")}>
+      <div className="flex h-[44px] items-center justify-between gap-2 border-b border-separator bg-muted/50 px-4">
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-[13.5px] leading-[18px] font-semibold text-foreground">
+            Ready to start?
+          </h2>
           <InfoTooltip content="Everything below must pass before the workflow can be started." />
         </div>
         <div className="flex items-center gap-3">
           {data ? (
             <span
               className={cn(
-                "text-xs font-medium tabular-nums",
-                failed.length
-                  ? "text-muted-foreground"
-                  : "text-emerald-600 dark:text-emerald-400",
+                "text-label leading-4 font-medium tabular-nums",
+                failed.length ? "text-muted-foreground" : "text-success-strong",
               )}
             >
               {passed.length} of {checks.length} passed
@@ -127,7 +134,7 @@ export function WorkflowReadinessChecklist({
             <Tooltip>
               <TooltipTrigger asChild>
                 <span
-                  className="inline-flex rounded-lg"
+                  className="inline-flex rounded-md"
                   tabIndex={data?.readiness.ready ? undefined : 0}
                 >
                   <Button
@@ -135,9 +142,10 @@ export function WorkflowReadinessChecklist({
                     size="sm"
                     disabled={!data?.readiness.ready}
                     onClick={onStart}
+                    className="h-7 gap-1.5 rounded-md border border-primary-700 px-2.5 text-label font-medium shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_1px_2px_rgb(106_18_220/0.25)] hover:bg-primary-hover"
                   >
-                    <Icon icon={PlayIcon} size={14} />
-                    Start Workflow
+                    <Icon icon={PlayIcon} size={13} strokeWidth={2} />
+                    Start workflow
                   </Button>
                 </span>
               </TooltipTrigger>
@@ -154,7 +162,7 @@ export function WorkflowReadinessChecklist({
       {isPending ? (
         <div className="space-y-2 p-4">
           {Array.from({ length: 3 }, (_, index) => (
-            <Skeleton key={index} className="h-8 w-full" />
+            <Skeleton key={index} className="h-8 w-full rounded-md" />
           ))}
         </div>
       ) : isError && !data ? (
@@ -167,20 +175,20 @@ export function WorkflowReadinessChecklist({
       ) : (
         <>
           {failed.length ? (
-            <ul className="divide-y divide-border">
+            <ul className="divide-y divide-separator">
               {failed.map((check) => (
                 <FailedCheck key={check.key} check={check} />
               ))}
             </ul>
           ) : (
-            <div className="flex items-center gap-3 px-4 py-3">
+            <div className="flex items-center gap-2.5 px-4 py-3.5">
               <Icon
                 icon={CheckmarkCircle02Icon}
-                size={18}
+                size={16}
                 strokeWidth={2}
-                className="shrink-0 text-emerald-600 dark:text-emerald-400"
+                className="shrink-0 text-success-strong"
               />
-              <p className="text-sm font-medium">
+              <p className="text-body-s leading-4 font-medium text-foreground">
                 All checks passed. This workflow is ready to start.
               </p>
             </div>
@@ -190,12 +198,12 @@ export function WorkflowReadinessChecklist({
             <Collapsible
               open={showPassed}
               onOpenChange={setShowPassed}
-              className="border-t border-border"
+              className="border-t border-separator"
             >
-              <CollapsibleTrigger className="flex h-9 w-full cursor-pointer items-center gap-1.5 px-4 text-xs text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+              <CollapsibleTrigger className="flex h-9 w-full cursor-pointer items-center gap-1.5 px-4 text-label text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                 <Icon
                   icon={ArrowRight01Icon}
-                  size={14}
+                  size={13}
                   className={cn(
                     "transition-[rotate] duration-150",
                     showPassed && "rotate-90",
@@ -205,7 +213,7 @@ export function WorkflowReadinessChecklist({
                 {passed.length === 1 ? "check" : "checks"}
               </CollapsibleTrigger>
               <CollapsibleContent>
-                <ul className="pb-1.5">
+                <ul className="border-t border-separator pb-1.5">
                   {passed.map((check) => (
                     <PassedCheck key={check.key} check={check} />
                   ))}

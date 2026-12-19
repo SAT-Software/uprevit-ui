@@ -3,11 +3,7 @@
 import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { useUpdateProductTabData } from "@/hooks/product/useUpdateProductTabData";
-import {
-  Alert01Icon,
-  Cancel01Icon,
-  Delete02Icon,
-} from "@hugeicons/core-free-icons";
+import { Delete02Icon } from "@hugeicons/core-free-icons";
 
 interface GraphicsItem {
   id: string;
@@ -56,41 +52,28 @@ export default function DeleteSymbolsSchematicsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <AppDialogContent
-        title="Delete Graphic"
-        description="Delete this graphic. This action cannot be undone."
+        title="Delete graphic?"
         variant="confirm-destructive"
-        size="md"
+        size="sm"
         confirmContent={{
-          heading: "Are you sure?",
-          message: (
-            <>
-              This will permanently delete the graphic
-              {graphics.componentName ? (
-                <>
-                  {" "}
-                  <span className="font-semibold text-foreground">
-                    &quot;{graphics.componentName}&quot;
-                  </span>
-                </>
-              ) : null}
-              . This action cannot be undone.
-            </>
-          ),
-          icon: Alert01Icon,
+          heading: graphics.componentName
+            ? `Delete “${graphics.componentName}”?`
+            : "Delete this graphic?",
+          message:
+            "Deleting this graphic removes it from every label it is mapped to in this version. This action cannot be undone.",
+          icon: Delete02Icon,
         }}
         primaryAction={{
-          label: "Delete Graphic",
+          label: "Delete graphic",
           loadingLabel: "Deleting…",
           onClick: handleConfirm,
           loading: isPending,
           disabled: isPending,
-          icon: Delete02Icon,
           variant: "destructive",
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: isPending,
-          icon: Cancel01Icon,
         }}
       />
     </Dialog>

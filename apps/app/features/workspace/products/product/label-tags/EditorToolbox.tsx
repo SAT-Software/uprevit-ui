@@ -33,6 +33,7 @@ type Props = {
   variant?: "ghost" | "outline" | "secondary";
   markerEditor: MarkerBaseEditor | null;
   onAction: (action: ToolbarAction) => void;
+  onMarkerChange?: () => void;
 } & React.ComponentProps<"div">;
 
 const EditorToolbox = ({
@@ -40,6 +41,7 @@ const EditorToolbox = ({
   variant = "ghost",
   markerEditor,
   onAction,
+  onMarkerChange,
   ...props
 }: Props) => {
   const canEditOpacity = (
@@ -106,7 +108,7 @@ const EditorToolbox = ({
 
   return (
     <div
-      className="flex h-10 items-center justify-between gap-1 border-t border-border px-2"
+      className="flex h-10 shrink-0 items-center justify-between gap-1 border-t border-separator bg-background px-3"
       {...props}
     >
       <ButtonGroup>
@@ -131,19 +133,43 @@ const EditorToolbox = ({
 
       <div className="flex items-center gap-1">
         {canEditFont(markerEditor) && (
-          <FontPanel markerEditor={markerEditor} variant={variant} />
+          <FontPanel
+            markerEditor={markerEditor}
+            variant={variant}
+            onMarkerChange={onMarkerChange}
+          />
         )}
         {canEditStroke(markerEditor) && (
-          <StrokePanel markerEditor={markerEditor} variant={variant} />
+          <StrokePanel
+            markerEditor={markerEditor}
+            variant={variant}
+            hasFill={canEditFill(markerEditor)}
+            onMarkerChange={onMarkerChange}
+          />
         )}
         {canEditFill(markerEditor) && (
-          <FillPanel markerEditor={markerEditor} variant={variant} />
+          <FillPanel
+            markerEditor={markerEditor}
+            variant={variant}
+            hasStroke={canEditStroke(markerEditor)}
+            onMarkerChange={onMarkerChange}
+          />
         )}
         {canEditOpacity(markerEditor) && (
-          <OpacityPanel markerEditor={markerEditor} variant={variant} />
+          <OpacityPanel
+            markerEditor={markerEditor}
+            variant={variant}
+            canEditFill={canEditFill(markerEditor)}
+            canEditStroke={canEditStroke(markerEditor)}
+            onMarkerChange={onMarkerChange}
+          />
         )}
         {canEditNotes(markerEditor) && (
-          <NotesPanel markerEditor={markerEditor} variant={variant} />
+          <NotesPanel
+            markerEditor={markerEditor}
+            variant={variant}
+            onMarkerChange={onMarkerChange}
+          />
         )}
       </div>
 

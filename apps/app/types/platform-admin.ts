@@ -46,6 +46,8 @@ export type WorkspaceBillingPreview =
     };
 
 export type PlatformWorkspaceListItem = {
+  offboardingRequests?: number;
+  deleteBy?: string;
   id: string;
   workspaceName: string;
   companyName: string;
@@ -115,7 +117,6 @@ export type PaginatedResponse<T> = {
 
 export type UpdatePlatformBillingAccountInput = {
   status?: BillingAccountStatus;
-  billingCadence?: BillingCadence;
   currency?: string;
   netTermDays?: number;
   limitsEnabled?: boolean;

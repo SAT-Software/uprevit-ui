@@ -1,39 +1,25 @@
 "use client";
 
-import { useState } from "react";
-import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
+import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
-import { Button } from "@uprevit/ui/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@uprevit/ui/components/ui/tooltip";
 import { useUpdateProductTabData } from "@/hooks/product/useUpdateProductTabData";
-import { Icon } from "@uprevit/ui/components/common/Icon";
-import {
-  Alert01Icon,
-  Cancel01Icon,
-  Delete02Icon,
-} from "@hugeicons/core-free-icons";
-import { useProductAccess } from "@/hooks/product/useProductAccess";
+import { Delete02Icon } from "@hugeicons/core-free-icons";
 
 interface DeleteStandardDialogProps {
   productId: string;
   standardId: string;
   standardName: string;
-  onDeleted?: () => void;
-  isContentLocked?: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 export default function DeleteStandardDialog({
   productId,
   standardId,
   standardName,
-  isContentLocked = false,
+  open,
+  onOpenChange,
 }: DeleteStandardDialogProps) {
-  const { lockedMessage } = useProductAccess();
-  const [open, setOpen] = useState(false);
   const { mutate: deleteStandard, isPending } = useUpdateProductTabData();
 
   const handleDelete = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -50,11 +36,11 @@ export default function DeleteStandardDialog({
 
       deleteStandard(deleteStandardData, {
         onSuccess: () => {
-          setOpen(false);
+          onOpenChange(false);
         },
         onError: (error) => {
           console.error("Failed to update product information:", error);
-          setOpen(false);
+          onOpenChange(false);
         },
       });
     } catch (error) {
@@ -63,62 +49,28 @@ export default function DeleteStandardDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span
-            className="inline-flex"
-            tabIndex={isContentLocked ? 0 : undefined}
-          >
-            <DialogTrigger asChild>
-              <Button
-                size="icon-xs"
-                variant="destructive"
-                disabled={isContentLocked}
-                aria-label="Delete standard"
-              >
-                <Icon icon={Delete02Icon} size={14} strokeWidth={2} />
-              </Button>
-            </DialogTrigger>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="bottom">
-          {isContentLocked
-            ? lockedMessage
-            : "Delete standard"}
-        </TooltipContent>
-      </Tooltip>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <AppDialogContent
-        title="Delete Standard"
-        description="Delete this compliance standard. This action cannot be undone."
+        title="Delete standard?"
         variant="confirm-destructive"
-        size="md"
+        size="sm"
         confirmContent={{
-          heading: "Are you sure?",
-          message: (
-            <>
-              This will permanently delete the compliance standard{" "}
-              <span className="font-semibold text-foreground">
-                &quot;{standardName}&quot;
-              </span>
-              . This action cannot be undone.
-            </>
-          ),
-          icon: Alert01Icon,
+          heading: `Delete ${standardName}?`,
+          message:
+            "This permanently removes this compliance standard from this product version. This action cannot be undone.",
+          icon: Delete02Icon,
         }}
         primaryAction={{
-          label: "Delete Standard",
+          label: "Delete standard",
           loadingLabel: "Deleting…",
           onClick: handleDelete,
           loading: isPending,
           disabled: isPending,
-          icon: Delete02Icon,
           variant: "destructive",
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: isPending,
-          icon: Cancel01Icon,
         }}
       />
     </Dialog>

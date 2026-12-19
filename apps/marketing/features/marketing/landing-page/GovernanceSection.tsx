@@ -215,7 +215,7 @@ function RotatingRoleWheel({ reduceMotion }: { reduceMotion: boolean }) {
           aria-hidden="true"
           className="pointer-events-none invisible absolute flex h-[30px] items-center gap-2 whitespace-nowrap px-3"
         >
-          <span className="font-mono text-[10px] uppercase leading-3">{activeRole.label}</span>
+          <span className="font-ui tabular-nums text-[10px] uppercase leading-3">{activeRole.label}</span>
           <span className="h-2.5 w-px shrink-0" />
           <span className="font-ui text-[12px] font-medium leading-4">{activeRole.description}</span>
         </span>
@@ -235,7 +235,7 @@ function RotatingRoleWheel({ reduceMotion }: { reduceMotion: boolean }) {
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -5, filter: "blur(3px)" }}
               transition={{ duration: 0.22, ease: EASE_OUT }}
             >
-              <span className="font-mono text-[10px] uppercase leading-3 text-white/60">
+              <span className="font-ui tabular-nums text-[10px] uppercase leading-3 text-white/60">
                 {activeRole.label}
               </span>
               <span className="h-2.5 w-px shrink-0 bg-white/15" />
@@ -594,7 +594,7 @@ function StaticRoleBasedAccess({
               Access by role
             </span>
             <span className="h-3 w-px shrink-0 bg-stroke-strong dark:bg-edge-3" />
-            <span className="whitespace-nowrap font-mono text-caption leading-[14px] text-muted-foreground">
+            <span className="whitespace-nowrap font-ui tabular-nums text-caption leading-[14px] text-muted-foreground">
               4 roles
             </span>
           </div>
@@ -784,13 +784,13 @@ export function ActivityLog({
                     index < LOG_ENTRIES.length - 1 && "border-b border-separator dark:border-edge-1",
                   )}
                 >
-                  <span className={cn("font-mono leading-4 text-placeholder", variant === "compact" ? "text-[11px]" : "text-[12px]")}>
+                  <span className={cn("font-ui tabular-nums leading-4 text-placeholder", variant === "compact" ? "text-[11px]" : "text-[12px]")}>
                     {entry.time}
                   </span>
                   <span className={cn("flex shrink-0", variant === "compact" ? "w-[68px]" : "w-[72px]")}>
                     <span
                       className={cn(
-                        "flex h-5 items-center rounded-[5px] border px-1.5 font-mono text-[10px] leading-3",
+                        "flex h-5 items-center rounded-[5px] border px-1.5 font-ui tabular-nums text-[10px] leading-3",
                         LOG_BADGE[entry.tone],
                       )}
                     >
@@ -936,14 +936,14 @@ function DataInOut({ reduceMotion }: { reduceMotion: boolean }) {
           <div className="relative flex h-[180px] w-[196px] shrink-0 flex-col justify-between rounded-xl bg-card px-3 py-2.5 shadow-[0_0_0_1px_var(--stroke-primary),0_1px_2px_rgba(0,0,0,0.05)] dark:bg-surface-2 dark:shadow-[0_0_0_1px_var(--edge-2)]">
             <div className="flex items-center justify-between">
               <span className="size-1.5 rounded-full border border-foreground/20 bg-subtle dark:bg-[#171717]" />
-              <span className="font-mono text-[9px] leading-3 text-foreground/40">
+              <span className="font-ui tabular-nums text-[9px] leading-3 text-foreground/40">
                 48 products, 7 tabs
               </span>
               <span className="size-1.5 rounded-full border border-foreground/20 bg-subtle dark:bg-[#171717]" />
             </div>
             <div className="flex items-center justify-between">
               <span className="size-1.5 rounded-full border border-foreground/20 bg-subtle dark:bg-[#171717]" />
-              <span className="font-mono text-[9px] uppercase leading-3 text-foreground/40">Uprevit</span>
+              <span className="font-ui tabular-nums text-[9px] uppercase leading-3 text-foreground/40">Uprevit</span>
               <span className="flex gap-1">
                 {[0, 1, 2].map((dot) => {
                   const lit = dot < litLeds;
@@ -1325,7 +1325,7 @@ export function SingleSignOn({
           </AnimatePresence>
         </motion.div>
 
-        <span className="text-center font-mono text-[10px] leading-3 text-foreground/40">
+        <span className="text-center font-ui tabular-nums text-[10px] leading-3 text-foreground/40">
           {caption}
         </span>
       </div>

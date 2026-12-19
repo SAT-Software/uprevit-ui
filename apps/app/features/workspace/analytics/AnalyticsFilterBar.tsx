@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@uprevit/ui/components/common/Icon";
+import { ANALYTICS_FILTER_TRIGGER_CLASS } from "@/features/workspace/analytics/AnalyticsPrimitives";
 import { AnalyticsFilterCombobox } from "@/features/workspace/analytics/AnalyticsFilterCombobox";
 import { useGetDepartmentById } from "@/hooks/department/useGetDepartmentById";
 import { useGetDepartmentsInfinite } from "@/hooks/department/useGetDepartmentsInfinite";
@@ -92,7 +95,11 @@ export function AnalyticsFilterBar({
           })
         }
       >
-        <SelectTrigger className="h-8 w-auto" aria-label="Period">
+        <SelectTrigger
+          className={ANALYTICS_FILTER_TRIGGER_CLASS}
+          aria-label="Period"
+        >
+          <Icon icon={Calendar03Icon} size={14} strokeWidth={1.75} />
           <SelectValue placeholder="Last 90 days" />
         </SelectTrigger>
         <SelectContent>

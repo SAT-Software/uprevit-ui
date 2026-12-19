@@ -1,5 +1,6 @@
 "use client";
 
+import { DashboardDueInvoiceNotice } from "@/features/billing/DueInvoiceBanner";
 import { DashboardHero } from "@/features/workspace/dashboard/DashboardHero";
 import DashboardDepartmentsCard from "@/features/workspace/dashboard/DashboardDepartmentsCard";
 import DashboardProductsTable from "@/features/workspace/dashboard/DashboardProductsTable";
@@ -21,6 +22,7 @@ function DashboardPage() {
         onRetry={retry}
       />
       <div className="flex min-w-0 flex-col gap-3 px-5 pt-4 pb-5">
+        <DashboardDueInvoiceNotice />
         <DashboardStats
           stats={stats}
           isLoading={isPending}

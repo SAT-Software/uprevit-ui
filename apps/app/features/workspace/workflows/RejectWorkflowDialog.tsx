@@ -24,7 +24,7 @@ export function RejectWorkflowDialog({
     <WorkflowNoteDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Reject"
+      title="Reject workflow"
       variant="confirm-destructive"
       heading={`Reject ${workflow.numberLabel}?`}
       message="This ends the whole workflow for everyone. Its Products go back to Submitted, and a new workflow is needed to approve them."
@@ -33,7 +33,7 @@ export function RejectWorkflowDialog({
       noteTooltip="Tell the team why. Everyone on this workflow will see it."
       notePlaceholder="Explain what needs to change"
       required
-      submitLabel="Reject Workflow"
+      submitLabel="Reject workflow"
       submitLoadingLabel="Rejecting…"
       submitIcon={CancelCircleIcon}
       submitVariant="destructive"

@@ -530,13 +530,13 @@ function BulkImportPipeline({ reduceMotion }: { reduceMotion: boolean }) {
               <Icon icon={GridTableIcon} size={15} strokeWidth={1.8} />
               Map to Uprevit fields
             </span>
-            <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+            <span className="font-ui text-[10.5px] text-muted-foreground tabular-nums">
               {wave2Done ? "4 files" : wave1Done ? "2 files" : "Waiting…"}
             </span>
           </div>
 
           <div className="flex flex-1 flex-col gap-2 px-4 py-3.5">
-            <div className="grid grid-cols-[1fr_24px_1fr] items-center font-mono text-[9.5px] uppercase tracking-[0.06em] text-faint-foreground">
+            <div className="grid grid-cols-[1fr_24px_1fr] items-center font-ui tabular-nums text-[9.5px] uppercase tracking-[0.06em] text-faint-foreground">
               <span>Column</span>
               <span />
               <span>Uprevit field</span>

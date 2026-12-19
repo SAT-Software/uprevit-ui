@@ -3,6 +3,7 @@ import {
   DataType,
   ProductDataTableSchema,
   WorkbookMetadata,
+  WorkbookSheet,
 } from "@/types/product-data-table";
 
 export function sparseProductSpecDataForDatabase(
@@ -93,9 +94,94 @@ export function serializeWorkbookForComparison(
   return JSON.stringify(sortKeysDeep(data));
 }
 
-export function normalizeWorkbookForComparison(
+type LegacyUniverSheet = {
+  name?: string;
+  cellData?: Record<string, Record<string, { v?: unknown }>>;
+};
+
+function fromLegacyUniverSheets(
+  sheets: Record<string, LegacyUniverSheet>,
+  sheetOrder: unknown,
+): WorkbookSheet[] {
+  const order = Array.isArray(sheetOrder)
+    ? sheetOrder.filter(
+        (id): id is string => typeof id === "string" && Object.hasOwn(sheets, id),
+      )
+    : [];
+  return [...new Set([...order, ...Object.keys(sheets)])].map((id, index) => {
+    const cells: Record<string, string> = {};
+    Object.entries(sheets[id].cellData ?? {}).forEach(([row, columns]) =>
+      Object.entries(columns ?? {}).forEach(([col, cell]) => {
+        const value = String(cell?.v ?? "");
+        if (value.trim()) cells[`${row},${col}`] = value;
+      }),
+    );
+    return {
+      id,
+      name: sheets[id].name || `Sheet${index + 1}`,
+      data: { headers: {}, columnTypes: {}, cells, sheetLayout: "cells" },
+    };
+  });
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+
+function toWorkbookSchema(
   schema: ProductDataTableSchema | undefined,
+): ProductDataTableSchema | undefined {
+  const sheets: unknown = schema?.sheets;
+  if (!schema || sheets === undefined || (Array.isArray(sheets) && sheets.length)) {
+    return schema;
+  }
+  const isLegacy =
+    isRecord(sheets) &&
+    Object.keys(sheets).length > 0 &&
+    Object.values(sheets).every(
+      (sheet) =>
+        isRecord(sheet) && (sheet.cellData === undefined || isRecord(sheet.cellData)),
+    );
+  return {
+    ...schema,
+    sheets: isLegacy
+      ? fromLegacyUniverSheets(
+          sheets as Record<string, LegacyUniverSheet>,
+          (schema as { sheetOrder?: unknown }).sheetOrder,
+        )
+      : undefined,
+  };
+}
+
+export function toWorkbookSheets(
+  value: ProductDataTableSchema | undefined,
+): WorkbookSheet[] {
+  const schema = toWorkbookSchema(value);
+  return (
+    schema?.sheets ?? [
+      {
+        id: "sheet-1",
+        name: "Sheet1",
+        data: schema ?? { headers: {}, columnTypes: {}, cells: {} },
+      },
+    ]
+  );
+}
+
+export function findBaseSheet(
+  baseSheets: WorkbookSheet[],
+  sheets: WorkbookSheet[],
+  id: string,
+): WorkbookSheet | undefined {
+  return (
+    baseSheets.find((base) => base.id === id) ??
+    (baseSheets.length === 1 && sheets.length === 1 ? baseSheets[0] : undefined)
+  );
+}
+
+export function normalizeWorkbookForComparison(
+  value: ProductDataTableSchema | undefined,
 ): string {
+  const schema = toWorkbookSchema(value);
   if (schema?.sheets) return serializeWorkbookForComparison({
     headers: {}, columnTypes: {}, cells: {},
     sheets: schema.sheets.map((sheet) => ({ ...sheet, data: JSON.parse(normalizeWorkbookForComparison(sheet.data)) })),
@@ -115,7 +201,7 @@ export function normalizeWorkbookForComparison(
 }
 
 export function parseProductSpecDataFromDatabase(
-  schema: ProductDataTableSchema | undefined,
+  value: ProductDataTableSchema | undefined,
 ): WorkbookMetadata & {
   sheets?: ProductDataTableSchema["sheets"];
   headerData: Record<number, string>;
@@ -125,6 +211,7 @@ export function parseProductSpecDataFromDatabase(
   columnOrder: string[];
   columnSizing: Record<string, number>;
 } {
+  const schema = toWorkbookSchema(value);
   if (!schema) {
     return {
       headerData: {},

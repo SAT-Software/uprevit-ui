@@ -6,7 +6,7 @@ import AiArtIcon from "@hugeicons/core-free-icons/AiArtIcon"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { Passage } from "./message"
 import { useGlossen } from "./provider"
-import { usesMacKeys } from "./ui"
+import { usesMacKeys } from "@/utils/usesMacKeys"
 
 const excluded =
   "[data-glossen-chat], [data-glossen-ignore], nav, header, footer, button, input, textarea, select, [contenteditable]:not([contenteditable='false']), #nd-toc, #nd-sidebar"

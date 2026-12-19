@@ -1,55 +1,48 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { ProfileIcon } from "@hugeicons/core-free-icons";
-import { PlatformAdminGuard } from "@/components/common/PlatformAdminGuard";
-import { PlatformAdminHeader } from "@/features/platform-admin/PlatformAdminHeader";
-import { PlatformAuditLogsSheet } from "@/features/platform-admin/PlatformAuditLogsSheet";
-import { PlatformUsageEventsTable } from "@/features/platform-admin/PlatformUsageEventsTable";
-import { useGetPlatformWorkspaceDetail } from "@/hooks/platform-admin/useGetPlatformWorkspaceDetail";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
+import { PlatformAdminGuard } from "@/components/common/PlatformAdminGuard";
+import {
+  PlatformAdminPageHeader,
+  PlatformLogsButton,
+} from "@/features/platform-admin/PlatformAdminPrimitives";
+import { PlatformUsageEventsTable } from "@/features/platform-admin/PlatformUsageEventsTable";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
+import { useGetPlatformWorkspaceDetail } from "@/hooks/platform-admin/useGetPlatformWorkspaceDetail";
+import { useRetryUsageEventSync } from "@/hooks/platform-admin/useRetryUsageEventSync";
 
 export default function PlatformAdminWorkspaceUsageEventsPage() {
-  const params = useParams<{ workspaceId: string }>();
-  const workspaceId = params.workspaceId;
-  const { data, isLoading, isError } =
-    useGetPlatformWorkspaceDetail(workspaceId);
-
-  const title = isLoading
-    ? "Usage events"
-    : (data?.workspace.workspaceName ?? "Usage events");
-
-  const tooltip =
-    isError || !data
-      ? "Ledger entries from exports, uploads, and adjustments."
-      : `${data.workspace.companyName} · Chargebee sync status for usage events.`;
+  const { workspaceId } = useParams<{ workspaceId: string }>();
+  const { data } = useGetPlatformWorkspaceDetail(workspaceId);
+  const { retryAll } = useRetryUsageEventSync(workspaceId);
+  const description = "Ledger entries from exports, uploads, seat activations, and adjustments.";
 
   return (
     <PlatformAdminGuard>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <PlatformAdminHeader
-          title={title}
-          tooltip={tooltip}
+        <PlatformAdminPageHeader
+          title="Usage events"
+          description={data ? `${data.workspace.companyName} · ${description}` : description}
           actions={
-            <PlatformAuditLogsSheet
-              workspaceId={workspaceId}
-              title="Workspace audit logs"
-              tooltip="Admin and system activity for this workspace."
-              trigger={
-                <Button type="button" variant="outline" size="sm">
-                  <Icon icon={ProfileIcon} size={16} strokeWidth={2} />
-                  Logs
-                </Button>
-              }
-            />
+            <>
+              <PlatformLogsButton workspaceId={workspaceId} />
+              <Button
+                type="button"
+                className={PRIMARY_CTA_CLASS}
+                onClick={() => retryAll.mutate()}
+                disabled={retryAll.isPending}
+              >
+                <Icon icon={RefreshIcon} size={14} strokeWidth={1.8} />
+                {retryAll.isPending ? "Retrying…" : "Retry failed syncs"}
+              </Button>
+            </>
           }
         />
-
-        <div className="min-h-0 flex-1 overflow-y-auto p-2">
-          <div className="overflow-hidden rounded-2xl border border-border bg-background">
-            <PlatformUsageEventsTable workspaceId={workspaceId} />
-          </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          <PlatformUsageEventsTable workspaceId={workspaceId} />
         </div>
       </div>
     </PlatformAdminGuard>

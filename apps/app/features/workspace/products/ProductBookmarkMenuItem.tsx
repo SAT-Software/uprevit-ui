@@ -2,7 +2,7 @@
 
 import { useBookmarkedProductIds } from "@/hooks/product/useBookmarkedProductIds";
 import {
-  BookmarkAdd01Icon,
+  Bookmark01Icon,
   BookmarkMinus01Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
@@ -26,18 +26,16 @@ export function ProductBookmarkMenuItem({
   if (isBookmarked) {
     return (
       <DropdownMenuItem
+        variant="destructive"
         onClick={(e) => e.stopPropagation()}
         onSelect={() => {
           const folderId = folderIds[0];
           if (!folderId) return;
           setTimeout(() => onRemoveBookmark(folderId), 100);
         }}
-        className="group"
+        className="gap-2 rounded-md text-body-s"
       >
-        <Icon
-          icon={BookmarkMinus01Icon}
-          className="text-destructive/60 group-hover:text-destructive"
-        />
+        <Icon icon={BookmarkMinus01Icon} size={14} strokeWidth={1.9} />
         <span>Remove Bookmark</span>
       </DropdownMenuItem>
     );
@@ -49,8 +47,14 @@ export function ProductBookmarkMenuItem({
       onSelect={() => {
         setTimeout(onAddBookmark, 100);
       }}
+      className="gap-2 rounded-md text-body-s"
     >
-      <Icon icon={BookmarkAdd01Icon} />
+      <Icon
+        icon={Bookmark01Icon}
+        size={14}
+        strokeWidth={1.9}
+        className="text-icon"
+      />
       <span>Add to Bookmarks</span>
     </DropdownMenuItem>
   );

@@ -121,7 +121,7 @@ function PdfDossierWheel({ reduceMotion }: { reduceMotion: boolean }) {
           aria-hidden="true"
           className="pointer-events-none invisible absolute flex h-[30px] items-center gap-2 whitespace-nowrap px-3"
         >
-          <span className="font-mono text-[10px] uppercase leading-3">{activeTab.code}</span>
+          <span className="font-ui tabular-nums text-[10px] uppercase leading-3">{activeTab.code}</span>
           <span className="h-2.5 w-px shrink-0" />
           <span className="font-ui text-[12px] font-medium leading-4">{activeTab.label}</span>
         </span>
@@ -141,7 +141,7 @@ function PdfDossierWheel({ reduceMotion }: { reduceMotion: boolean }) {
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -5, filter: "blur(3px)" }}
               transition={{ duration: 0.22, ease: EASE_OUT }}
             >
-              <span className="font-mono text-[10px] uppercase leading-3 text-tooltip-foreground/65">
+              <span className="font-ui tabular-nums text-[10px] uppercase leading-3 text-tooltip-foreground/65">
                 {activeTab.code}
               </span>
               <span className="h-2.5 w-px shrink-0 bg-white/15" />
@@ -518,7 +518,7 @@ function ExcelExportStack({ reduceMotion }: { reduceMotion: boolean }) {
                         </StatusBadge>
                       </div>
 
-                      <span className="truncate font-mono text-[10px] leading-3.5 text-muted-foreground">
+                      <span className="truncate font-ui tabular-nums text-[10px] leading-3.5 text-muted-foreground">
                         {sheet.file}
                       </span>
 
@@ -527,7 +527,7 @@ function ExcelExportStack({ reduceMotion }: { reduceMotion: boolean }) {
                           {sheet.chips.map((chip) => (
                             <span
                               key={chip}
-                              className="rounded-md border border-separator bg-subtle px-1.5 py-0.5 font-mono text-[9.5px] leading-3 text-muted-foreground dark:border-edge-1 dark:bg-surface-3"
+                              className="rounded-md border border-separator bg-subtle px-1.5 py-0.5 font-ui tabular-nums text-[9.5px] leading-3 text-muted-foreground dark:border-edge-1 dark:bg-surface-3"
                             >
                               {chip}
                             </span>

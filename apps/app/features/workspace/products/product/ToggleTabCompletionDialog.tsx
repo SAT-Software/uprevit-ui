@@ -5,7 +5,6 @@ import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
-  Cancel01Icon,
   CheckmarkCircle02Icon,
   InformationCircleIcon,
   Undo02Icon,
@@ -69,10 +68,10 @@ export default function ToggleTabCompletionDialog({
             ? "Mark this tab as incomplete to allow further editing."
             : "Mark this tab as complete to indicate work is finished."
         }
-        variant={isCompleted ? "confirm-destructive" : "confirm"}
+        variant={isCompleted ? "confirm-warning" : "confirm"}
         size="md"
         confirmContent={{
-          heading: isCompleted ? "Revert Completion" : "Confirm Completion",
+          heading: isCompleted ? "Revert completion" : "Confirm completion",
           message: (
             <>
               You are about to mark{" "}
@@ -94,58 +93,54 @@ export default function ToggleTabCompletionDialog({
           onClick: handleConfirm,
           loading: isSubmitting,
           disabled: isSubmitting,
-          icon: isCompleted ? Undo02Icon : CheckmarkCircle02Icon,
-          className: isCompleted
-            ? "bg-amber-600 hover:bg-amber-700 text-white"
-            : "bg-emerald-700 hover:bg-emerald-800 text-white",
         }}
         secondaryAction={{
           label: "Cancel",
           disabled: isSubmitting,
-          icon: Cancel01Icon,
         }}
       >
-        <div className="space-y-4 px-4 pb-4">
-          <div className="space-y-2 rounded-lg bg-muted/50 p-3">
-            <div className="flex items-center gap-2 text-sm">
+        <div className="px-5 pb-[18px]">
+          <div className="space-y-2 rounded-lg border border-stroke-primary bg-subtle px-3.5 py-3 dark:border-edge-2 dark:bg-surface-2">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-muted-foreground">
               <Icon
                 icon={InformationCircleIcon}
-                size={16}
-                className="text-muted-foreground"
+                size={14}
+                strokeWidth={2}
+                className="text-icon"
               />
-              <span className="font-medium text-muted-foreground">
-                {isCompleted ? "What happens next:" : "What this means:"}
+              <span>
+                {isCompleted ? "What happens next" : "What this means"}
               </span>
             </div>
-            <ul className="ml-6 list-disc space-y-1 text-sm text-muted-foreground">
+            <ul className="ml-5 list-disc space-y-1 text-[12.5px] leading-[18px] text-muted-foreground">
               {isCompleted ? (
                 <>
                   <li>
-                    Tab will be marked as <strong>in-progress</strong>
+                    Tab will be marked as <strong className="font-medium text-foreground">in-progress</strong>
                   </li>
                   <li>
                     Product completion percentage will be{" "}
-                    <strong>decreased</strong>
+                    <strong className="font-medium text-foreground">decreased</strong>
                   </li>
                   <li>
-                    You can continue <strong>editing</strong> this tab
+                    You can continue <strong className="font-medium text-foreground">editing</strong> this tab
                   </li>
                 </>
               ) : (
                 <>
                   <li>
-                    Tab will be marked as <strong>complete</strong>
+                    Tab will be marked as <strong className="font-medium text-foreground">complete</strong>
                   </li>
                   <li>
                     Product completion percentage will be{" "}
-                    <strong>increased</strong>
+                    <strong className="font-medium text-foreground">increased</strong>
                   </li>
                   <li>
-                    You can still <strong>edit</strong> this tab later
+                    You can still <strong className="font-medium text-foreground">edit</strong> this tab later
                   </li>
                   <li>
                     Mark as incomplete if you need to make{" "}
-                    <strong>changes</strong>
+                    <strong className="font-medium text-foreground">changes</strong>
                   </li>
                 </>
               )}

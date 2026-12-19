@@ -8,41 +8,31 @@ import { useUploadFilesToS3 } from "@/hooks/s3-storage/useUploadFilesToS3";
 import { useGetStandardSymbols } from "@/hooks/standard-symbols/useGetStandardSymbols";
 import type { StandardSymbol } from "@/types/standard-symbol";
 import { Button } from "@uprevit/ui/components/ui/button";
-import { Checkbox } from "@uprevit/ui/components/ui/checkbox";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { Dialog, DialogClose, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
 import { Field, FieldError, FieldGroup } from "@uprevit/ui/components/ui/field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@uprevit/ui/components/ui/input-group";
+import { InputGroup, InputGroupInput } from "@uprevit/ui/components/ui/input-group";
 import { Label } from "@uprevit/ui/components/ui/label";
 import {
   RadioGroup,
   RadioGroupItem,
 } from "@uprevit/ui/components/ui/radio-group";
 import { TagInput, Tag } from "@uprevit/ui/components/ui/tag-input";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@uprevit/ui/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@uprevit/ui/components/ui/tabs";
 import { Spinner } from "@uprevit/ui/components/ui/spinner";
 import { ScrollArea } from "@uprevit/ui/components/ui/scroll-area";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
-  Cancel01Icon,
-  CheckmarkCircle01Icon,
   Image01Icon,
-  PlusSignSquareIcon,
+  PlusSignIcon,
   Search02Icon,
-  Tick01Icon,
+  Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { cn } from "@uprevit/ui/lib/utils";
 import { GraphicsImageUpload } from "./GraphicsImageUpload";
+import { PRODUCT_TABS_TRIGGER_CLASS, ProductTabLabel } from "../ProductTabPrimitives";
 
 type FormData = {
   componentName: string;
@@ -79,6 +69,7 @@ export default function AddSymbolsDialog({
   const [libraryLabelPresence, setLibraryLabelPresence] = useState<Tag[]>([]);
   const [libraryTextPresent, setLibraryTextPresent] = useState("yes");
   const [librarySearch, setLibrarySearch] = useState("");
+  const [standardFilter, setStandardFilter] = useState<string | null>(null);
   const [selectedSymbolIds, setSelectedSymbolIds] = useState<string[]>([]);
 
   const {
@@ -132,9 +123,12 @@ export default function AddSymbolsDialog({
 
   const filteredSymbols = useMemo(() => {
     const search = normalizeSymbolText(librarySearch);
-    if (!search) return standardSymbols;
+    const inStandard = standardFilter
+      ? standardSymbols.filter((symbol) => symbol.standard === standardFilter)
+      : standardSymbols;
+    if (!search) return inStandard;
 
-    return standardSymbols.filter((symbol) => {
+    return inStandard.filter((symbol) => {
       const searchableText = [
         symbol.title,
         symbol.ref_number,
@@ -147,16 +141,16 @@ export default function AddSymbolsDialog({
 
       return normalizeSymbolText(searchableText).includes(search);
     });
-  }, [librarySearch, standardSymbols]);
+  }, [librarySearch, standardFilter, standardSymbols]);
 
-  const selectableVisibleSymbolIds = filteredSymbols
-    .filter((symbol) => !isAlreadyAdded(symbol))
-    .map((symbol) => symbol.id);
-  const allVisibleSelected =
-    selectableVisibleSymbolIds.length > 0 &&
-    selectableVisibleSymbolIds.every((symbolId) =>
-      selectedSymbolIds.includes(symbolId),
-    );
+  const standardGroups = useMemo(() => {
+    const counts = new Map<string, number>();
+    standardSymbols.forEach((symbol) => {
+      counts.set(symbol.standard, (counts.get(symbol.standard) ?? 0) + 1);
+    });
+    return Array.from(counts);
+  }, [standardSymbols]);
+
   const selectedSymbols = standardSymbols.filter(
     (symbol) =>
       selectedSymbolIds.includes(symbol.id) && !isAlreadyAdded(symbol),
@@ -166,6 +160,7 @@ export default function AddSymbolsDialog({
     setLibraryLabelPresence([]);
     setLibraryTextPresent("yes");
     setLibrarySearch("");
+    setStandardFilter(null);
     setSelectedSymbolIds([]);
   };
 
@@ -190,20 +185,6 @@ export default function AddSymbolsDialog({
         ? current.filter((symbolId) => symbolId !== symbol.id)
         : [...current, symbol.id],
     );
-  };
-
-  const toggleAllVisibleSymbols = () => {
-    if (!selectableVisibleSymbolIds.length) return;
-
-    setSelectedSymbolIds((current) => {
-      if (allVisibleSelected) {
-        return current.filter(
-          (symbolId) => !selectableVisibleSymbolIds.includes(symbolId),
-        );
-      }
-
-      return Array.from(new Set([...current, ...selectableVisibleSymbolIds]));
-    });
   };
 
   const onSubmitLibrary = () => {
@@ -286,381 +267,384 @@ export default function AddSymbolsDialog({
     }
   };
 
+
   const isCustomSaving = uploadingImage || isPending;
+  const isLibrary = activeTab === "library";
+
+  const sidebarItemClass = (active: boolean) =>
+    cn(
+      "flex h-[30px] shrink-0 cursor-pointer items-center justify-between gap-2 rounded-sm px-2 text-left text-[12.5px] leading-4 text-foreground transition-colors duration-150 ease-out",
+      active
+        ? "bg-card font-medium shadow-[inset_0_0_0_1px_var(--color-border)] dark:bg-surface-3"
+        : "hover:bg-surface-hover",
+    );
+
+  const textPresentRadios = (
+    value: string,
+    onChange: (value: string) => void,
+    prefix: string,
+  ) => (
+    <RadioGroup
+      value={value}
+      onValueChange={onChange}
+      className="flex h-8 items-center gap-3.5"
+    >
+      {["yes", "no"].map((option) => (
+        <div key={option} className="flex items-center gap-1.5">
+          <RadioGroupItem value={option} id={`${id}-${prefix}-${option}`} />
+          <Label
+            htmlFor={`${id}-${prefix}-${option}`}
+            className="text-[12.5px] font-normal capitalize"
+          >
+            {option}
+          </Label>
+        </div>
+      ))}
+    </RadioGroup>
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="secondary" disabled={isContentLocked}>
-          <Icon icon={PlusSignSquareIcon} />
+        <Button disabled={isContentLocked} className={PRIMARY_CTA_CLASS}>
+          <Icon icon={PlusSignIcon} size={15} strokeWidth={2.25} />
           Add Symbol
         </Button>
       </DialogTrigger>
       <AppDialogContent
-        title="Add Symbol"
+        title="Add symbol"
         description="Add symbols from the standard library or upload a custom symbol."
         variant="custom"
-        className="sm:max-w-2xl"
+        className={isLibrary ? "sm:max-w-[860px]" : "sm:max-w-[520px]"}
         bodyClassName="overflow-hidden p-0 [&>[data-slot=scroll-area-viewport]]:overflow-hidden [&>[data-slot=scroll-area-scrollbar]]:hidden"
-        footer={
-          <>
-            <DialogClose asChild>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={resetDialogState}
-                disabled={isPending || uploadingImage}
-              >
-                <Icon icon={Cancel01Icon} size={16} strokeWidth={2} />
-                Cancel
-              </Button>
-            </DialogClose>
-            {activeTab === "library" ? (
-              <Button
-                type="button"
-                size="sm"
-                onClick={onSubmitLibrary}
-                disabled={isPending || selectedSymbols.length === 0}
-                aria-busy={isPending}
-              >
-                {isPending ? (
-                  <Spinner />
-                ) : (
-                  <Icon icon={CheckmarkCircle01Icon} size={16} strokeWidth={2} />
-                )}
-                {isPending ? "Adding…" : "Add Selected"}
-              </Button>
-            ) : (
-              <Button
-                form={customFormId}
-                type="submit"
-                size="sm"
-                disabled={isCustomSaving || isContentLocked}
-                aria-busy={isCustomSaving}
-              >
-                {isCustomSaving ? (
-                  <Spinner />
-                ) : (
-                  <Icon icon={PlusSignSquareIcon} size={16} strokeWidth={2} />
-                )}
-                {isPending
-                  ? "Adding…"
-                  : uploadingImage
-                    ? "Uploading…"
-                    : "Add Symbol"}
-              </Button>
-            )}
-          </>
-        }
-      >
-        <div className="flex h-[640px] max-h-[calc(90vh-5rem)] flex-col overflow-hidden">
+        footerClassName={cn(
+          "px-[22px] py-3.5",
+          isLibrary && "justify-between bg-subtle dark:bg-surface-2",
+        )}
+        headerExtra={
           <Tabs
             value={activeTab}
             onValueChange={(value) =>
               setActiveTab(value as "library" | "custom")
             }
-            className="flex h-full min-h-0 flex-1 flex-col gap-0 overflow-hidden"
+            className="-mb-3.5"
           >
-            <div className="flex h-10 shrink-0 items-center border-b border-border px-2">
-              <TabsList variant="line">
-                <TabsTrigger value="library">Library</TabsTrigger>
-                <TabsTrigger value="custom">Custom</TabsTrigger>
-              </TabsList>
+            <TabsList
+              variant="line"
+              className="gap-[18px] group-data-[orientation=horizontal]/tabs:h-auto"
+            >
+              <TabsTrigger value="library" className={cn(PRODUCT_TABS_TRIGGER_CLASS, "group-data-[variant=line]/tabs-list:after:-bottom-px")}>
+                <ProductTabLabel>Library</ProductTabLabel>
+              </TabsTrigger>
+              <TabsTrigger value="custom" className={cn(PRODUCT_TABS_TRIGGER_CLASS, "group-data-[variant=line]/tabs-list:after:-bottom-px")}>
+                <ProductTabLabel>Custom</ProductTabLabel>
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        }
+        footer={
+          <>
+            {isLibrary ? (
+              <div className="flex min-w-0 items-center gap-2">
+                <p className="shrink-0 text-[12.5px] leading-4 font-medium text-foreground tabular-nums">
+                  {selectedSymbols.length} selected
+                </p>
+                {selectedSymbols.length ? (
+                  <>
+                    <p className="min-w-0 truncate text-label leading-4 text-icon">
+                      {selectedSymbols.map((symbol) => symbol.title).join(", ")}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSymbolIds([])}
+                      className="shrink-0 cursor-pointer text-label leading-4 text-icon underline underline-offset-2 transition-colors hover:text-foreground"
+                    >
+                      Clear
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="flex shrink-0 items-center gap-2">
+              <DialogClose asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isPending || uploadingImage}
+                  className="h-[34px] rounded-md px-3.5 text-body-s font-medium"
+                >
+                  Cancel
+                </Button>
+              </DialogClose>
+              {isLibrary ? (
+                <Button
+                  type="button"
+                  onClick={onSubmitLibrary}
+                  disabled={isPending || selectedSymbols.length === 0}
+                  aria-busy={isPending}
+                  className="h-[34px] rounded-md px-4 text-body-s font-medium"
+                >
+                  {isPending ? <Spinner className="size-3.5" /> : null}
+                  {isPending
+                    ? "Adding…"
+                    : selectedSymbols.length > 1
+                      ? `Add ${selectedSymbols.length} symbols`
+                      : "Add symbol"}
+                </Button>
+              ) : (
+                <Button
+                  form={customFormId}
+                  type="submit"
+                  disabled={isCustomSaving || isContentLocked}
+                  aria-busy={isCustomSaving}
+                  className="h-[34px] rounded-md px-4 text-body-s font-medium"
+                >
+                  {isCustomSaving ? <Spinner className="size-3.5" /> : null}
+                  {isPending
+                    ? "Adding…"
+                    : uploadingImage
+                      ? "Uploading…"
+                      : "Add symbol"}
+                </Button>
+              )}
+            </div>
+          </>
+        }
+      >
+        {isLibrary ? (
+          <div className="flex h-[560px] max-h-[calc(90vh-12rem)] flex-col">
+            <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+              <ScrollArea className="max-h-[30%] w-full shrink-0 border-b border-separator bg-subtle sm:max-h-none sm:w-[210px] sm:border-r sm:border-b-0 dark:bg-surface-2">
+                <div className="flex flex-col gap-px px-1.5 py-2">
+                  <button
+                    type="button"
+                    onClick={() => setStandardFilter(null)}
+                    className={sidebarItemClass(standardFilter === null)}
+                  >
+                    All symbols
+                    <span className="text-[11.5px] leading-[14px] font-normal text-icon tabular-nums">
+                      {standardSymbols.length}
+                    </span>
+                  </button>
+                  <p className="px-2 pt-2 pb-1 text-caption leading-[14px] font-medium text-faint-foreground">
+                    Standards
+                  </p>
+                  {standardGroups.map(([standard, count]) => (
+                    <button
+                      key={standard}
+                      type="button"
+                      onClick={() => setStandardFilter(standard)}
+                      className={sidebarItemClass(standardFilter === standard)}
+                    >
+                      <span className="truncate">{standard}</span>
+                      <span className="text-[11.5px] leading-[14px] font-normal text-icon tabular-nums">
+                        {count}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </ScrollArea>
+
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                <div className="flex h-11 shrink-0 items-center gap-2 border-b border-separator px-3.5">
+                  <div className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-sm border border-border bg-card px-[9px] transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 dark:border-edge-3 dark:bg-surface-3">
+                    <Icon
+                      icon={Search02Icon}
+                      size={12}
+                      strokeWidth={2}
+                      className="shrink-0 text-placeholder"
+                    />
+                    <input
+                      type="text"
+                      value={librarySearch}
+                      onChange={(event) => setLibrarySearch(event.target.value)}
+                      placeholder="Search title, reference, standard, or description"
+                      aria-label="Search symbols"
+                      className="h-full min-w-0 flex-1 bg-transparent text-[12.5px] leading-4 text-foreground outline-none placeholder:text-placeholder"
+                    />
+                  </div>
+                  <span className="shrink-0 text-label leading-4 text-icon tabular-nums">
+                    {filteredSymbols.length} symbols
+                  </span>
+                </div>
+
+                <ScrollArea className="min-h-0 flex-1" scrollFade type="always">
+                  {isLoading ? (
+                    <div className="flex h-40 items-center justify-center gap-2 text-body-s text-muted-foreground">
+                      <Spinner />
+                      Loading symbols…
+                    </div>
+                  ) : error ? (
+                    <div className="flex h-40 items-center justify-center text-body-s text-destructive">
+                      {error.message}
+                    </div>
+                  ) : filteredSymbols.length ? (
+                    <div className="grid grid-cols-2 gap-2.5 p-3.5 sm:grid-cols-4">
+                      {filteredSymbols.map((symbol) => {
+                        const alreadyAdded = isAlreadyAdded(symbol);
+                        const selected = selectedSymbolIds.includes(symbol.id);
+
+                        return (
+                          <button
+                            key={symbol.id}
+                            type="button"
+                            disabled={alreadyAdded}
+                            aria-pressed={selected}
+                            onClick={() => toggleLibrarySymbol(symbol)}
+                            className={cn(
+                              "group/symbol relative flex cursor-pointer flex-col gap-2 rounded-lg border border-border p-2 text-left transition-colors duration-150 ease-out",
+                              selected
+                                ? "border-foreground shadow-[inset_0_0_0_0.5px_var(--color-foreground)]"
+                                : "hover:bg-subtle",
+                              alreadyAdded && "cursor-not-allowed opacity-55",
+                            )}
+                          >
+                            <div className="relative h-[72px] shrink-0 overflow-hidden rounded-sm bg-muted transition-colors group-hover/symbol:bg-foreground/[0.06]">
+                              {symbol.image ? (
+                                <Image
+                                  src={symbol.image}
+                                  alt={symbol.title}
+                                  fill
+                                  className="object-contain p-4"
+                                  sizes="140px"
+                                />
+                              ) : (
+                                <div className="flex size-full items-center justify-center text-faint-foreground">
+                                  <Icon
+                                    icon={Image01Icon}
+                                    size={22}
+                                    strokeWidth={1.5}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex flex-col gap-px">
+                              <p className="line-clamp-2 text-label leading-[15px] font-medium text-foreground">
+                                {symbol.title}
+                              </p>
+                              <p className="text-[10.5px] leading-[13px] text-icon tabular-nums">
+                                {alreadyAdded ? "Already added" : symbol.ref_number}
+                              </p>
+                            </div>
+                            {selected ? (
+                              <span className="absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-tile bg-foreground text-background">
+                                <Icon icon={Tick02Icon} size={10} strokeWidth={3} />
+                              </span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="flex h-40 items-center justify-center text-body-s text-muted-foreground">
+                      No standard symbols found.
+                    </div>
+                  )}
+                </ScrollArea>
+              </div>
             </div>
 
-          <TabsContent
-            value="library"
-            className="mt-0 flex min-h-0 flex-1 flex-col overflow-hidden data-[state=active]:flex"
-          >
-            <FieldGroup className="shrink-0 gap-4 px-3 py-2">
-              <Field>
-                <FormFieldLabel
-                  label="Symbol text present"
-                  tooltip="Whether selected symbols include visible text on the label."
-                />
-                <RadioGroup
-                  value={libraryTextPresent}
-                  onValueChange={setLibraryTextPresent}
-                  className="flex gap-4"
-                >
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem
-                      value="yes"
-                      id={`${id}-library-text-present-yes`}
-                    />
-                    <Label htmlFor={`${id}-library-text-present-yes`}>
-                      Yes
-                    </Label>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem
-                      value="no"
-                      id={`${id}-library-text-present-no`}
-                    />
-                    <Label htmlFor={`${id}-library-text-present-no`}>
-                      No
-                    </Label>
-                  </div>
-                </RadioGroup>
-              </Field>
-
-              <Field>
-                <FormFieldLabel
+            <div className="flex shrink-0 items-end gap-4 border-t border-separator bg-subtle px-[22px] py-3 dark:bg-surface-2">
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <label
                   htmlFor={`${id}-library-label-presence`}
-                  label="Presence on labels"
-                  tooltip="Applied to all selected symbols. Press Enter after each entry."
-                  optional
-                />
+                  className="text-label leading-4 font-medium text-foreground"
+                >
+                  Presence on labels{" "}
+                  <span className="font-normal text-icon">
+                    · applies to all selected
+                  </span>
+                </label>
                 <TagInput
                   id={`${id}-library-label-presence`}
                   tags={libraryLabelPresence}
                   setTags={setLibraryLabelPresence}
                   placeholder="Add label and press Enter"
                 />
+              </div>
+              <div className="flex shrink-0 flex-col gap-1.5">
+                <p className="text-label leading-4 font-medium text-foreground">
+                  Symbol text present
+                </p>
+                {textPresentRadios(
+                  libraryTextPresent,
+                  setLibraryTextPresent,
+                  "library-text-present",
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <form
+            id={customFormId}
+            onSubmit={handleSubmit(onSubmitCustom)}
+            noValidate
+          >
+            <FieldGroup className="gap-4 px-[22px] py-4">
+              <Field>
+                <GraphicsImageUpload
+                  key={open ? "custom-open" : "custom-closed"}
+                  label="Symbol image"
+                  tooltip="Upload a reference image for this custom symbol."
+                  setNewImage={setCustomGraphicImage}
+                />
+              </Field>
+
+              <Field data-invalid={!!errors.componentName}>
+                <FormFieldLabel
+                  htmlFor={`${id}-component-name`}
+                  label="Symbol text"
+                />
+                <InputGroup size="md" className="bg-background">
+                  <InputGroupInput
+                    id={`${id}-component-name`}
+                    placeholder="Enter symbol text"
+                    type="text"
+                    aria-invalid={errors.componentName ? "true" : "false"}
+                    {...register("componentName", {
+                      required: "Symbol text is required",
+                    })}
+                  />
+                </InputGroup>
+                <FieldError errors={[errors.componentName]} />
+              </Field>
+
+              <Field>
+                <FormFieldLabel label="Symbol text present" />
+                <Controller
+                  name="textPresent"
+                  control={control}
+                  render={({ field }) =>
+                    textPresentRadios(
+                      field.value,
+                      field.onChange,
+                      "custom-text-present",
+                    )
+                  }
+                />
+              </Field>
+
+              <Field>
+                <FormFieldLabel
+                  htmlFor={`${id}-custom-label-presence`}
+                  label="Presence on labels"
+                  optional
+                />
+                <TagInput
+                  id={`${id}-custom-label-presence`}
+                  tags={customLabelPresence}
+                  setTags={setCustomLabelPresence}
+                  placeholder="Add label and press Enter"
+                />
+                <input
+                  type="hidden"
+                  {...register("labelPresence")}
+                  value={JSON.stringify(customLabelPresence)}
+                />
               </Field>
             </FieldGroup>
-
-            <div className="flex h-10 shrink-0 items-center gap-2 border-y border-border px-3">
-              <InputGroup size="sm" className="min-w-0 flex-1 bg-background">
-                <InputGroupAddon>
-                  <Icon icon={Search02Icon} size={14} strokeWidth={2} />
-                </InputGroupAddon>
-                <InputGroupInput
-                  value={librarySearch}
-                  onChange={(event) => setLibrarySearch(event.target.value)}
-                  placeholder="Search title, reference, standard, or description"
-                />
-              </InputGroup>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={toggleAllVisibleSymbols}
-                disabled={!selectableVisibleSymbolIds.length}
-                className="shrink-0"
-              >
-                <Icon
-                  icon={allVisibleSelected ? Cancel01Icon : Tick01Icon}
-                  size={14}
-                  strokeWidth={2}
-                />
-                {allVisibleSelected ? "Clear visible" : "Select all"}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => setSelectedSymbolIds([])}
-                disabled={!selectedSymbolIds.length}
-                className="shrink-0"
-              >
-                Clear selected
-              </Button>
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {selectedSymbols.length} selected
-              </span>
-            </div>
-
-            <ScrollArea className="min-h-0 flex-1" scrollFade type="always">
-              {isLoading ? (
-                <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
-                  <Spinner />
-                  <span className="ml-2">Loading symbols…</span>
-                </div>
-              ) : error ? (
-                <div className="flex h-40 items-center justify-center text-sm text-destructive">
-                  {error.message}
-                </div>
-              ) : filteredSymbols.length ? (
-                <div className="grid grid-cols-1 lg:grid-cols-2">
-                  {filteredSymbols.map((symbol, index) => {
-                    const alreadyAdded = isAlreadyAdded(symbol);
-                    const selected = selectedSymbolIds.includes(symbol.id);
-                    const isLastItem = index === filteredSymbols.length - 1;
-                    const isLastRowLg =
-                      index >=
-                      filteredSymbols.length -
-                        (filteredSymbols.length % 2 === 0 ? 2 : 1);
-
-                    return (
-                      <label
-                        key={symbol.id}
-                        htmlFor={`${id}-standard-symbol-${symbol.id}`}
-                        className={cn(
-                          "flex items-start gap-3 border-b border-border px-3 py-3 text-left transition-colors",
-                          index % 2 === 0 && "lg:border-r",
-                          isLastItem && "border-b-0 lg:border-b",
-                          isLastRowLg && "lg:border-b-0",
-                          selected && "bg-accent/50",
-                          !alreadyAdded && "cursor-pointer hover:bg-accent/30",
-                          alreadyAdded &&
-                            "cursor-not-allowed bg-muted/40 opacity-60 hover:bg-muted/40",
-                        )}
-                      >
-                        <Checkbox
-                          id={`${id}-standard-symbol-${symbol.id}`}
-                          checked={selected}
-                          disabled={alreadyAdded}
-                          className="mt-0.5 shadow-none"
-                          onCheckedChange={() => toggleLibrarySymbol(symbol)}
-                          aria-label={`Select ${symbol.title}`}
-                        />
-                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
-                          {symbol.image ? (
-                            <Image
-                              src={symbol.image}
-                              alt={symbol.title}
-                              fill
-                              className="object-contain p-1.5"
-                              sizes="56px"
-                            />
-                          ) : (
-                            <div className="flex size-full items-center justify-center text-muted-foreground/50">
-                              <Icon
-                                icon={Image01Icon}
-                                size={22}
-                                strokeWidth={1.5}
-                              />
-                            </div>
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="line-clamp-2 text-sm font-medium text-foreground">
-                            {symbol.title}
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            Ref {symbol.ref_number}
-                          </p>
-                          {alreadyAdded ? (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              Already added to this product
-                            </p>
-                          ) : null}
-                        </div>
-                        <Icon
-                          icon={CheckmarkCircle01Icon}
-                          size={16}
-                          strokeWidth={2}
-                          className={cn(
-                            "mt-0.5 shrink-0 transition-opacity",
-                            selected
-                              ? "text-primary opacity-100"
-                              : "opacity-0",
-                          )}
-                        />
-                      </label>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
-                  No standard symbols found.
-                </div>
-              )}
-            </ScrollArea>
-          </TabsContent>
-
-          <TabsContent
-            value="custom"
-            className="mt-0 min-h-0 flex-1 overflow-auto data-[state=active]:block"
-          >
-            <form
-              id={customFormId}
-              onSubmit={handleSubmit(onSubmitCustom)}
-              noValidate
-            >
-              <FieldGroup className="gap-4 p-3">
-                <Field>
-                  <GraphicsImageUpload
-                    key={open ? "custom-open" : "custom-closed"}
-                    label="Symbol Image"
-                    tooltip="Upload a reference image for this custom symbol."
-                    setNewImage={setCustomGraphicImage}
-                  />
-                </Field>
-
-                <Field data-invalid={!!errors.componentName}>
-                  <FormFieldLabel
-                    htmlFor={`${id}-component-name`}
-                    label="Symbol Text"
-                    tooltip="The text displayed for this symbol on the label."
-                  />
-                  <InputGroup size="md" className="bg-background">
-                    <InputGroupInput
-                      id={`${id}-component-name`}
-                      placeholder="Enter symbol text"
-                      type="text"
-                      aria-invalid={errors.componentName ? "true" : "false"}
-                      {...register("componentName", {
-                        required: "Symbol text is required",
-                      })}
-                    />
-                  </InputGroup>
-                  <FieldError errors={[errors.componentName]} />
-                </Field>
-
-                <Field>
-                  <FormFieldLabel
-                    label="Symbol text present"
-                    tooltip="Whether the symbol includes visible text on the label."
-                  />
-                  <Controller
-                    name="textPresent"
-                    control={control}
-                    render={({ field }) => (
-                      <RadioGroup
-                        onValueChange={field.onChange}
-                        value={field.value}
-                        className="flex space-x-4"
-                      >
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem
-                            value="yes"
-                            id={`${id}-text-present-yes`}
-                          />
-                          <Label htmlFor={`${id}-text-present-yes`}>Yes</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem
-                            value="no"
-                            id={`${id}-text-present-no`}
-                          />
-                          <Label htmlFor={`${id}-text-present-no`}>No</Label>
-                        </div>
-                      </RadioGroup>
-                    )}
-                  />
-                </Field>
-
-                <Field>
-                  <FormFieldLabel
-                    htmlFor={`${id}-custom-label-presence`}
-                    label="Presence on labels"
-                    tooltip="Label types where this symbol appears. Press Enter after each entry."
-                    optional
-                  />
-                  <TagInput
-                    id={`${id}-custom-label-presence`}
-                    tags={customLabelPresence}
-                    setTags={setCustomLabelPresence}
-                    placeholder="Add label and press Enter"
-                  />
-                  <input
-                    type="hidden"
-                    {...register("labelPresence")}
-                    value={JSON.stringify(customLabelPresence)}
-                  />
-                  <p className="text-[11px] leading-relaxed text-muted-foreground/70">
-                    Press Enter to add a label type. You can add multiple label
-                    types.
-                  </p>
-                </Field>
-              </FieldGroup>
-            </form>
-          </TabsContent>
-          </Tabs>
-        </div>
+          </form>
+        )}
       </AppDialogContent>
     </Dialog>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { useForm, Controller } from "react-hook-form";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
@@ -30,6 +31,7 @@ import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Cancel01Icon,
+  PlusSignIcon,
   PlusSignSquareIcon,
 } from "@hugeicons/core-free-icons";
 import { ComponentImageUpload } from "./ComponentImageUpload";
@@ -148,8 +150,8 @@ export default function AddComponentDialog({
             tabIndex={isContentLocked ? 0 : undefined}
           >
             <DialogTrigger asChild>
-              <Button size="sm" variant="secondary" disabled={isContentLocked}>
-                <Icon icon={PlusSignSquareIcon} />
+              <Button disabled={isContentLocked} className={PRIMARY_CTA_CLASS}>
+                <Icon icon={PlusSignIcon} size={15} strokeWidth={2.25} />
                 Add Component
               </Button>
             </DialogTrigger>

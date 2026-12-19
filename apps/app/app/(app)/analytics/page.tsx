@@ -1,16 +1,16 @@
 "use client";
 
-import { Chart01Icon } from "@hugeicons/core-free-icons";
-import { ErrorState } from "@/components/common/ErrorState";
+import { Alert02Icon } from "@hugeicons/core-free-icons";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { InfoTooltip } from "@/components/common/InfoTooltip";
+import { cn } from "@uprevit/ui/lib/utils";
+import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { AnalyticsBlockingTabsChart } from "@/features/workspace/analytics/AnalyticsBlockingTabsChart";
 import { AnalyticsCreatedReleasedChart } from "@/features/workspace/analytics/AnalyticsCreatedReleasedChart";
 import { AnalyticsDepartmentsChart } from "@/features/workspace/analytics/AnalyticsDepartmentsChart";
 import { AnalyticsDueCalendarChart } from "@/features/workspace/analytics/AnalyticsDueCalendarChart";
 import { AnalyticsFilterBar } from "@/features/workspace/analytics/AnalyticsFilterBar";
-import { AnalyticsPendingApprovalsChart } from "@/features/workspace/analytics/AnalyticsPendingApprovalsChart";
 import { AnalyticsPipelineChart } from "@/features/workspace/analytics/AnalyticsPipelineChart";
+import { PanelState } from "@/components/common/PanelState";
 import { AnalyticsStatsGrid } from "@/features/workspace/analytics/AnalyticsStatsGrid";
 import {
   analyticsSearchParams,
@@ -28,13 +28,9 @@ export default function AnalyticsPage() {
     departmentId: searchParams.get("departmentId") ?? undefined,
     projectId: searchParams.get("projectId") ?? undefined,
   };
-  const {
-    data,
-    isPending: isLoading,
-    isError: isQueryError,
-    refetch,
-  } = useGetAnalytics(filters);
-  const isError = isQueryError && !data;
+  const { data, isPending, isError, isPlaceholderData, refetch } =
+    useGetAnalytics(filters);
+  const isLoading = isPending && !data;
 
   const setFilters = (next: AnalyticsFilters) => {
     const query = analyticsSearchParams(next).toString();
@@ -42,74 +38,77 @@ export default function AnalyticsPage() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/60 p-2 pl-3">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium">Analytics</p>
-          <InfoTooltip content="See where products are in the pipeline, what is due, what is blocking submission and who reviews are waiting on. Click any chart to list the products behind it." />
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <header className="relative flex shrink-0 flex-col gap-4 overflow-hidden border-b border-separator px-5 pt-5 pb-[18px] lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+        <div
+          aria-hidden
+          className="tile-dots pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_55%)]"
+        />
+        <div className="relative flex min-w-0 flex-col gap-1.5">
+          <h1 className="font-sans text-[32px] leading-[38px] font-medium tracking-[-0.03em] text-foreground">
+            Analytics
+          </h1>
+          <p className="text-[15px] leading-[22px] text-muted-foreground">
+            See where products sit in the pipeline, what is due, what blocks
+            submission, and who reviews wait on.
+          </p>
         </div>
-        <AnalyticsFilterBar filters={filters} onChange={setFilters} />
-      </div>
+        <div className="relative shrink-0">
+          <AnalyticsFilterBar filters={filters} onChange={setFilters} />
+        </div>
+      </header>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {isError ? (
-          <ErrorState
-            variant="panel"
-            icon={Chart01Icon}
-            title="Failed to load analytics"
-            onRetry={() => refetch()}
-            fill
+      {isError && !data ? (
+        <div className="flex flex-1 p-5">
+          <div className={cn(WORKSPACE_PANEL_CLASS, "flex flex-1")}>
+            <PanelState
+              icon={Alert02Icon}
+              tone="error"
+              title="Failed to load analytics"
+              description="Something went wrong fetching workspace metrics."
+              onRetry={() => refetch()}
+            />
+          </div>
+        </div>
+      ) : (
+        <div
+          aria-busy={isLoading || isPlaceholderData}
+          className={cn(
+            "@container flex flex-col gap-3.5 p-5 transition-opacity duration-200 ease-out",
+            isPlaceholderData && "pointer-events-none opacity-60",
+          )}
+        >
+          <AnalyticsStatsGrid data={data} filters={filters} isLoading={isLoading} />
+          <AnalyticsPipelineChart
+            data={data?.pipeline}
+            filters={filters}
+            isLoading={isLoading}
           />
-        ) : (
-          <>
-            <AnalyticsStatsGrid
-              tiles={data?.tiles}
+          <AnalyticsDueCalendarChart
+            data={data?.due_calendar}
+            filters={filters}
+            isLoading={isLoading}
+          />
+          <div className="grid grid-cols-1 gap-3.5 @4xl:grid-cols-3">
+            <AnalyticsCreatedReleasedChart
+              className="@4xl:col-span-2"
+              data={data?.created_vs_released}
               filters={filters}
               isLoading={isLoading}
             />
-            <div className="grid shrink-0 gap-2 p-2">
-              <AnalyticsPipelineChart
-                data={data?.pipeline}
-                filters={filters}
-                isLoading={isLoading}
-              />
-              <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
-                <div className="lg:col-span-2">
-                  <AnalyticsDueCalendarChart
-                    data={data?.due_calendar}
-                    filters={filters}
-                    isLoading={isLoading}
-                  />
-                </div>
-                <AnalyticsPendingApprovalsChart
-                  data={data?.pending_by_approver}
-                  filters={filters}
-                  isLoading={isLoading}
-                />
-              </div>
-              <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
-                <div className="lg:col-span-2">
-                  <AnalyticsCreatedReleasedChart
-                    data={data?.created_vs_released}
-                    filters={filters}
-                    isLoading={isLoading}
-                  />
-                </div>
-                <AnalyticsBlockingTabsChart
-                  data={data?.incomplete_tabs}
-                  draftCount={data?.draft_count}
-                  filters={filters}
-                  isLoading={isLoading}
-                />
-              </div>
-              <AnalyticsDepartmentsChart
-                data={data?.departments}
-                isLoading={isLoading}
-              />
-            </div>
-          </>
-        )}
-      </div>
+            <AnalyticsBlockingTabsChart
+              data={data?.incomplete_tabs}
+              draftCount={data?.draft_count}
+              filters={filters}
+              isLoading={isLoading}
+            />
+          </div>
+          <AnalyticsDepartmentsChart
+            data={data?.departments}
+            isLoading={isLoading}
+          />
+        </div>
+      )}
     </div>
   );
 }

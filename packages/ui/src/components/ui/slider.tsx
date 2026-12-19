@@ -25,17 +25,17 @@ const Slider = React.forwardRef<
   >
     <SliderPrimitive.Track
       className={cn(
-        "relative h-1.5 w-full grow overflow-hidden rounded-full bg-primary/20",
+        "relative h-1.5 w-full grow overflow-hidden rounded-full bg-foreground/12 dark:bg-foreground/15",
         trackClassName
       )}
     >
       <SliderPrimitive.Range
-        className={cn("absolute h-full bg-primary", rangeClassName)}
+        className={cn("absolute h-full bg-foreground", rangeClassName)}
       />
     </SliderPrimitive.Track>
     <SliderPrimitive.Thumb
       className={cn(
-        "block h-4 w-4 rounded-full border border-primary/50 bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+        "block size-3.5 rounded-full border border-foreground/60 bg-card shadow-[0_1px_3px_rgb(0_0_0/0.16)] transition-[transform,border-color,box-shadow] hover:scale-105 hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
         thumbClassName
       )}
     />

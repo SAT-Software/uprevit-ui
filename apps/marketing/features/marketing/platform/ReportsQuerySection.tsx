@@ -167,7 +167,7 @@ function PortfolioQueryBuilder({ reduceMotion }: { reduceMotion: boolean }) {
             <span className="flex items-center gap-2 font-ui text-[13px]">
               <Icon icon={DatabaseIcon} size={15} strokeWidth={1.8} className="text-muted-foreground" />
               <span className="text-muted-foreground">From</span>
-              <span className="font-mono font-semibold text-foreground">products</span>
+              <span className="font-ui tabular-nums font-semibold text-foreground">products</span>
             </span>
 
             <motion.button
@@ -229,7 +229,7 @@ function PortfolioQueryBuilder({ reduceMotion }: { reduceMotion: boolean }) {
                   {cond.join}
                 </span>
                 <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-border bg-white px-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-edge-2 dark:bg-surface-2">
-                  <span className="font-mono text-[11.5px] font-semibold text-foreground">
+                  <span className="font-ui tabular-nums text-[11.5px] font-semibold text-foreground">
                     {cond.field}
                   </span>
                   <span className="font-ui text-[11.5px] text-muted-foreground">{cond.op}</span>
@@ -237,7 +237,7 @@ function PortfolioQueryBuilder({ reduceMotion }: { reduceMotion: boolean }) {
                     initial={false}
                     animate={showConditions ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.94 }}
                     transition={showConditions ? { ...SPRING, delay: idx * 0.14 + 0.12 } : { duration: 0.15 }}
-                    className="flex h-6 items-center rounded-md border border-stroke-primary bg-subtle px-2 font-mono text-[10.5px] font-medium text-foreground dark:border-edge-2 dark:bg-surface-3"
+                    className="flex h-6 items-center rounded-md border border-stroke-primary bg-subtle px-2 font-ui tabular-nums text-[10.5px] font-medium text-foreground dark:border-edge-2 dark:bg-surface-3"
                   >
                     {cond.value}
                   </motion.span>
@@ -246,7 +246,7 @@ function PortfolioQueryBuilder({ reduceMotion }: { reduceMotion: boolean }) {
             ))}
           </div>
 
-          <div className="grid grid-cols-[126px_1fr_118px_124px_64px] border-b border-separator bg-subtle/70 px-4 py-2 font-mono text-[10px] font-medium text-muted-foreground dark:border-edge-1 dark:bg-surface-3/30">
+          <div className="grid grid-cols-[126px_1fr_118px_124px_64px] border-b border-separator bg-subtle/70 px-4 py-2 font-ui tabular-nums text-[10px] font-medium text-muted-foreground dark:border-edge-1 dark:bg-surface-3/30">
             <span>plan_number</span>
             <span>product</span>
             <span>market</span>
@@ -266,7 +266,7 @@ function PortfolioQueryBuilder({ reduceMotion }: { reduceMotion: boolean }) {
                       initial={reduceMotion ? false : { opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.28, delay: idx * 0.06, ease: EASE_OUT }}
-                      className="font-mono text-[11.5px] text-muted-foreground"
+                      className="font-ui tabular-nums text-[11.5px] text-muted-foreground"
                     >
                       {row.planNumber}
                     </motion.span>
@@ -282,7 +282,7 @@ function PortfolioQueryBuilder({ reduceMotion }: { reduceMotion: boolean }) {
                       initial={reduceMotion ? false : { opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.28, delay: idx * 0.06 + 0.05, ease: EASE_OUT }}
-                      className="font-mono text-[11px] text-muted-foreground"
+                      className="font-ui tabular-nums text-[11px] text-muted-foreground"
                     >
                       {row.market}
                     </motion.span>
@@ -300,7 +300,7 @@ function PortfolioQueryBuilder({ reduceMotion }: { reduceMotion: boolean }) {
                       initial={reduceMotion ? false : { opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ duration: 0.25, delay: idx * 0.06 + 0.09 }}
-                      className="text-right font-mono text-[11px] font-semibold text-foreground tabular-nums"
+                      className="text-right font-ui text-[11px] font-semibold text-foreground tabular-nums"
                     >
                       {row.version}
                     </motion.span>
@@ -326,7 +326,7 @@ function PortfolioQueryBuilder({ reduceMotion }: { reduceMotion: boolean }) {
               </strong>{" "}
               matching products
             </span>
-            <span className="flex items-center gap-1.5 font-mono text-[10.5px] tabular-nums">
+            <span className="flex items-center gap-1.5 font-ui text-[10.5px] tabular-nums">
               <Icon icon={DashboardSpeed01Icon} size={13} strokeWidth={1.8} />
               {showResults ? "24 ms" : "—"}
             </span>

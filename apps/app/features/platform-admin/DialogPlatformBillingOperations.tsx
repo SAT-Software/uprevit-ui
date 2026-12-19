@@ -18,6 +18,7 @@ import {
   SlidersHorizontalIcon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import { SETTINGS_BUTTON_CLASS } from "@/features/workspace/settings/SettingsPrimitives";
 import type { BillingUsageMetric } from "@/types/billing";
 import { PlatformBillingConfirmDialog } from "@/features/platform-admin/PlatformBillingConfirmDialog";
 import { PlatformBillingFieldLabel } from "@/features/platform-admin/PlatformBillingFieldLabel";
@@ -94,9 +95,9 @@ export function DialogPlatformBillingOperations({
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button size="sm" variant="secondary">
-            <Icon icon={SlidersHorizontalIcon} size={14} strokeWidth={2} />
-            Apply correction
+          <Button variant="outline" className={SETTINGS_BUTTON_CLASS}>
+            <Icon icon={SlidersHorizontalIcon} size={13} strokeWidth={1.8} />
+            Record adjustment
           </Button>
         </DialogTrigger>
 

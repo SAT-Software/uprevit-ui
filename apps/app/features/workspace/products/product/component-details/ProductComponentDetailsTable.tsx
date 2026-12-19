@@ -1,10 +1,8 @@
 "use client";
 
-import { Badge } from "@uprevit/ui/components/ui/badge";
 import {
   ColumnDef,
   ColumnFiltersState,
-  Column,
   flexRender,
   getCoreRowModel,
   getExpandedRowModel,
@@ -23,15 +21,13 @@ import { Fragment, useState } from "react";
 import {
   ArrowDown01Icon,
   ArrowRight01Icon,
-  ArrowUp01Icon,
   Delete02Icon,
-  MoreVerticalSquare01Icon,
+  Layers01Icon,
+  MoreHorizontalIcon,
   PropertyEditIcon,
-  UnfoldMoreIcon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 
-import { InfoTooltip } from "@/components/common/InfoTooltip";
 import { RedlineStatusBadge } from "@/components/common/RedlineBadge";
 import { RedlineCell } from "@/components/common/RedlineCell";
 import { WorkspaceListControls } from "@/components/table/WorkspaceListControls";
@@ -55,17 +51,35 @@ import {
   TableHeader,
   TableRow,
 } from "@uprevit/ui/components/ui/table";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@uprevit/ui/components/ui/tooltip";
 import { advancedFilterFn } from "@/lib/table-filters";
-import AddComponentDialog from "./AddComponentDialog";
 import DeleteComponentDialog from "./DeleteComponentDialog";
 import EditComponentDialog from "./EditComponentDialog";
 import type { DiffItem } from "@/utils/deepDiff";
-import { redlineChipAdded, redlineChipRemoved } from "@/utils/redlineStyles";
+import {
+  redlineCardAdded,
+  redlineCardModified,
+  redlineCardRemoved,
+  redlineChipAdded,
+  redlineChipRemoved,
+} from "@/utils/redlineStyles";
+import {
+  WORKSPACE_PANEL_CLASS,
+  WorkspaceSortableHeader,
+  WorkspaceTableSearchInput,
+} from "@/features/workspace/common/WorkspaceListPrimitives";
+import {
+  PRODUCT_TABLE_CELL_CLASS,
+  PRODUCT_TABLE_HEAD_CLASS,
+  PRODUCT_TABLE_HEAD_ROW_CLASS,
+  PRODUCT_TABLE_HEADER_CLASS,
+  PRODUCT_TABLE_ROW_CLASS,
+  PRODUCT_TABLE_TOOLBAR_CLASS,
+  ProductCardEmptyState,
+  ProductChip,
+  ProductCodeChip,
+} from "../ProductTabPrimitives";
+
+const THUMB_CLASS = "size-[38px] rounded-md border-stroke-primary";
 import { ProductImageFrame } from "../ProductImageFrame";
 
 type ComponentItem = {
@@ -159,7 +173,7 @@ const getRedlineImagePresentation = (row: ComponentItem, meta?: TableMeta) => {
     return {
       src: addedImage,
       badge: "NEW" as const,
-      frameClassName: "border-blue-300",
+      frameClassName: "border-diff-added/40",
       imageClassName: undefined,
       diff,
     };
@@ -170,7 +184,7 @@ const getRedlineImagePresentation = (row: ComponentItem, meta?: TableMeta) => {
     return {
       src: removedImage,
       badge: "DEL" as const,
-      frameClassName: "border-red-300",
+      frameClassName: "border-diff-removed/40",
       imageClassName: "opacity-70",
       diff,
     };
@@ -182,7 +196,7 @@ const getRedlineImagePresentation = (row: ComponentItem, meta?: TableMeta) => {
     return {
       src: modifiedImage,
       badge: "MOD" as const,
-      frameClassName: "border-amber-300",
+      frameClassName: "border-diff-previous/40",
       imageClassName: imageWasRemoved ? "opacity-70" : undefined,
       diff,
     };
@@ -207,49 +221,6 @@ const getRedlineImagePresentation = (row: ComponentItem, meta?: TableMeta) => {
   };
 };
 
-const SortableHeader = ({
-  column,
-  title,
-}: {
-  column?: Column<ComponentItem, unknown>;
-  title: string;
-}) => {
-  if (!column) {
-    return (
-      <div className="flex items-center text-muted-foreground/60">
-        <span>{title}</span>
-      </div>
-    );
-  }
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="h-10 group data-[state=open]:bg-accent hover:bg-muted/50 w-full flex justify-between items-center cursor-pointer"
-        >
-          <div className="flex items-center justify-between w-full gap-2">
-            <div className="flex items-center text-muted-foreground group-hover:text-foreground transition-colors duration-150 ease-out">
-              <span>{title}</span>
-            </div>
-            <div className="opacity-50 group-hover:opacity-100 transition-opacity duration-150 ease-out">
-              {column.getIsSorted() === "desc" ? (
-                <Icon icon={ArrowDown01Icon} className="ml-1 h-3 w-3" />
-              ) : column.getIsSorted() === "asc" ? (
-                <Icon icon={ArrowUp01Icon} className="ml-1 h-3 w-3" />
-              ) : (
-                <Icon icon={UnfoldMoreIcon} className="ml-1 h-3 w-3" />
-              )}
-            </div>
-          </div>
-        </button>
-      </TooltipTrigger>
-      <TooltipContent>Sort by {title}</TooltipContent>
-    </Tooltip>
-  );
-};
-
 const columns: ColumnDef<ComponentItem>[] = [
   {
     id: "expander",
@@ -259,7 +230,7 @@ const columns: ColumnDef<ComponentItem>[] = [
     cell: ({ row }) => {
       return row.getCanExpand() ? (
         <Button
-          className="size-7 shadow-none text-muted-foreground/60 hover:text-foreground"
+          className="size-[18px] shadow-none text-faint-foreground hover:text-foreground"
           onClick={row.getToggleExpandedHandler()}
           aria-expanded={row.getIsExpanded()}
           aria-label={
@@ -272,18 +243,23 @@ const columns: ColumnDef<ComponentItem>[] = [
         >
           <Icon
             icon={row.getIsExpanded() ? ArrowDown01Icon : ArrowRight01Icon}
-            size={16}
-            className="opacity-60"
+            size={12}
+            strokeWidth={2}
           />
         </Button>
       ) : undefined;
     },
-    size: 40,
+    size: 34,
   },
   {
     accessorKey: "image",
     meta: { label: "Image" },
-    header: () => <SortableHeader title="Image" />,
+    enableGlobalFilter: false,
+    header: () => (
+      <div className="flex h-9 items-center text-label leading-4 font-medium text-muted-foreground">
+        Image
+      </div>
+    ),
     cell: ({ row, table }) => {
       const meta = table.options.meta as TableMeta | undefined;
       const imagePresentation = getRedlineImagePresentation(row.original, meta);
@@ -294,10 +270,10 @@ const columns: ColumnDef<ComponentItem>[] = [
             <span
               className={`text-[9px] font-medium ${
                 imagePresentation.badge === "NEW"
-                  ? "text-blue-600"
+                  ? "text-diff-added"
                   : imagePresentation.badge === "DEL"
-                    ? "text-red-600"
-                    : "text-amber-700"
+                    ? "text-diff-removed"
+                    : "text-diff-previous"
               }`}
             >
               {imagePresentation.badge}
@@ -305,30 +281,29 @@ const columns: ColumnDef<ComponentItem>[] = [
             <ProductImageFrame
               src={imagePresentation.src}
               alt={row.original.component_number}
-              frameClassName={imagePresentation.frameClassName}
+              frameClassName={cn(THUMB_CLASS, imagePresentation.frameClassName)}
               imageClassName={imagePresentation.imageClassName}
             />
           </div>
         );
       }
 
-      return imagePresentation.src ? (
+      return (
         <ProductImageFrame
-          src={imagePresentation.src}
+          src={imagePresentation.src || undefined}
           alt={row.original.component_number}
+          frameClassName={THUMB_CLASS}
         />
-      ) : (
-        <ProductImageFrame alt={row.original.component_number} />
       );
     },
-    size: 80,
+    size: 72,
   },
   {
     accessorKey: "label_type",
     enableSorting: true,
     meta: { label: "Label Type" },
     header: ({ column }) => (
-      <SortableHeader column={column} title="Label Type" />
+      <WorkspaceSortableHeader column={column} title="Label Type" />
     ),
     cell: ({ row, table }) => {
       const meta = table.options.meta as TableMeta | undefined;
@@ -366,32 +341,31 @@ const columns: ColumnDef<ComponentItem>[] = [
               const isNewlyAdded = addedTypes.includes(type);
               const isRemoved = removedTypes.includes(type);
               return (
-                <Badge
+                <ProductChip
                   key={index}
-                  variant="outline"
                   className={cn(
-                    "text-xs",
                     isNewlyAdded && redlineChipAdded,
                     isRemoved && redlineChipRemoved,
                   )}
                 >
                   {type}
-                </Badge>
+                </ProductChip>
               );
             })
           ) : (
-            <span className="text-muted-foreground text-sm">-</span>
+            <span className="text-[12.5px] text-faint-foreground">—</span>
           )}
         </div>
       );
     },
+    size: 180,
   },
   {
     accessorKey: "component_number",
     enableSorting: true,
     meta: { label: "Component #" },
     header: ({ column }) => (
-      <SortableHeader column={column} title="Component #" />
+      <WorkspaceSortableHeader column={column} title="Component #" />
     ),
     cell: ({ row, table }) => {
       const meta = table.options.meta as TableMeta | undefined;
@@ -410,34 +384,30 @@ const columns: ColumnDef<ComponentItem>[] = [
               value={row.getValue("component_number")}
               diff={diff}
               formatFn={(v, state = "current") => (
-                <span
-                  className={`inline-flex items-center rounded px-2 py-1 font-mono text-xs ${
-                    state === "old"
-                      ? "bg-red-50 text-red-700 line-through decoration-1"
-                      : state === "new"
-                        ? "bg-blue-50 text-blue-700"
-                        : "bg-muted"
-                  }`}
+                <ProductCodeChip
+                  className={cn(
+                    state === "old" && "text-diff-removed line-through",
+                    state === "new" && "text-diff-added",
+                  )}
                 >
                   {typeof v === "string" ? v : String(v ?? "")}
-                </span>
+                </ProductCodeChip>
               )}
             />
           ) : (
-            <span className="font-mono text-xs bg-muted px-2 py-1 rounded">
-              {row.getValue("component_number")}
-            </span>
+            <ProductCodeChip>{row.getValue("component_number")}</ProductCodeChip>
           )}
         </div>
       );
     },
+    size: 140,
   },
   {
     accessorKey: "component_description",
     enableSorting: true,
     meta: { label: "Description" },
     header: ({ column }) => (
-      <SortableHeader column={column} title="Description" />
+      <WorkspaceSortableHeader column={column} title="Description" />
     ),
     cell: ({ row, table }) => {
       const meta = table.options.meta as TableMeta | undefined;
@@ -450,7 +420,7 @@ const columns: ColumnDef<ComponentItem>[] = [
         : null;
 
       return (
-        <div className="max-w-xs text-sm text-muted-foreground">
+        <div className="text-body-s leading-4 font-medium text-foreground">
           {diff ? (
             <RedlineCell
               value={row.getValue("component_description")}
@@ -470,7 +440,7 @@ const columns: ColumnDef<ComponentItem>[] = [
     enableSorting: true,
     meta: { label: "Dimensions" },
     header: ({ column }) => (
-      <SortableHeader column={column} title="Dimensions" />
+      <WorkspaceSortableHeader column={column} title="Dimensions" />
     ),
     cell: ({ row, table }) => {
       const meta = table.options.meta as TableMeta | undefined;
@@ -483,22 +453,23 @@ const columns: ColumnDef<ComponentItem>[] = [
         : null;
 
       return (
-        <div className="text-sm">
+        <div className="text-[12.5px] leading-4 text-secondary-foreground tabular-nums">
           {diff ? (
             <RedlineCell value={row.getValue("dimensions")} diff={diff} />
           ) : (
-            row.getValue("dimensions") || "-"
+            row.getValue("dimensions") || "—"
           )}
         </div>
       );
     },
+    size: 128,
   },
   {
     accessorKey: "component_type",
     enableSorting: true,
     meta: { label: "Component Type" },
     header: ({ column }) => (
-      <SortableHeader column={column} title="Component Type" />
+      <WorkspaceSortableHeader column={column} title="Component Type" />
     ),
     cell: ({ row, table }) => {
       const meta = table.options.meta as TableMeta | undefined;
@@ -511,22 +482,23 @@ const columns: ColumnDef<ComponentItem>[] = [
         : null;
 
       return (
-        <div className="text-sm">
+        <div className="text-[12.5px] leading-4 text-secondary-foreground">
           {diff ? (
             <RedlineCell value={row.getValue("component_type")} diff={diff} />
           ) : (
-            row.getValue("component_type") || "-"
+            row.getValue("component_type") || "—"
           )}
         </div>
       );
     },
+    size: 136,
   },
   {
     accessorKey: "print_direction",
     enableSorting: true,
     meta: { label: "Print Direction" },
     header: ({ column }) => (
-      <SortableHeader column={column} title="Print Direction" />
+      <WorkspaceSortableHeader column={column} title="Print Direction" />
     ),
     cell: ({ row, table }) => {
       const meta = table.options.meta as TableMeta | undefined;
@@ -536,11 +508,12 @@ const columns: ColumnDef<ComponentItem>[] = [
         : null;
 
       return (
-        <div className="text-sm">
-          {diff ? <RedlineCell value={value} diff={diff} /> : value || "-"}
+        <div className="text-[12.5px] leading-4 text-icon">
+          {diff ? <RedlineCell value={value} diff={diff} /> : value || "—"}
         </div>
       );
     },
+    size: 128,
   },
   {
     id: "actions",
@@ -554,19 +527,17 @@ const columns: ColumnDef<ComponentItem>[] = [
         }
       />
     ),
-    size: 40,
+    size: 52,
     enableHiding: false,
   },
 ];
 
 export default function ProductComponentDetailsTable({
   data,
-  productId,
   isContentLocked = false,
   isRedlineView = false,
 }: {
   data: ComponentItem[];
-  productId: string;
   isContentLocked?: boolean;
   isRedlineView?: boolean;
 }) {
@@ -583,6 +554,7 @@ export default function ProductComponentDetailsTable({
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [filters, setFilters] = useState<ListFilter[]>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [globalFilter, setGlobalFilter] = useState("");
 
   const getRowStatus = (row: ComponentItem) => {
     if (!isRedlineView) return null;
@@ -634,7 +606,9 @@ export default function ProductComponentDetailsTable({
     defaultColumn: { filterFn: advancedFilterFn<ComponentItem>() },
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    state: { sorting, pagination, columnFilters, columnVisibility },
+    onGlobalFilterChange: setGlobalFilter,
+    globalFilterFn: "includesString",
+    state: { sorting, pagination, columnFilters, columnVisibility, globalFilter },
     meta: { isContentLocked, isRedlineView, getFieldDiff, getRowStatus },
   });
 
@@ -663,166 +637,147 @@ export default function ProductComponentDetailsTable({
   const currentPage = pagination.pageIndex + 1;
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/60 p-2 pl-3">
+    <section className={cn(WORKSPACE_PANEL_CLASS, "flex flex-col")}>
+      <div className={PRODUCT_TABLE_TOOLBAR_CLASS}>
         <div className="flex items-center gap-2">
-          <p className="text-sm font-medium">Label Components</p>
-          <InfoTooltip content="Add and organize label components such as labels, tags, stickers, and packaging materials for your product." />
-        </div>
-        <div className="flex items-center gap-2">
-          <ShowOrHideTableColumnsDropdown table={table} />
+          <WorkspaceTableSearchInput
+            value={globalFilter}
+            onChange={(value) => {
+              setGlobalFilter(value);
+              setPagination((current) => ({ ...current, pageIndex: 0 }));
+            }}
+            placeholder="Search components"
+            matchCount={globalFilter ? filteredRowCount : undefined}
+          />
           <WorkspaceListControls
             filters={filters}
             filterColumns={FILTER_COLUMNS}
             onApplyFilters={handleApplyFilters}
             onClearFilters={handleClearFilters}
+            tooltip="Filter components"
           />
-          <AddComponentDialog productId={productId} isContentLocked={isContentLocked} />
         </div>
+        <ShowOrHideTableColumnsDropdown table={table} />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex flex-col items-end">
-          <div className="w-full overflow-hidden">
-            <Table>
-              <TableHeader className="bg-muted">
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow
-                    key={headerGroup.id}
-                    className="h-10 hover:bg-transparent"
+      <div className="overflow-x-auto">
+        <Table className="w-full table-fixed">
+          <TableHeader className={PRODUCT_TABLE_HEADER_CLASS}>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id} className={PRODUCT_TABLE_HEAD_ROW_CLASS}>
+                {headerGroup.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    colSpan={header.colSpan}
+                    style={{
+                      width:
+                        header.id === "component_description"
+                          ? undefined
+                          : header.getSize(),
+                    }}
+                    className={PRODUCT_TABLE_HEAD_CLASS}
                   >
-                    {headerGroup.headers.map((header) => (
-                      <TableHead
-                        key={header.id}
-                        colSpan={header.colSpan}
-                        style={{ width: `${header.getSize()}px` }}
-                        className="h-10 border-r border-border text-xs font-medium text-muted-foreground/60 last:border-r-0"
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext(),
-                            )}
-                      </TableHead>
-                    ))}
-                  </TableRow>
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
                 ))}
-              </TableHeader>
-              <TableBody className="[&_tr:last-child]:border-b">
-                {table.getRowModel().rows?.length ? (
-                  table.getRowModel().rows.map((row) => {
-                    const rowStatus = getRowStatus(row.original);
-                    const isAdded = isRedlineView && rowStatus === "added";
-                    const isRemoved = isRedlineView && rowStatus === "removed";
-                    const isModified =
-                      isRedlineView && rowStatus === "modified";
-                    const componentId = getPersistentComponentId(row.original);
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => {
+                const rowStatus = getRowStatus(row.original);
+                const componentId = getPersistentComponentId(row.original);
 
-                    return (
-                      <Fragment key={componentId}>
-                        <TableRow
-                          data-state={row.getIsSelected() && "selected"}
-                          className={cn(
-                            "hover:bg-muted/50",
-                            isAdded && "bg-blue-50/30 dark:bg-blue-950/20",
-                            isRemoved && "bg-red-50/30 dark:bg-red-950/20",
-                            isModified && "bg-amber-50/30 dark:bg-amber-950/20",
-                          )}
-                        >
-                          {row.getVisibleCells().map((cell, cellIdx) => (
-                            <TableCell
-                              key={cell.id}
-                              className="last:py-0 [&:has([aria-expanded])]:w-px [&:has([aria-expanded])]:py-0 [&:has([aria-expanded])]:pr-0"
-                            >
-                              <div className="flex items-center gap-2">
-                                {cellIdx === 0 && (
-                                  <RedlineStatusBadge
-                                    status={rowStatus}
-                                    inline
-                                    className="rounded-full"
-                                  />
-                                )}
-                                {flexRender(
-                                  cell.column.columnDef.cell,
-                                  cell.getContext(),
-                                )}
+                return (
+                  <Fragment key={componentId}>
+                    <TableRow
+                      className={cn(
+                        PRODUCT_TABLE_ROW_CLASS,
+                        rowStatus === "added" && redlineCardAdded,
+                        rowStatus === "removed" && redlineCardRemoved,
+                        rowStatus === "modified" && redlineCardModified,
+                      )}
+                    >
+                      {row.getVisibleCells().map((cell, cellIdx) => (
+                        <TableCell key={cell.id} className={PRODUCT_TABLE_CELL_CLASS}>
+                          <div className="flex items-center gap-2">
+                            {cellIdx === 0 && (
+                              <RedlineStatusBadge status={rowStatus} inline className="rounded-full" />
+                            )}
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </div>
+                        </TableCell>
+                      ))}
+                    </TableRow>
+
+                    {row.getIsExpanded() &&
+                      (() => {
+                        const imagePresentation = getRedlineImagePresentation(
+                          row.original,
+                          table.options.meta as TableMeta | undefined,
+                        );
+
+                        return (
+                          <TableRow className="border-b border-separator bg-subtle hover:bg-subtle">
+                            <TableCell colSpan={row.getVisibleCells().length}>
+                              <div className="flex flex-col items-center py-2">
+                                <ProductImageFrame
+                                  src={imagePresentation.src || undefined}
+                                  alt={row.original.component_number}
+                                  variant="preview"
+                                  frameClassName={cn("border-stroke-primary bg-card", imagePresentation.frameClassName)}
+                                  imageClassName={imagePresentation.imageClassName}
+                                  priority
+                                />
                               </div>
                             </TableCell>
-                          ))}
-                        </TableRow>
-
-                        {row.getIsExpanded() &&
-                          (() => {
-                            const imagePresentation =
-                              getRedlineImagePresentation(
-                                row.original,
-                                table.options.meta as TableMeta | undefined,
-                              );
-
-                            return (
-                              <TableRow>
-                                <TableCell
-                                  colSpan={row.getVisibleCells().length}
-                                >
-                                  <div className="flex flex-col items-center py-2">
-                                    {imagePresentation.src ? (
-                                      <ProductImageFrame
-                                        src={imagePresentation.src}
-                                        alt={row.original.component_number}
-                                        variant="preview"
-                                        frameClassName={
-                                          imagePresentation.frameClassName
-                                        }
-                                        imageClassName={
-                                          imagePresentation.imageClassName
-                                        }
-                                        priority
-                                      />
-                                    ) : (
-                                      <ProductImageFrame
-                                        alt={row.original.component_number}
-                                        variant="preview"
-                                      />
-                                    )}
-                                  </div>
-                                </TableCell>
-                              </TableRow>
-                            );
-                          })()}
-                      </Fragment>
-                    );
-                  })
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={columns.length}
-                      className="h-24 text-center text-sm text-muted-foreground"
-                    >
-                      No label components found.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-
-          <div className="flex h-10 w-full items-center border-b">
-            <WorkspaceListPagination
-              pagination={{
-                currentPage,
-                totalPages: pageCount,
-                totalCount: filteredRowCount,
-                limit: pagination.pageSize,
-                hasNextPage: table.getCanNextPage(),
-                hasPrevPage: table.getCanPreviousPage(),
-              }}
-              onPageChange={(page) => table.setPageIndex(page - 1)}
-            />
-          </div>
-        </div>
+                          </TableRow>
+                        );
+                      })()}
+                  </Fragment>
+                );
+              })
+            ) : (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={table.getVisibleLeafColumns().length} className="p-0">
+                  <ProductCardEmptyState
+                    icon={Layers01Icon}
+                    title={
+                      globalFilter || filters.length
+                        ? "No matching components"
+                        : "No label components yet"
+                    }
+                    description={
+                      globalFilter || filters.length
+                        ? "Try adjusting your search or filters."
+                        : "Add label substrates with their component numbers, dimensions and print specifications."
+                    }
+                  />
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
-    </div>
+
+      {data.length > 0 ? (
+        <WorkspaceListPagination
+          pagination={{
+            currentPage,
+            totalPages: pageCount,
+            totalCount: filteredRowCount,
+            limit: pagination.pageSize,
+            hasNextPage: table.getCanNextPage(),
+            hasPrevPage: table.getCanPreviousPage(),
+          }}
+          onPageChange={(page) => table.setPageIndex(page - 1)}
+          itemLabel={{ singular: "component", plural: "components" }}
+        />
+      ) : null}
+    </section>
   );
 }
 
@@ -851,13 +806,13 @@ function RowActions({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            size="icon-sm"
+            size="icon"
             variant="ghost"
-            className="shadow-none text-muted-foreground/60 hover:text-foreground"
+            className="size-7 rounded-sm text-muted-foreground shadow-none hover:bg-muted hover:text-foreground data-[state=open]:bg-muted"
             aria-label="More actions"
             disabled={actionsDisabled}
           >
-            <Icon icon={MoreVerticalSquare01Icon} />
+            <Icon icon={MoreHorizontalIcon} size={16} strokeWidth={2} />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

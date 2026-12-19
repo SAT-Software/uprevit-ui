@@ -214,7 +214,7 @@ function LiveRedlineApprovalsFlow({ reduceMotion }: { reduceMotion: boolean }) {
           <div className="divide-y divide-separator dark:divide-edge-1">
             <div className="flex h-[44px] items-center justify-between border-l-2 border-l-stage-released/70 bg-card px-3.5 dark:bg-surface-2">
               <span className="font-ui text-[11.5px] font-medium text-foreground">Shelf life</span>
-              <span className="flex items-center gap-1.5 font-mono text-[10.5px]">
+              <span className="flex items-center gap-1.5 font-ui tabular-nums text-[10.5px]">
                 <span className="text-destructive-strong line-through">3 years</span>
                 <Icon icon={ArrowRight02Icon} size={10} strokeWidth={2} className="text-muted-foreground" />
                 <span className="font-semibold text-success-strong">5 years</span>
@@ -223,7 +223,7 @@ function LiveRedlineApprovalsFlow({ reduceMotion }: { reduceMotion: boolean }) {
 
             <div className="flex h-[44px] items-center justify-between border-l-2 border-l-stage-released/70 bg-card px-3.5 dark:bg-surface-2">
               <span className="font-ui text-[11.5px] font-medium text-foreground">Sterilization</span>
-              <span className="flex items-center gap-1.5 font-mono text-[10.5px]">
+              <span className="flex items-center gap-1.5 font-ui tabular-nums text-[10.5px]">
                 <span className="text-destructive-strong line-through">EO</span>
                 <Icon icon={ArrowRight02Icon} size={10} strokeWidth={2} className="text-muted-foreground" />
                 <span className="font-semibold text-success-strong">Irradiation</span>
@@ -234,14 +234,14 @@ function LiveRedlineApprovalsFlow({ reduceMotion }: { reduceMotion: boolean }) {
               <span className="font-ui text-[11.5px] font-medium text-foreground">
                 ISO Symbol 5.2.8
               </span>
-              <span className="font-mono text-[10.5px] font-semibold text-info-strong">
+              <span className="font-ui tabular-nums text-[10.5px] font-semibold text-info-strong">
                 + Pouch, Carton
               </span>
             </div>
           </div>
 
           <div className="flex h-9 items-center justify-between border-t border-separator bg-subtle/70 px-3.5 font-ui text-[10.5px] dark:border-edge-1 dark:bg-surface-3/30">
-            <span className="font-mono text-muted-foreground">Workflow WF-019</span>
+            <span className="font-ui tabular-nums text-muted-foreground">Workflow WF-019</span>
             <span className="font-medium text-foreground">All 7 tabs synced</span>
           </div>
         </div>
@@ -321,7 +321,7 @@ function LiveRedlineApprovalsFlow({ reduceMotion }: { reduceMotion: boolean }) {
             </div>
             <div className="flex items-center justify-between font-ui text-[10px] text-invert-foreground/65">
               <span>{allApproved ? "Ready to release" : "Sign-offs anchored"}</span>
-              <span className="font-mono tabular-nums">{pct}%</span>
+              <span className="font-ui tabular-nums">{pct}%</span>
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { PRODUCT_CARD_PRIMARY_CLASS } from "../ProductTabPrimitives";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
@@ -37,7 +38,7 @@ import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
   Cancel01Icon,
   CheckmarkCircle01Icon,
-  TaskEdit01Icon,
+  PencilEdit02Icon,
   Tick01Icon,
   UnfoldMoreIcon,
 } from "@hugeicons/core-free-icons";
@@ -185,8 +186,9 @@ export default function EditProductDialog({
             tabIndex={isContentLocked ? 0 : undefined}
           >
             <DialogTrigger asChild>
-              <Button size="sm" variant="outline" disabled={isContentLocked}>
-                <Icon icon={TaskEdit01Icon} /> Update Product Info
+              <Button disabled={isContentLocked} className={PRODUCT_CARD_PRIMARY_CLASS}>
+                <Icon icon={PencilEdit02Icon} size={13} strokeWidth={1.9} />
+                Update Product Info
               </Button>
             </DialogTrigger>
           </span>

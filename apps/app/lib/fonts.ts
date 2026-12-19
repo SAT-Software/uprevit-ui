@@ -1,4 +1,4 @@
-import { Fragment_Mono, Geist, Outfit } from "next/font/google";
+import { Geist, Outfit } from "next/font/google";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -11,10 +11,4 @@ const geist = Geist({
   subsets: ["latin"],
 });
 
-const fragmentMono = Fragment_Mono({
-  variable: "--font-fragment-mono",
-  subsets: ["latin"],
-  weight: "400",
-});
-
-export const fontVariables = `${outfit.variable} ${geist.variable} ${fragmentMono.variable}`;
+export const fontVariables = `${outfit.variable} ${geist.variable}`;

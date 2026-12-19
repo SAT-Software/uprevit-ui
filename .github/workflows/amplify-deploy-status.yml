@@ -8,6 +8,10 @@ permissions:
   id-token: write
   contents: read
 
+concurrency:
+  group: amplify-deploy-status-${{ github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   deploy-status:
     name: ${{ matrix.name }}
@@ -22,7 +26,7 @@ jobs:
           - name: Marketing
             app-id: dzj4wzx6vjm0r
     steps:
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_AMPLIFY_STATUS_ROLE_ARN }}
           aws-region: us-east-1
@@ -33,17 +37,30 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           SHA: ${{ github.sha }}
         run: |
+          set -euo pipefail
           url="https://us-east-1.console.aws.amazon.com/amplify/apps/$APP_ID/branches/$BRANCH/deployments"
+          missing_polls=0
+          max_missing_polls=20
           while true; do
             job=$(aws amplify list-jobs --app-id "$APP_ID" --branch-name "$BRANCH" --max-results 20 \
               --query "jobSummaries[?commitId=='$SHA'] | [0].[jobId,status]" --output text)
             read -r id status <<< "$job"
-            echo "Job $id: ${status:-not started}"
-            case "$status" in
-              SUCCEED) exit 0 ;;
-              FAILED|CANCELLED)
-                echo "::error::Amplify build $id $status. Logs: $url/$id"
-                exit 1 ;;
-            esac
+            if [[ -z "${status:-}" || "$status" == "None" ]]; then
+              missing_polls=$((missing_polls + 1))
+              echo "Job not started yet ($missing_polls/$max_missing_polls)"
+              if (( missing_polls >= max_missing_polls )); then
+                echo "::error::Amplify did not start a build for $SHA within $((max_missing_polls * 30))s. Check: $url"
+                exit 1
+              fi
+            else
+              missing_polls=0
+              echo "Job $id: $status"
+              case "$status" in
+                SUCCEED) exit 0 ;;
+                FAILED|CANCELLED)
+                  echo "::error::Amplify build $id $status. Logs: $url/$id"
+                  exit 1 ;;
+              esac
+            fi
             sleep 30
           done

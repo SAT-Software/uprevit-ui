@@ -1,6 +1,6 @@
 "use client";
 
-import type { ProjectProps } from "@/features/workspace/common/ProjectCard";
+import type { ProjectProps } from "@/types/project";
 import ProjectCreateDialog from "@/features/workspace/projects/ProjectCreateDialog";
 import { useGetAllProjects } from "@/hooks/project/useGetAllProjects";
 import { KanbanIcon } from "@hugeicons/core-free-icons";

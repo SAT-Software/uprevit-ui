@@ -26,7 +26,7 @@ export function WorkflowCompletionModeSelect({
         disabled={disabled}
         onValueChange={(next) => onValueChange(next as WorkflowCompletionMode)}
       >
-        <SelectTrigger id={id} className="h-9 w-full bg-background">
+        <SelectTrigger id={id} size="md" className="w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -37,7 +37,7 @@ export function WorkflowCompletionModeSelect({
           ))}
         </SelectContent>
       </Select>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-label leading-4 text-muted-foreground">
         {
           WORKFLOW_COMPLETION_MODE_OPTIONS.find(
             (option) => option.value === value,

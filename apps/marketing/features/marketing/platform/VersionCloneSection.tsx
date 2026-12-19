@@ -234,12 +234,12 @@ function CloneRevisionFlow({ reduceMotion }: { reduceMotion: boolean }) {
                     </StatusBadge>
                   )}
                   {step.badgeKind === "count" && (
-                    <span className="flex h-6 items-center rounded-md border border-stroke-primary bg-subtle px-2 font-mono text-[10.5px] font-medium text-muted-foreground tabular-nums dark:border-edge-2 dark:bg-surface-3">
+                    <span className="flex h-6 items-center rounded-md border border-stroke-primary bg-subtle px-2 font-ui text-[10.5px] font-medium text-muted-foreground tabular-nums dark:border-edge-2 dark:bg-surface-3">
                       {step.badge}
                     </span>
                   )}
                   {step.badgeKind === "version" && (
-                    <span className="flex h-6 items-center rounded-md bg-invert px-2 font-mono text-[10.5px] font-medium text-invert-foreground tabular-nums">
+                    <span className="flex h-6 items-center rounded-md bg-invert px-2 font-ui text-[10.5px] font-medium text-invert-foreground tabular-nums">
                       {step.badge}
                     </span>
                   )}

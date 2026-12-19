@@ -2,7 +2,16 @@ import { useQuery } from "@tanstack/react-query";
 import { AuthContextProps, useAuth } from "react-oidc-context";
 import { deepDiff, DiffItem } from "@/utils/deepDiff";
 import type { AllTabsData } from "@/types/product";
+import type {
+  ProductDataTableSchema,
+  WorkbookSheet,
+} from "@/types/product-data-table";
 import { getResponseError } from "@/lib/api-error";
+import {
+  findBaseSheet,
+  normalizeWorkbookForComparison,
+  toWorkbookSheets,
+} from "@/utils/product/product-spec";
 
 interface ProductDiffResult {
   result: {
@@ -93,6 +102,60 @@ async function resolveImageRowParents(
   return result;
 }
 
+const workbookTabs = ["product_data", "operational_parameters"] as const;
+
+function comparableSheets(
+  sheets: WorkbookSheet[],
+  keys: string[],
+  otherKeys: string[],
+) {
+  return {
+    order: keys.filter((key) => otherKeys.includes(key)).join("\n"),
+    sheets: Object.fromEntries(
+      sheets.map((sheet, index) => [
+        keys[index],
+        {
+          name: sheet.name,
+          data: {
+            ...JSON.parse(normalizeWorkbookForComparison(sheet.data)),
+            sheetLayout: undefined,
+          },
+        },
+      ]),
+    ),
+  };
+}
+
+function withComparableWorkbooks(
+  base: AllTabsData,
+  next: AllTabsData,
+): [AllTabsData, AllTabsData] {
+  const result: [AllTabsData, AllTabsData] = [{ ...base }, { ...next }];
+  for (const tab of workbookTabs) {
+    const baseSheets = toWorkbookSheets(
+      base[tab].data.workbook_data as ProductDataTableSchema,
+    );
+    const nextSheets = toWorkbookSheets(
+      next[tab].data.workbook_data as ProductDataTableSchema,
+    );
+    const baseKeys = baseSheets.map((sheet) => sheet.id);
+    const nextKeys = nextSheets.map(
+      (sheet) => findBaseSheet(baseSheets, nextSheets, sheet.id)?.id ?? sheet.id,
+    );
+    const workbooks = [
+      comparableSheets(baseSheets, baseKeys, nextKeys),
+      comparableSheets(nextSheets, nextKeys, baseKeys),
+    ];
+    result.forEach((data, index) => {
+      data[tab] = {
+        ...data[tab],
+        data: { ...data[tab].data, workbook_data: workbooks[index] },
+      };
+    });
+  }
+  return result;
+}
+
 async function getProductDiffRedline({
   signal,
   auth,
@@ -114,7 +177,7 @@ async function getProductDiffRedline({
   // base_version = older version (compareVersion)
   // next_version = current/newer version
   const nextData = await resolveImageRowParents(currentData, compareData, compareVersionId, signal, auth);
-  const diffs = deepDiff(compareData, nextData);
+  const diffs = deepDiff(...withComparableWorkbooks(compareData, nextData));
 
   return {
     result: {

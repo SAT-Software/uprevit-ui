@@ -7,6 +7,7 @@ import ToolboxPanel, { PanelProps } from "../ui/ToolboxPanel";
 import { Label } from "@uprevit/ui/components/ui/label";
 import ColorPicker from "../ui/ColorPicker";
 import { TextMarkerEditor } from "@markerjs/markerjs3";
+import { notifyMarkerStateChanged } from "../ui/colorAlpha";
 import {
   Select,
   SelectContent,
@@ -31,7 +32,11 @@ const getMarkerEditorKey = (editor: object) => {
   return markerEditorIds.get(editor) ?? 0;
 };
 
-const FontPanelBody = ({ markerEditor, variant = "secondary" }: Props) => {
+const FontPanelBody = ({
+  markerEditor,
+  variant = "secondary",
+  onMarkerChange,
+}: Props) => {
   const markerEditorRef = useRef(markerEditor);
   const [color, setColor] = useState(() => markerEditor.color);
   const [fontFamily, setFontFamily] = useState(() => markerEditor.fontFamily);
@@ -44,14 +49,19 @@ const FontPanelBody = ({ markerEditor, variant = "secondary" }: Props) => {
   const handleColorChange = (newValue: string) => {
     markerEditorRef.current.color = newValue;
     setColor(newValue);
+    notifyMarkerStateChanged(markerEditorRef.current);
+    onMarkerChange?.();
   };
 
   const handleFontFamilyChange = (newValue: string) => {
     markerEditorRef.current.fontFamily = newValue;
     setFontFamily(newValue);
+    notifyMarkerStateChanged(markerEditorRef.current);
+    onMarkerChange?.();
   };
 
   const handleFontSizeChange = (newValue: string) => {
+    if (!newValue) return;
     const newValueNum = parseFloat(newValue);
     const currentFontSize = markerEditorRef.current.fontSize;
     markerEditorRef.current.fontSize = {
@@ -60,6 +70,8 @@ const FontPanelBody = ({ markerEditor, variant = "secondary" }: Props) => {
       step: currentFontSize.step,
     };
     setFontSize(newValueNum);
+    notifyMarkerStateChanged(markerEditorRef.current);
+    onMarkerChange?.();
   };
 
   return (

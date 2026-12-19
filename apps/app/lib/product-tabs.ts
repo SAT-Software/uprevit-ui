@@ -60,22 +60,3 @@ export const getCompletedProductTabs = (product?: ProductTabCompletion) =>
   PRODUCT_TABS.filter((tab) => product?.[tab.field]?.tab_completed).map(
     (tab) => tab.slug,
   );
-
-const PROGRESS_BARS = [
-  { min: 100, bar: "from-emerald-400 via-emerald-500 to-emerald-600" },
-  { min: 70, bar: "from-sky-400 via-sky-500 to-sky-600" },
-  { min: 40, bar: "from-amber-400 via-amber-500 to-amber-600" },
-  { min: 0, bar: "from-slate-400 via-slate-500 to-slate-600" },
-] as const;
-
-const SUBMITTED_PROGRESS_BAR = "from-violet-400 via-violet-500 to-violet-600";
-
-export const getProductProgressBar = (
-  status: string | undefined,
-  percentage: number,
-): string =>
-  status && status !== "draft"
-    ? SUBMITTED_PROGRESS_BAR
-    : (PROGRESS_BARS.find((state) => percentage >= state.min) ??
-        PROGRESS_BARS[PROGRESS_BARS.length - 1]
-      ).bar;

@@ -5,7 +5,7 @@ export type BillingAccountStatus =
   | "past_due"
   | "cancelled";
 
-export type BillingCadence = "monthly" | "yearly";
+export type BillingCadence = "monthly";
 export type EnforcementMode = "overage" | "block";
 export type BillingUsageMetric =
   | "activated_seat_month"
@@ -111,6 +111,8 @@ export type WorkspaceFreezesInput = {
   usageFreezeEnabled?: boolean;
   accessFreezeEnabled?: boolean;
   endedAt?: string | null;
+  chargebeeSubscriptionId?: string;
+  previousEndedAt?: string | null;
 };
 
 export type PlatformBillingDetail = {

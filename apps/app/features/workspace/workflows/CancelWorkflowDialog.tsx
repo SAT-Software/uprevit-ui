@@ -20,7 +20,7 @@ export function CancelWorkflowDialog({
     <WorkflowNoteDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Cancel Workflow"
+      title="Cancel workflow"
       variant="confirm-destructive"
       heading={`Cancel ${workflow.numberLabel}?`}
       message="Pending approvals stop and the Products go back to Submitted. A cancelled workflow can't be restarted."
@@ -29,7 +29,7 @@ export function CancelWorkflowDialog({
       noteTooltip="Everyone on this workflow will see it."
       notePlaceholder="Explain why this workflow is cancelled"
       required
-      submitLabel="Cancel Workflow"
+      submitLabel="Cancel workflow"
       submitLoadingLabel="Cancelling…"
       submitIcon={CancelCircleIcon}
       submitVariant="destructive"

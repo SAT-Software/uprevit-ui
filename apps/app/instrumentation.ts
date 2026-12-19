@@ -14,10 +14,12 @@ export const onRequestError: Instrumentation.onRequestError = async (
     flushAt: 1,
     flushInterval: 0,
   });
-  await posthog.captureExceptionImmediate(error, undefined, {
-    source: "next-server",
-    routePath: context.routePath,
-    routeType: context.routeType,
+  await posthog.captureExceptionImmediate(error, {
+    properties: {
+      source: "next-server",
+      routePath: context.routePath,
+      routeType: context.routeType,
+    },
   });
   await posthog.shutdown();
 };

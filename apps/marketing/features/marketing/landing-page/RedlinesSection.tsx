@@ -214,12 +214,12 @@ function RedlinesStage({ reduceMotion }: { reduceMotion: boolean }) {
 
           <div className="flex border-b border-border bg-muted/40 dark:border-edge-2">
             <div className="flex flex-1 items-center gap-2 px-4 py-1.5">
-              <span className="rounded-[5px] bg-foreground/[0.06] px-1.5 font-mono text-[10px] leading-4 text-muted-foreground">v4</span>
+              <span className="rounded-[5px] bg-foreground/[0.06] px-1.5 font-ui tabular-nums text-[10px] leading-4 text-muted-foreground">v4</span>
               <span className="font-ui text-[11px] leading-[14px] text-muted-foreground">Released 12 Mar 2026</span>
             </div>
             <span className="w-px shrink-0 bg-border dark:bg-edge-2" />
             <div className="flex flex-1 items-center gap-2 px-4 py-1.5">
-              <span className="rounded-[5px] bg-foreground px-1.5 font-mono text-[10px] leading-4 text-background">v5</span>
+              <span className="rounded-[5px] bg-foreground px-1.5 font-ui tabular-nums text-[10px] leading-4 text-background">v5</span>
               <span className="font-ui text-[11px] leading-[14px] text-muted-foreground">Draft · edited 2h ago</span>
             </div>
           </div>

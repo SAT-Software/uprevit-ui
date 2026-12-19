@@ -48,9 +48,9 @@ export function SourceFilesDuplicateProductLinkAlert({
     return (
       <div
         aria-hidden="true"
-        className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground"
+        className="flex items-center gap-2 rounded-lg border border-border bg-subtle px-3.5 py-3 text-label text-muted-foreground"
       >
-        <Spinner className="size-4 shrink-0" />
+        <Spinner className="size-3.5 shrink-0" />
         Checking existing product links…
       </div>
     );
@@ -67,33 +67,32 @@ export function SourceFilesDuplicateProductLinkAlert({
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-900/20"
+      className="flex items-start gap-3 rounded-lg border border-border bg-subtle px-3.5 py-3 dark:border-edge-2 dark:bg-surface-2"
     >
       <div
-        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400"
+        className="flex size-[30px] shrink-0 items-center justify-center rounded-md bg-warning/10 text-warning"
         aria-hidden="true"
       >
-        <Icon icon={Alert01Icon} size={16} strokeWidth={2} />
+        <Icon icon={Alert01Icon} size={15} strokeWidth={1.9} />
       </div>
-      <div className="space-y-1 text-sm text-amber-800 dark:text-amber-300">
-        <p>
+      <div className="min-w-0 flex-1 space-y-[3px]">
+        <p className="text-[12.5px] leading-4 font-semibold text-foreground">
+          Already linked to {productLabel}
+        </p>
+        <p className="text-label leading-[17px] text-muted-foreground">
           {isSingleFolder ? (
             <>
-              The source file folder {formatFolderList(folderNames)} is already
-              attached to {productLabel}.
+              Source file folder {formatFolderList(folderNames)} is already
+              attached to this product. Continuing will link both folders to the
+              same product.
             </>
           ) : (
             <>
-              The source file folders {formatFolderList(folderNames)} are
-              already attached to {productLabel}.
+              Source file folders {formatFolderList(folderNames)} are already
+              attached to this product. Continuing will link all of them to the
+              same product.
             </>
           )}
-        </p>
-        <p>
-          Do you want to attach this folder as well?{" "}
-          {isSingleFolder
-            ? "Both source file folders will be linked to the same product."
-            : "All the existing  and current source file folders will be linked to the same product."}
         </p>
       </div>
     </div>

@@ -1,10 +1,8 @@
 "use client";
 
 import { ErrorState } from "@/components/common/ErrorState";
-import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 
-import { InfoTooltip } from "@/components/common/InfoTooltip";
 import { ComplianceLanguagesSection } from "@/features/workspace/products/product/compliance-information/ComplianceLanguagesSection";
 import { ComplianceStandardsSection } from "@/features/workspace/products/product/compliance-information/ComplianceStandardsSection";
 import { useGetProductDiffRedline } from "@/hooks/product/getProductDiffRedline";
@@ -12,9 +10,13 @@ import { useGetProductTabData } from "@/hooks/product/useGetProductTabData";
 import { cn } from "@uprevit/ui/lib/utils";
 import { countChangedRedlineItems } from "@/utils/redlineCounts";
 import { buildRedlineArray, type WithRedlineMeta } from "@/utils/redlineArray";
-import { redlineBannerText } from "@/utils/redlineStyles";
-import { Alert01Icon, ArrowRight01Icon, Home04Icon } from "@hugeicons/core-free-icons";
-import { Icon } from "@uprevit/ui/components/common/Icon";
+import { Alert01Icon } from "@hugeicons/core-free-icons";
+import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
+import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
+import {
+  ProductPageHeader,
+  ProductRedlineBanner,
+} from "@/features/workspace/products/product/ProductTabPrimitives";
 import type { ProductStatus } from "@/types/product";
 import { useProductAccess } from "@/hooks/product/useProductAccess";
 
@@ -53,41 +55,37 @@ export default function Page() {
     useGetProductDiffRedline(productId, compareVersionId);
   const { canEdit } = useProductAccess();
 
+  const header = (
+    <ProductPageHeader
+      title="Compliance Information"
+      description="Applicable regulatory standards and target labeling languages for this product version."
+    />
+  );
+
   if (isLoading) {
     return (
-      <div className="flex h-full flex-col gap-2">
-        <div className="flex h-full w-full flex-col overflow-y-auto">
-          <div className="flex h-10 items-center gap-2 border-b border-border bg-muted/60 px-3">
-            <div className="h-4 w-44 animate-pulse rounded bg-muted" />
-            <div className="size-3 animate-pulse rounded-full bg-muted" />
-          </div>
-          <div className="flex flex-col gap-2 px-2 py-2">
-            {[0, 1].map((section) => (
-              <div
-                key={section}
-                className="overflow-hidden rounded-2xl border border-border"
-              >
-                <div className="flex h-10 items-center justify-between border-b border-border bg-muted/60 px-3">
-                  <div className="h-4 w-40 animate-pulse rounded bg-muted" />
-                  <div className="h-7 w-28 animate-pulse rounded-md bg-muted" />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-                  {[1, 2, 3].map((item) => (
-                    <div
-                      key={`${section}-${item}`}
-                      className="flex min-h-22 items-start gap-3.5 border-b border-border px-4 py-4 last:border-b-0 lg:border-r lg:border-border lg:last:border-r-0"
-                    >
-                      <div className="mt-0.5 size-5 shrink-0 animate-pulse rounded bg-muted" />
-                      <div className="flex min-w-0 flex-1 flex-col gap-2">
-                        <div className="h-5 w-32 animate-pulse rounded bg-muted" />
-                        <div className="h-4 w-full animate-pulse rounded bg-muted" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {header}
+        <div className="flex flex-col gap-4 px-5 pt-4 pb-6">
+          {[3, 4].map((cols) => (
+            <div key={cols} className={WORKSPACE_PANEL_CLASS}>
+              <div className="flex h-[50px] items-center justify-between border-b border-separator px-4">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-[30px] w-32 rounded-[7px]" />
               </div>
-            ))}
-          </div>
+              <div className={cn("grid grid-cols-1", cols === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4")}>
+                {Array.from({ length: cols }).map((_, item) => (
+                  <div key={item} className="flex gap-3 p-4">
+                    <Skeleton className="size-[30px] rounded-md" />
+                    <div className="flex flex-1 flex-col gap-2">
+                      <Skeleton className="h-4 w-28" />
+                      <Skeleton className="h-3 w-full" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     );
@@ -95,44 +93,15 @@ export default function Page() {
 
   if (error && !data) {
     return (
-      <div className="flex h-full flex-col gap-2">
-        <div className="flex items-center gap-2 px-2 text-sm text-muted-foreground">
-          <Link
-            href="/dashboard"
-            className="flex items-center transition-colors hover:text-foreground"
-          >
-            <Icon icon={Home04Icon} size={16} strokeWidth={2} />
-          </Link>
-          <Icon
-            icon={ArrowRight01Icon}
-            size={12}
-            strokeWidth={2}
-            className="text-muted-foreground/50"
-          />
-          <Link
-            href="/products"
-            className="transition-colors hover:text-foreground"
-          >
-            Products
-          </Link>
-          <Icon
-            icon={ArrowRight01Icon}
-            size={12}
-            strokeWidth={2}
-            className="text-muted-foreground/50"
-          />
-          <span className="font-medium text-foreground">
-            Compliance Information
-          </span>
-        </div>
-
-        <div className="flex h-full w-full flex-col overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {header}
+        <div className="px-5 pt-4 pb-6">
           <ErrorState
             variant="panel"
             icon={Alert01Icon}
             title="Failed to load compliance details"
             onRetry={() => refetch()}
-            fill
+            className="min-h-64 w-full"
           />
         </div>
       </div>
@@ -229,41 +198,29 @@ export default function Page() {
   const isContentLocked = !canEdit;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {isRedlineView && (
-        <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 p-2 text-sm">
-          <span className={cn("font-medium", redlineBannerText)}>
-            {diffRedlineLoading
-              ? "Loading changes…"
-              : `Redline View: ${complianceChangeCount} changes in Compliance Information`}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            (comparing with previous version)
-          </span>
-        </div>
+        <ProductRedlineBanner
+          isLoading={diffRedlineLoading}
+          changeCount={complianceChangeCount}
+          section="Compliance Information"
+        />
       )}
-
-      <div className="flex h-full w-full flex-col overflow-y-auto">
-        <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-muted/60 px-3">
-          <p className="text-sm font-medium">Compliance Information</p>
-          <InfoTooltip content="Document regulatory standards and packaging or labeling languages for this product." />
-        </div>
-
-        <div className="flex flex-col gap-2 px-2 py-2">
-          <ComplianceStandardsSection
-            productId={productId}
-            standards={standards}
-            isContentLocked={isContentLocked}
-            isRedlineView={isRedlineView}
-          />
-          <ComplianceLanguagesSection
-            productId={productId}
-            languages={languages}
-            currentLanguages={currentLanguages}
-            isContentLocked={isContentLocked}
-            isRedlineView={isRedlineView}
-          />
-        </div>
+      {header}
+      <div className="flex flex-col gap-4 px-5 pt-4 pb-6">
+        <ComplianceStandardsSection
+          productId={productId}
+          standards={standards}
+          isContentLocked={isContentLocked}
+          isRedlineView={isRedlineView}
+        />
+        <ComplianceLanguagesSection
+          productId={productId}
+          languages={languages}
+          currentLanguages={currentLanguages}
+          isContentLocked={isContentLocked}
+          isRedlineView={isRedlineView}
+        />
       </div>
     </div>
   );

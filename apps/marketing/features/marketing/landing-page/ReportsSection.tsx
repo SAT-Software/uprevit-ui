@@ -350,7 +350,7 @@ function ReportsStage({ reduceMotion }: { reduceMotion: boolean }) {
             >
               <span className="flex w-[196px] shrink-0 flex-col gap-0.5 pl-4">
                 <span className="whitespace-nowrap font-medium text-foreground">{row.name}</span>
-                <span className="font-mono text-[11px] leading-[14px] text-placeholder">{row.ref}</span>
+                <span className="font-ui tabular-nums text-[11px] leading-[14px] text-placeholder">{row.ref}</span>
               </span>
               <span className="flex w-[120px] shrink-0 items-center gap-2 pl-3 text-secondary-foreground">
                 <Image
@@ -369,7 +369,7 @@ function ReportsStage({ reduceMotion }: { reduceMotion: boolean }) {
                 </StatusBadge>
               </span>
               <span className="flex w-[70px] shrink-0 pl-3">
-                <span className="flex h-5 items-center rounded-sm border border-stroke-primary bg-muted px-1.5 font-mono text-[11px] leading-4 text-secondary-foreground dark:border-edge-2 dark:bg-surface-3">
+                <span className="flex h-5 items-center rounded-sm border border-stroke-primary bg-muted px-1.5 font-ui tabular-nums text-[11px] leading-4 text-secondary-foreground dark:border-edge-2 dark:bg-surface-3">
                   {row.version}
                 </span>
               </span>

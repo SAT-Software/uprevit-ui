@@ -16,6 +16,7 @@ import {
   UserAdd01Icon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { FormFieldLabel } from "@/components/common/FormFieldLabel";
 
 export function WorkspaceAdminInviteDialog({
@@ -54,9 +55,9 @@ export function WorkspaceAdminInviteDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button size="sm">
-          <Icon icon={UserAdd01Icon} size={14} strokeWidth={2} />
-          Invite org admin
+        <Button className={PRIMARY_CTA_CLASS}>
+          <Icon icon={UserAdd01Icon} size={14} strokeWidth={1.8} />
+          Invite admin
         </Button>
       </DialogTrigger>
       <AppDialogContent

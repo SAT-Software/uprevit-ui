@@ -10,15 +10,6 @@ import Link from "fumadocs-core/link"
 import { cn } from "@uprevit/ui/lib/utils"
 import type { PageContext, Passage } from "./message"
 
-export function usesMacKeys() {
-  const platform =
-    (navigator as Navigator & { userAgentData?: { platform: string } })
-      .userAgentData?.platform ?? navigator.platform
-  return (
-    !/win|linux|cros/i.test(platform) || /android/i.test(navigator.userAgent)
-  )
-}
-
 export const fadeUp =
   "motion-safe:animate-[glossen-fade-up_400ms_cubic-bezier(0.23,1,0.32,1)_both]"
 
@@ -125,7 +116,7 @@ export function Loader({ label }: { label: string }) {
         ))}
       </span>
       <Shimmer className="text-[13px] font-medium">{label}</Shimmer>
-      <span className="font-mono text-xs text-fd-muted-foreground tabular-nums">
+      <span className="font-ui text-xs text-fd-muted-foreground tabular-nums">
         {(elapsed / 1000).toFixed(1)}s
       </span>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, useEffect } from "react";
+import { PRODUCT_CARD_ACTION_CLASS } from "../ProductTabPrimitives";
 import { useForm, SubmitHandler, useFieldArray } from "react-hook-form";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Dialog, DialogTrigger } from "@uprevit/ui/components/ui/dialog";
@@ -14,14 +15,10 @@ import { useUpdateProductTabData } from "@/hooks/product/useUpdateProductTabData
 import { toast } from "sonner";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import {
-  Alert01Icon,
   Cancel01Icon,
-  CheckmarkCircle01Icon,
+  CustomFieldIcon,
   Delete02Icon,
-  PencilEdit01Icon,
-  PlusSignSquareIcon,
-  PropertyEditIcon,
-  Settings05Icon,
+  Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import {
   Tooltip,
@@ -262,8 +259,12 @@ export default function ProductInformationCustomFieldEditDialog({
               tabIndex={isContentLocked ? 0 : undefined}
             >
               <DialogTrigger asChild>
-                <Button size="sm" variant="outline" disabled={isContentLocked}>
-                  <Icon icon={Settings05Icon} />
+                <Button
+                  variant="outline"
+                  disabled={isContentLocked}
+                  className={PRODUCT_CARD_ACTION_CLASS}
+                >
+                  <Icon icon={CustomFieldIcon} size={13} strokeWidth={1.9} />
                   Manage Custom Fields
                 </Button>
               </DialogTrigger>
@@ -276,26 +277,24 @@ export default function ProductInformationCustomFieldEditDialog({
           </TooltipContent>
         </Tooltip>
         <AppDialogContent
-          title="Manage Custom Fields"
-          description="Manage custom fields for product information."
+          title="Manage custom fields"
+          description="Add custom product metadata or edit existing fields."
           variant="form"
-          size="xl"
+          size="lg"
           primaryAction={
             activeTab === "add"
               ? {
-                  label: "Add Field(s)",
+                  label: "Add field",
                   loadingLabel: "Adding…",
                   form: `edit-custom-fields-form-${id}`,
                   type: "submit",
                   loading: isPending,
                   disabled: isPending || isContentLocked,
-                  icon: CheckmarkCircle01Icon,
                 }
               : undefined
           }
           secondaryAction={{
             label: "Close",
-            icon: Cancel01Icon,
           }}
         >
           <Tabs
@@ -303,15 +302,13 @@ export default function ProductInformationCustomFieldEditDialog({
             onValueChange={(value) => setActiveTab(value as "add" | "manage")}
             className="gap-0"
           >
-            <div className="flex h-10 shrink-0 items-center border-b border-border px-2">
-              <TabsList variant="line">
-                <TabsTrigger value="add">
-                  <Icon icon={PlusSignSquareIcon} size={16} strokeWidth={2} />
-                  Add New Field
+            <div className="flex h-10 shrink-0 items-center border-b border-separator px-5">
+              <TabsList variant="line" className="gap-4">
+                <TabsTrigger value="add" className="px-0 text-body-s">
+                  Add new field
                 </TabsTrigger>
-                <TabsTrigger value="manage">
-                  <Icon icon={PencilEdit01Icon} size={16} strokeWidth={2} />
-                  Manage Existing Fields
+                <TabsTrigger value="manage" className="px-0 text-body-s">
+                  Manage existing
                 </TabsTrigger>
               </TabsList>
             </div>
@@ -322,45 +319,45 @@ export default function ProductInformationCustomFieldEditDialog({
                 onSubmit={handleSubmit(onSubmit)}
                 noValidate
               >
-                <FieldGroup className="gap-4 p-4">
+                <FieldGroup className="gap-4 p-5">
                   {fields.map((field, index) => (
                     <div
                       key={field.id}
-                      className="space-y-3 rounded-lg border bg-muted/30 p-4"
+                      className="space-y-3 rounded-lg border border-stroke-primary bg-subtle p-4 dark:border-edge-2 dark:bg-surface-2"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-base font-medium text-muted-foreground">
-                          New Field
-                        </span>
-                        {fields.length > 1 ? (
+                      {fields.length > 1 ? (
+                        <div className="flex items-center justify-between">
+                          <span className="text-label font-medium text-muted-foreground">
+                            New field
+                          </span>
                           <Button
                             type="button"
                             variant="ghost"
                             size="sm"
                             onClick={() => removeCustomField(index)}
-                            className="h-6 w-6 p-0"
+                            className="size-6 p-0"
                             aria-label="Remove field"
                           >
                             <Icon
                               icon={Cancel01Icon}
-                              size={16}
+                              size={14}
                               strokeWidth={2}
                             />
                           </Button>
-                        ) : null}
-                      </div>
+                        </div>
+                      ) : null}
 
                       <Field
                         data-invalid={!!errors.customFields?.[index]?.label}
                       >
                         <FormFieldLabel
                           htmlFor={`${id}-field-name-${index}`}
-                          label="Label"
+                          label="Field label"
                         />
-                        <InputGroup size="md" className="bg-background">
+                        <InputGroup size="md" className="bg-card">
                           <InputGroupInput
                             id={`${id}-field-name-${index}`}
-                            placeholder="Enter label"
+                            placeholder="e.g. Shelf Life"
                             type="text"
                             {...register(
                               `customFields.${index}.label` as const,
@@ -380,12 +377,12 @@ export default function ProductInformationCustomFieldEditDialog({
                       >
                         <FormFieldLabel
                           htmlFor={`${id}-field-value-${index}`}
-                          label="Value"
+                          label="Field value"
                         />
-                        <InputGroup size="md" className="bg-background">
+                        <InputGroup size="md" className="bg-card">
                           <InputGroupInput
                             id={`${id}-field-value-${index}`}
-                            placeholder="Enter value"
+                            placeholder="e.g. 36 months"
                             type="text"
                             {...register(
                               `customFields.${index}.value` as const,
@@ -406,112 +403,128 @@ export default function ProductInformationCustomFieldEditDialog({
             </TabsContent>
 
             <TabsContent value="manage" className="mt-0">
-              <form className="p-4" onSubmit={(e) => e.preventDefault()}>
-                <FieldGroup className="gap-4">
+              <form className="p-5" onSubmit={(e) => e.preventDefault()}>
+                <FieldGroup className="gap-3">
                   {manageFields.length > 0 ? (
                     manageFields.map((field, index) => (
                       <div
                         key={field.id}
-                        className="space-y-3 rounded-lg border bg-muted/30 p-4"
+                        className="space-y-3 rounded-lg border border-stroke-primary bg-subtle p-3.5 dark:border-edge-2 dark:bg-surface-2"
                       >
-                        <Field
-                          data-invalid={
-                            !!errorsManage.existingFields?.[index]?.label
-                          }
-                        >
-                          <FormFieldLabel label="Field Label" />
-                          <InputGroup size="md" className="bg-background">
-                            <InputGroupInput
-                              placeholder="Enter field label"
-                              type="text"
-                              {...registerManage(
-                                `existingFields.${index}.label` as const,
-                                { required: "Label is required" },
-                              )}
-                            />
-                          </InputGroup>
-                          <FieldError
-                            errors={[
-                              errorsManage.existingFields?.[index]?.label,
-                            ]}
-                          />
-                        </Field>
-
-                        <Field
-                          data-invalid={
-                            !!errorsManage.existingFields?.[index]?.value
-                          }
-                        >
-                          <FormFieldLabel label="Field Value" />
-                          <InputGroup size="md" className="bg-background">
-                            <InputGroupInput
-                              placeholder="Enter field value"
-                              type="text"
-                              {...registerManage(
-                                `existingFields.${index}.value` as const,
-                                { required: "Value is required" },
-                              )}
-                            />
-                          </InputGroup>
-                          <FieldError
-                            errors={[
-                              errorsManage.existingFields?.[index]?.value,
-                            ]}
-                          />
-                        </Field>
-
-                        <div className="flex gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              const data = getValuesManage(
-                                `existingFields.${index}`,
-                              );
-                              handleUpdateCustomField(
-                                data._id,
-                                data.label,
-                                data.value,
-                              );
-                            }}
-                            disabled={isPending || isContentLocked}
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <Field
+                            data-invalid={
+                              !!errorsManage.existingFields?.[index]?.label
+                            }
                           >
-                            <Icon
-                              icon={PropertyEditIcon}
-                              size={16}
-                              strokeWidth={2}
+                            <FormFieldLabel label="Field label" />
+                            <InputGroup size="md" className="bg-card">
+                              <InputGroupInput
+                                placeholder="Enter field label"
+                                type="text"
+                                {...registerManage(
+                                  `existingFields.${index}.label` as const,
+                                  { required: "Label is required" },
+                                )}
+                              />
+                            </InputGroup>
+                            <FieldError
+                              errors={[
+                                errorsManage.existingFields?.[index]?.label,
+                              ]}
                             />
-                            Update
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => {
-                              setDeleteFieldId(field._id);
-                              setDeleteFieldOpen(true);
-                            }}
-                            disabled={isPending || isContentLocked}
+                          </Field>
+
+                          <Field
+                            data-invalid={
+                              !!errorsManage.existingFields?.[index]?.value
+                            }
                           >
-                            <Icon
-                              icon={Delete02Icon}
-                              size={16}
-                              strokeWidth={2}
+                            <FormFieldLabel label="Field value" />
+                            <InputGroup size="md" className="bg-card">
+                              <InputGroupInput
+                                placeholder="Enter field value"
+                                type="text"
+                                {...registerManage(
+                                  `existingFields.${index}.value` as const,
+                                  { required: "Value is required" },
+                                )}
+                              />
+                            </InputGroup>
+                            <FieldError
+                              errors={[
+                                errorsManage.existingFields?.[index]?.value,
+                              ]}
                             />
-                            Delete
-                          </Button>
+                          </Field>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="invert"
+                                size="sm"
+                                className="h-7 gap-1.5 rounded-sm px-2.5 has-[>svg]:px-2.5 text-label font-medium shadow-none"
+                                onClick={() => {
+                                  const data = getValuesManage(
+                                    `existingFields.${index}`,
+                                  );
+                                  handleUpdateCustomField(
+                                    data._id,
+                                    data.label,
+                                    data.value,
+                                  );
+                                }}
+                                disabled={isPending || isContentLocked}
+                              >
+                                <Icon
+                                  icon={Tick02Icon}
+                                  size={13}
+                                  strokeWidth={2.2}
+                                />
+                                Save changes
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom">
+                              Save changes
+                            </TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="icon-xs"
+                                aria-label="Delete custom field"
+                                onClick={() => {
+                                  setDeleteFieldId(field._id);
+                                  setDeleteFieldOpen(true);
+                                }}
+                                disabled={isPending || isContentLocked}
+                              >
+                                <Icon
+                                  icon={Delete02Icon}
+                                  size={13}
+                                  strokeWidth={1.9}
+                                />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom">
+                              Delete field
+                            </TooltipContent>
+                          </Tooltip>
                         </div>
                       </div>
                     ))
                   ) : (
                     <div className="py-8 text-center">
-                      <p className="text-sm text-muted-foreground">
-                        No custom fields available.
+                      <p className="text-body-s font-medium text-foreground">
+                        No custom fields yet
                       </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Switch to &quot;Add New Field&quot; tab to create your
-                        first custom field.
+                      <p className="mt-1 text-label text-muted-foreground">
+                        Switch to &quot;Add new field&quot; to create your first custom field.
                       </p>
                     </div>
                   )}
@@ -524,18 +537,24 @@ export default function ProductInformationCustomFieldEditDialog({
 
       <Dialog open={deleteFieldOpen} onOpenChange={setDeleteFieldOpen}>
         <AppDialogContent
-          title="Delete Custom Field"
-          description="Delete this custom field. This action cannot be undone."
+          title="Delete custom field?"
           variant="confirm-destructive"
-          size="md"
+          size="sm"
           confirmContent={{
-            heading: "Are you sure?",
+            heading: (() => {
+              const targetLabel = customFieldsData?.find(
+                (item) => item._id === deleteFieldId,
+              )?.label;
+              return targetLabel
+                ? `Delete “${targetLabel}”?`
+                : "Delete this custom field?";
+            })(),
             message:
-              "Are you sure you want to delete this custom field? This action cannot be undone.",
-            icon: Alert01Icon,
+              "Deleting this custom field permanently removes it from this product version. This action cannot be undone.",
+            icon: Delete02Icon,
           }}
           primaryAction={{
-            label: "Delete Field",
+            label: "Delete field",
             loadingLabel: "Deleting…",
             onClick: () => {
               if (deleteFieldId) {
@@ -544,13 +563,11 @@ export default function ProductInformationCustomFieldEditDialog({
             },
             loading: isPending,
             disabled: isPending || isContentLocked,
-            icon: Delete02Icon,
             variant: "destructive",
           }}
           secondaryAction={{
             label: "Cancel",
             disabled: isPending,
-            icon: Cancel01Icon,
           }}
         />
       </Dialog>

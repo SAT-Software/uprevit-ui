@@ -4,6 +4,7 @@ import { useState, type UIEvent } from "react";
 import { toast } from "sonner";
 import { useAuth } from "react-oidc-context";
 import { isAdminProfile } from "@/utils/isAdmin";
+import { getNextImageSrc } from "@/utils/isNextImageSrc";
 import { Button } from "@uprevit/ui/components/ui/button";
 import {
   Command,
@@ -104,6 +105,7 @@ export default function AddUsersDropdown({
                 const isSelected = selectedUsers.some(
                   (u) => u._id === user._id,
                 );
+                const avatarSrc = getNextImageSrc(user.profileAvatar);
                 return (
                   <CommandItem
                     key={user._id}
@@ -112,9 +114,9 @@ export default function AddUsersDropdown({
                     className="flex items-center justify-between gap-2"
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      {user.profileAvatar ? (
+                      {avatarSrc ? (
                         <Image
-                          src={user.profileAvatar}
+                          src={avatarSrc}
                           alt={user.name}
                           width={24}
                           height={24}

@@ -42,12 +42,12 @@ export function OnboardingShell({
             <p className="max-w-md text-xl leading-snug">
               &ldquo;{leftQuote}&rdquo;
             </p>
-            <footer className="font-mono text-sm text-muted-foreground">
+            <footer className="font-ui tabular-nums text-sm text-muted-foreground">
               {leftAttribution}
             </footer>
           </blockquote>
 
-          <div className="inline-flex rounded-lg border border-border/60 bg-background/80 px-3 py-2 font-mono text-xs text-muted-foreground backdrop-blur-sm">
+          <div className="inline-flex rounded-lg border border-border/60 bg-background/80 px-3 py-2 font-ui tabular-nums text-xs text-muted-foreground backdrop-blur-sm">
             {leftCode}
           </div>
         </div>

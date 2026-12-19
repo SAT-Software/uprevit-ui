@@ -810,7 +810,7 @@ function ReleaseStage({ reduceMotion, inView }: { reduceMotion: boolean; inView:
             <span className="font-ui text-[16px] font-semibold leading-[22px] text-foreground">Release timeline</span>
             <span className="font-ui text-[12px] leading-4 text-muted-foreground">IV Extension Set, 150 cm</span>
           </div>
-          <span className="flex h-[26px] items-center rounded-sm bg-muted px-2.5 font-mono text-[12px] leading-4 text-foreground shadow-[inset_0_0_0_1px_var(--border)] dark:bg-surface-3">
+          <span className="flex h-[26px] items-center rounded-sm bg-muted px-2.5 font-ui tabular-nums text-[12px] leading-4 text-foreground shadow-[inset_0_0_0_1px_var(--border)] dark:bg-surface-3">
             v4
           </span>
         </div>
@@ -1014,7 +1014,7 @@ export default function HowItWorksSection() {
                             selected ? "text-foreground" : "text-muted-foreground",
                           )}
                         >
-                          <span className="mr-1.5 font-mono text-[13px] tabular-nums sm:hidden">
+                          <span className="mr-1.5 font-ui text-[13px] tabular-nums sm:hidden">
                             {String(index + 1).padStart(2, "0")} ·
                           </span>
                           {step.title}

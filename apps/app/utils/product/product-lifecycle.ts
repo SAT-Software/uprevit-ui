@@ -14,14 +14,13 @@ export const PRODUCT_COMPLETION_TAB_COUNT = 7;
 
 export const getProductProgressColor = (
   percentage: number,
-  status?: ProductStatus | null,
+  status?: ProductStatus | string | null,
 ) => {
-  if (status && status !== "draft")
-    return "from-violet-400 via-violet-500 to-violet-600";
-  if (percentage >= 100) return "from-emerald-400 via-emerald-500 to-emerald-600";
-  if (percentage >= 70) return "from-sky-400 via-sky-500 to-sky-600";
-  if (percentage >= 40) return "from-amber-400 via-amber-500 to-amber-600";
-  return "from-slate-400 via-slate-500 to-slate-600";
+  if (status && status !== "draft") return "stroke-primary";
+  if (percentage >= 100) return "stroke-success";
+  if (percentage >= 70) return "stroke-info";
+  if (percentage >= 40) return "stroke-warning";
+  return "stroke-muted-foreground";
 };
 
 export const isProductContentLocked = (status?: ProductStatus) =>
