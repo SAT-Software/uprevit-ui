@@ -12,6 +12,7 @@ import {
   Refresh04Icon,
 } from "@hugeicons/core-free-icons";
 import { ErrorState } from "@/components/common/ErrorState";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import {
   formatAuditDateTime,
   SECONDARY_ACTION_CLASS,
@@ -206,6 +207,7 @@ function ExportJobCard({
   isDownloading: boolean;
   onDownload: (jobId: string) => void;
 }) {
+  const { canDownload } = useWorkspaceAccess();
   const createdAt = formatAuditDateTime(job.createdAt);
   const isExpired =
     job.status === "completed" &&
@@ -265,7 +267,7 @@ function ExportJobCard({
                   type="button"
                   variant="outline"
                   size="icon-xs"
-                  disabled={isDownloading || isExpired}
+                  disabled={isDownloading || isExpired || !canDownload}
                   aria-label={downloadLabel}
                   className="size-7 rounded-sm border-border bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover dark:border-edge-3 dark:bg-surface-3 dark:hover:bg-surface-4"
                   onClick={() => onDownload(job.jobId)}

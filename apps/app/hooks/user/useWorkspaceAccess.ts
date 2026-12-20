@@ -17,6 +17,7 @@ export function useWorkspaceAccess() {
   return {
     isAdmin: isAdminProfile(profile),
     isManager: isManagerProfile(profile),
+    isPaused,
     canEdit: canEditWorkspaceDataProfile(profile) && !isPaused,
     canDownload: pauseQuery.isSuccess && !isPaused,
     canManageBilling: canManageBillingProfile(profile),

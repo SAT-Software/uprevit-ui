@@ -42,7 +42,11 @@ export function useGetWorkspacePause() {
     queryFn: ({ signal }) => fetchWorkspacePause(auth.user?.access_token, signal),
     enabled: auth.isAuthenticated,
     retry: false,
-    refetchInterval: (query) => (query.state.data?.pause?.status === "scheduled" ? 60_000 : false),
+    refetchInterval: (query) => {
+      const status = query.state.data?.pause?.status;
+      if (status === "resuming") return 15_000;
+      return status === "scheduled" ? 60_000 : false;
+    },
   });
 }
 

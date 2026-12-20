@@ -54,6 +54,7 @@ import {
 } from "@/features/workspace/settings/SettingsPrimitives";
 import { SourceFileTypeIcon } from "@/features/workspace/source-files/SourceFilesPrimitives";
 import { useEnqueueAuditLogExport } from "@/hooks/audit-logs/useAuditLogExport";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { useGetAuditLogs } from "@/hooks/audit-logs/useGetAuditLogs";
 import { useGetExportJobs } from "@/hooks/exports/useExportJobs";
 import { useGetAllUsersByWorkspace } from "@/hooks/user/useGetAllUsersByWorkspace";
@@ -284,6 +285,7 @@ function AuditLogExportBanner({
   job: ExportJobSummary;
   onDismiss: () => void;
 }) {
+  const { canDownload } = useWorkspaceAccess();
   const status = exportStatus[job.status];
 
   const download = () => {
@@ -319,7 +321,7 @@ function AuditLogExportBanner({
           ? (job.errorMessage ?? "Try exporting again.")
           : "Includes up to 10,000 recent events matching your filters."}
       </span>
-      {job.status === "completed" && job.downloadUrl ? (
+      {canDownload && job.status === "completed" && job.downloadUrl ? (
         <Button
           type="button"
           variant="outline"
@@ -337,7 +339,7 @@ function AuditLogExportBanner({
         onClick={onDismiss}
         className={cn(
           "size-8 shrink-0 rounded-md p-0 text-icon hover:bg-surface-hover hover:text-foreground",
-          !(job.status === "completed" && job.downloadUrl) && "ml-auto",
+          !(canDownload && job.status === "completed" && job.downloadUrl) && "ml-auto",
         )}
       >
         <Icon icon={Cancel01Icon} size={14} strokeWidth={1.8} />
