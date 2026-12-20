@@ -49,6 +49,7 @@ import {
   useWorkflowSearch,
 } from "@/hooks/workflow/useWorkflows";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
+import { useConfirmWorkspaceNotPaused } from "@/hooks/billing/useWorkspacePause";
 import { getErrorMessage, getResponseError } from "@/lib/api-error";
 import { WORKSPACE_LIST_LIMIT } from "@/lib/workspace-list-query";
 import type { SavedQuery } from "@/types/reports";
@@ -153,7 +154,9 @@ export default function WorkflowSearchPage() {
     updateShared,
   } = useSavedQueries<WorkflowSearchCondition>("workflow", SAVED_SEARCH_CODEC);
   const auth = useAuth();
-  const { canEdit: canExport } = useWorkspaceAccess();
+  const { canEdit, canDownload } = useWorkspaceAccess();
+  const canExport = canEdit && canDownload;
+  const confirmNotPaused = useConfirmWorkspaceNotPaused();
   const [request, setRequest] = useState<WorkflowSearchRequest | null>(null);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [loadDialogOpen, setLoadDialogOpen] = useState(false);
@@ -203,6 +206,7 @@ export default function WorkflowSearchPage() {
 
   const handleExportCsv = async () => {
     if (!request || workflows.length === 0 || isExporting) return;
+    if (!(await confirmNotPaused())) return;
     const totalPages = data?.result.pagination.totalPages ?? 1;
     if (totalPages <= 1) {
       exportWorkflowsCsv(workflows);

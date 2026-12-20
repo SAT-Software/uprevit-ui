@@ -52,7 +52,7 @@ interface SourceFilesItemsGridProps {
   className?: string;
   onPreviewImage: (url: string, name: string, sizeBytes?: number) => void;
   onDelete?: (fileId: string) => void;
-  onDownload: (url: string, fileName: string) => void;
+  onDownload?: (url: string, fileName: string) => void;
 }
 
 function FileContextMenu({
@@ -66,7 +66,7 @@ function FileContextMenu({
   file: SourceFilesFolder;
   isImage: boolean;
   onPreviewImage: (url: string, name: string, sizeBytes?: number) => void;
-  onDownload: (url: string, fileName: string) => void;
+  onDownload?: (url: string, fileName: string) => void;
   onDelete?: (fileId: string) => void;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -113,21 +113,23 @@ function FileContextMenu({
             Preview image
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuItem
-          disabled={!file.url}
-          className="h-[30px] gap-2 rounded-sm px-2 text-[12.5px] text-foreground"
-          onSelect={() => {
-            if (file.url) onDownload(file.url, file.name);
-          }}
-        >
-          <Icon
-            icon={Download01Icon}
-            size={13}
-            strokeWidth={1.8}
-            className="text-fg-secondary"
-          />
-          Download
-        </DropdownMenuItem>
+        {onDownload ? (
+          <DropdownMenuItem
+            disabled={!file.url}
+            className="h-[30px] gap-2 rounded-sm px-2 text-[12.5px] text-foreground"
+            onSelect={() => {
+              if (file.url) onDownload(file.url, file.name);
+            }}
+          >
+            <Icon
+              icon={Download01Icon}
+              size={13}
+              strokeWidth={1.8}
+              className="text-fg-secondary"
+            />
+            Download
+          </DropdownMenuItem>
+        ) : null}
         {onDelete ? (
           <>
             <DropdownMenuSeparator className="my-1 bg-separator" />
@@ -239,7 +241,7 @@ export function SourceFilesItemsGrid({
                       onClick={(event) => event.stopPropagation()}
                     >
                       <div className="flex items-center justify-end gap-1">
-                        {file.url ? (
+                        {file.url && onDownload ? (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button
@@ -346,7 +348,7 @@ export function SourceFilesItemsGrid({
                   isMenuOpen && "opacity-100",
                 )}
               >
-                {file.url ? (
+                {file.url && onDownload ? (
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button

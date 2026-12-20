@@ -5,15 +5,20 @@ import {
   isAdminProfile,
   isManagerProfile,
 } from "@/utils/isAdmin";
+import { useGetWorkspacePause } from "@/hooks/billing/useWorkspacePause";
 
-/** What the signed-in member may do in the workspace, from their Cognito groups. */
+/** What the signed-in member may do in the workspace, from their Cognito groups and the workspace pause. */
 export function useWorkspaceAccess() {
   const profile = useAuth().user?.profile;
+  const pauseQuery = useGetWorkspacePause();
+  const pauseStatus = pauseQuery.data?.pause?.status;
+  const isPaused = pauseStatus === "paused" || pauseStatus === "resuming";
 
   return {
     isAdmin: isAdminProfile(profile),
     isManager: isManagerProfile(profile),
-    canEdit: canEditWorkspaceDataProfile(profile),
+    canEdit: canEditWorkspaceDataProfile(profile) && !isPaused,
+    canDownload: pauseQuery.isSuccess && !isPaused,
     canManageBilling: canManageBillingProfile(profile),
   };
 }

@@ -18,6 +18,8 @@ import { cn } from "@uprevit/ui/lib/utils";
 import { ErrorState } from "@/components/common/ErrorState";
 import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { useGetBillingSummary } from "@/hooks/billing/useGetBillingSummary";
+import { useGetWorkspacePause } from "@/hooks/billing/useWorkspacePause";
+import { WorkspacePauseCard } from "@/features/billing/WorkspacePauseCard";
 import { useUpdateBillingPreferences } from "@/hooks/billing/useUpdateBillingPreferences";
 import type {
   EnforcementMode,
@@ -446,6 +448,7 @@ function SsoCard({ enabled }: { enabled: boolean }) {
 
 function UsageTab() {
   const { data, isPending, isError, error, refetch } = useGetBillingSummary();
+  const { data: pauseData } = useGetWorkspacePause();
   const [formKey, setFormKey] = useState(0);
 
   if (isPending) {
@@ -501,6 +504,9 @@ function UsageTab() {
         />
         <SsoCard enabled={data.addOns.ssoEnabled} />
       </div>
+      {pauseData && data.account.chargebee?.subscriptionId ? (
+        <WorkspacePauseCard pause={pauseData.pause} canManage={pauseData.canManage} />
+      ) : null}
     </div>
   );
 }
