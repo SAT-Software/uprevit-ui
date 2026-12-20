@@ -55,6 +55,7 @@ import {
 import { SourceFileTypeIcon } from "@/features/workspace/source-files/SourceFilesPrimitives";
 import { useEnqueueAuditLogExport } from "@/hooks/audit-logs/useAuditLogExport";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
+import { useConfirmWorkspaceNotPaused } from "@/hooks/billing/useWorkspacePause";
 import { useGetAuditLogs } from "@/hooks/audit-logs/useGetAuditLogs";
 import { useGetExportJobs } from "@/hooks/exports/useExportJobs";
 import { useGetAllUsersByWorkspace } from "@/hooks/user/useGetAllUsersByWorkspace";
@@ -286,10 +287,11 @@ function AuditLogExportBanner({
   onDismiss: () => void;
 }) {
   const { canDownload } = useWorkspaceAccess();
+  const confirmNotPaused = useConfirmWorkspaceNotPaused();
   const status = exportStatus[job.status];
 
-  const download = () => {
-    if (!job.downloadUrl) return;
+  const download = async () => {
+    if (!job.downloadUrl || !(await confirmNotPaused())) return;
     const link = document.createElement("a");
     link.href = job.downloadUrl;
     link.download = job.fileName || "audit-log.csv";
