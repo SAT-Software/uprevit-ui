@@ -102,10 +102,30 @@ export type WorkspaceBillingSummary = {
   freezes?: WorkspaceFreezes | null;
 };
 
+export type WorkspacePause = {
+  status: "scheduled" | "paused" | "resuming";
+  requestedAt: string;
+  requestedBy: "workspace_admin" | "platform_admin";
+  startsAt: string;
+};
+
+export type WorkspacePauseAction = "request" | "cancel" | "preview" | "resume";
+
+export type WorkspaceResumePreview = {
+  currencyCode: string | null;
+  amountDue: number | null;
+  credits: number | null;
+  discountsForSupport: number;
+  quote: string;
+  nextBillingAt: string | null;
+  seats: { full: number; approver: number };
+};
+
 export type WorkspaceFreezes = {
   usageFreeze: { enabled: boolean; updatedAt: string | null };
   accessFreeze: { enabled: boolean; updatedAt: string | null };
   endedAt: string | null;
+  pause?: WorkspacePause | null;
 };
 
 export type WorkspaceFreezesInput = {

@@ -89,6 +89,7 @@ import { useGetCurrentSourceFilesFolder } from "@/hooks/source-files/useGetCurre
 import { useGetSourceFilesFolderById } from "@/hooks/source-files/useGetSourceFilesFolderById";
 import { useToggleBookmarkSourceFilesFolder } from "@/hooks/source-files/useToggleBookmarkSourceFilesFolder";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
+import { useConfirmWorkspaceNotPaused } from "@/hooks/billing/useWorkspacePause";
 import type {
   SourceFilesFolder,
   SourceFilesLinkedProduct,
@@ -286,7 +287,8 @@ export default function ProductSourceFilesPage() {
   const deleteSourceFile = useDeleteSourceFiles(folderId);
   const { mutate: toggleBookmark, isPending: isTogglingBookmark } =
     useToggleBookmarkSourceFilesFolder();
-  const { canEdit } = useWorkspaceAccess();
+  const { canEdit, canDownload } = useWorkspaceAccess();
+  const confirmNotPaused = useConfirmWorkspaceNotPaused();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [fileTypeFilter, setFileTypeFilter] =
@@ -304,6 +306,7 @@ export default function ProductSourceFilesPage() {
   } | null>(null);
 
   const handleDownloadFile = async (url: string, fileName: string) => {
+    if (!(await confirmNotPaused())) return;
     try {
       const response = await fetch(url);
       const blob = await response.blob();
@@ -913,7 +916,7 @@ export default function ProductSourceFilesPage() {
                     setPreviewImage({ url, name, sizeBytes })
                   }
                   onDelete={canEdit ? setFileIdToDelete : undefined}
-                  onDownload={handleDownloadFile}
+                  onDownload={canDownload ? handleDownloadFile : undefined}
                 />
               </section>
             ) : null}
@@ -980,7 +983,7 @@ export default function ProductSourceFilesPage() {
         fileName={previewImage?.name || ""}
         sizeBytes={previewImage?.sizeBytes}
         onDownload={
-          previewImage
+          previewImage && canDownload
             ? () => handleDownloadFile(previewImage.url, previewImage.name)
             : undefined
         }
