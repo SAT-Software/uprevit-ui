@@ -377,10 +377,11 @@ export function PlatformBillingOverviewSection({
           }}
         />
       </div>
-      {data.account.chargebee?.subscriptionId ? (
+      {data.account.chargebee?.subscriptionId || data.freezes.pause ? (
         <WorkspacePauseCard
+          key={data.freezes.pause?.status ?? "active"}
           pause={data.freezes.pause ?? null}
-          canManage
+          canManage={!!data.account.chargebee?.subscriptionId}
           actionPath={`/api/platform-admin/workspaces/${workspaceId}/pause`}
         />
       ) : null}

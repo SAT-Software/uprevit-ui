@@ -70,6 +70,7 @@ function FileContextMenu({
   onDelete?: (fileId: string) => void;
   onOpenChange?: (open: boolean) => void;
 }) {
+  if (!onDownload && !onDelete && !(isImage && file.url)) return null;
   return (
     <DropdownMenu onOpenChange={onOpenChange}>
       <Tooltip>

@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { ErrorState } from "@/components/common/ErrorState";
 import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { useGetWorkspace } from "@/hooks/workspace/useGetWorkspace";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { useUpdateWorkspace } from "@/hooks/workspace/useUpdateWorkspace";
 import type { Workspace } from "@/types/workspace";
 import { resolveAssetUrl } from "@/utils/resolveAssetUrl";
@@ -63,7 +64,7 @@ function toFormValues(workspace: Workspace): WorkspaceFormValues {
   };
 }
 
-function WorkspaceForm({ workspace }: { workspace: Workspace }) {
+function WorkspaceForm({ workspace, readOnly }: { workspace: Workspace; readOnly: boolean }) {
   const id = useId();
   const { mutate: updateWorkspace, isPending } = useUpdateWorkspace();
   const {
@@ -96,6 +97,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
   };
 
   const onSubmit = (values: WorkspaceFormValues) => {
+    if (readOnly) return;
     const payload = {
       ...values,
       _id: workspace._id,
@@ -114,7 +116,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
     logo.reset();
   };
 
-  const busy = isPending || logo.uploading;
+  const busy = readOnly || isPending || logo.uploading;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="contents">
@@ -168,6 +170,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
             ) : null}
             <input
               ref={logo.inputRef}
+              disabled={readOnly}
               type="file"
               accept={SETTINGS_IMAGE_ACCEPT}
               onChange={logo.handleFileChange}
@@ -185,6 +188,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
           <div className="grid gap-2.5 sm:grid-cols-2">
             <Input
               id={`${id}-name`}
+              disabled={readOnly}
               placeholder="Workspace name"
               aria-label="Workspace name"
               aria-invalid={!!errors.workspaceName}
@@ -195,6 +199,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
             />
             <Input
               placeholder="Company name"
+              disabled={readOnly}
               aria-label="Company name"
               aria-invalid={!!errors.companyName}
               className={SETTINGS_INPUT_CLASS}
@@ -242,6 +247,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
         >
           <Textarea
             id={`${id}-description`}
+            disabled={readOnly}
             maxLength={WORKSPACE_DESCRIPTION_MAX_LENGTH}
             aria-invalid={!!errors.description}
             className="min-h-[78px] resize-none rounded-md bg-card text-body-s leading-[19px] md:text-body-s dark:bg-surface-2"
@@ -286,6 +292,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
 
 function WorkspaceTab() {
   const { data, isPending, error, refetch } = useGetWorkspace();
+  const { canManageWorkspace } = useWorkspaceAccess();
   const workspace = data?.workspace;
 
   if (isPending) {
@@ -312,12 +319,12 @@ function WorkspaceTab() {
 
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <WorkspaceForm key={workspace._id} workspace={workspace} />
-      <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[392px]">
+      <WorkspaceForm key={workspace._id} workspace={workspace} readOnly={!canManageWorkspace} />
+      <fieldset disabled={!canManageWorkspace} className="flex w-full min-w-0 shrink-0 flex-col gap-4 lg:w-98">
         <WorkflowSettingsCard workspace={workspace} />
         <SupportSettingsCard workspace={workspace} />
-        <WorkspaceExportCard />
-      </aside>
+        {canManageWorkspace && <WorkspaceExportCard />}
+      </fieldset>
     </div>
   );
 }

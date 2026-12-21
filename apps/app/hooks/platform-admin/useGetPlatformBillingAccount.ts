@@ -17,5 +17,10 @@ export function useGetPlatformBillingAccount(
         { auth, signal },
       ),
     enabled: enabled && Boolean(workspaceId) && auth.isAuthenticated,
+    refetchInterval: ({ state }) => {
+      const pause = state.data?.freezes.pause;
+      if (pause?.status === "resuming" || pause?.pendingConfirmation) return 15_000;
+      return pause?.status === "scheduled" ? 60_000 : false;
+    },
   });
 }
