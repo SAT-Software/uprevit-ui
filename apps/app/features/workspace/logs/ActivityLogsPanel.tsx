@@ -458,6 +458,7 @@ function ActivityLogRowsSkeleton() {
 
 export function ActivityLogsPanel({ scopeType, scopeId }: ActivityLogsPanelProps) {
   const auth = useAuth();
+  const { canManageWorkspace } = useWorkspaceAccess();
   const workspaceId = auth.user?.profile?.workspaceId as string | undefined;
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -588,7 +589,7 @@ export function ActivityLogsPanel({ scopeType, scopeId }: ActivityLogsPanelProps
                       type="button"
                       variant="outline"
                       aria-label="Export CSV"
-                      disabled={exportBusy}
+                      disabled={!canManageWorkspace || exportBusy}
                       onClick={handleExport}
                       className={cn(TOOLBAR_ICON_BUTTON_CLASS, "[&_svg]:size-[26px]")}
                     >

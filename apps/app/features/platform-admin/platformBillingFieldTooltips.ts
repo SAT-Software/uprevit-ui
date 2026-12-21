@@ -31,7 +31,7 @@ export const WORKSPACE_FREEZE_FIELD_TOOLTIPS = {
 
 export const BILLING_OPERATIONS_FIELD_TOOLTIPS = {
   adjustmentMetric:
-    "Which usage metric to correct for the current billing period. Storage comes from daily readings; raise the storage limit to give a workspace more room.",
+    "Adjust recorded exports for this billing period. Storage comes from daily readings; raise the storage limit to give a workspace more room.",
   adjustmentDelta:
     "Amount to add or subtract from the selected metric. Use negative values to reduce recorded usage.",
 } as const;

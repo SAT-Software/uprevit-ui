@@ -20,7 +20,7 @@ const SUCCESS_MESSAGES: Record<WorkspacePauseAction, string | null> = {
   resume: "Workspace resumed",
 };
 
-const PAUSE_QUERY_KEY = ["billing", "pause"];
+const pauseQueryKey = (sub?: string) => ["billing", "pause", sub];
 
 async function fetchWorkspacePause(token: string | undefined, signal?: AbortSignal) {
   const response = await fetch("/api/billing/pause", {
@@ -34,18 +34,17 @@ async function fetchWorkspacePause(token: string | undefined, signal?: AbortSign
   return json.data as { pause: WorkspacePause | null; canManage: boolean };
 }
 
-export function useGetWorkspacePause() {
+export function useGetWorkspacePause({ poll = false } = {}) {
   const auth = useAuth();
 
   return useQuery({
-    queryKey: PAUSE_QUERY_KEY,
+    queryKey: pauseQueryKey(auth.user?.profile.sub),
     queryFn: ({ signal }) => fetchWorkspacePause(auth.user?.access_token, signal),
     enabled: auth.isAuthenticated,
-    retry: false,
+    retry: 1,
     refetchInterval: (query) => {
-      const status = query.state.data?.pause?.status;
-      if (status === "resuming") return 15_000;
-      return status === "scheduled" ? 60_000 : false;
+      if (!poll) return false;
+      return query.state.data?.pause?.status === "resuming" ? 15_000 : 60_000;
     },
   });
 }
@@ -57,7 +56,7 @@ export function useConfirmWorkspaceNotPaused() {
   return async () => {
     try {
       const data = await queryClient.fetchQuery({
-        queryKey: PAUSE_QUERY_KEY,
+        queryKey: pauseQueryKey(auth.user?.profile.sub),
         queryFn: () => fetchWorkspacePause(auth.user?.access_token),
         staleTime: 0,
       });
@@ -90,16 +89,22 @@ export function useWorkspacePauseAction(path = "/api/billing/pause") {
       const json = await response.json();
       return json.data as WorkspacePauseResult;
     },
-    onSuccess: (_data, { action }) => {
+    onSuccess: (data, { action }) => {
+      if (action === "resume" && data.pause) {
+        toast.info("Resume is still being confirmed. Check the workspace status again shortly.");
+        return;
+      }
       const message = SUCCESS_MESSAGES[action];
       if (!message) return;
       toast.success(message);
-      queryClient.invalidateQueries({ queryKey: ["billing"] });
-      queryClient.invalidateQueries({ queryKey: ["platform-admin"] });
-      if (action === "resume") queryClient.invalidateQueries({ queryKey: ["user"] });
     },
     onError: (error) => {
       toast.error(getErrorMessage(error, "Failed to update pause"));
+    },
+    onSettled: (_data, _error, { action }) => {
+      if (action === "preview") return;
+      queryClient.invalidateQueries({ queryKey: ["billing"] });
+      queryClient.invalidateQueries({ queryKey: ["platform-admin"] });
     },
   });
 }

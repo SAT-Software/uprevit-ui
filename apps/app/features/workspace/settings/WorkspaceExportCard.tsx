@@ -55,9 +55,11 @@ function progressPercent({ stage, processed, total }: WorkspaceExport) {
 export function WorkspaceExportProgress({
   data,
   action,
+  refresh,
 }: {
   data: WorkspaceExport | null;
   action: ReactNode;
+  refresh: () => Promise<WorkspaceExport | null>;
 }) {
   const expiresAt = data?.downloadUrl ? Date.parse(data.expiresAt) : 0;
   const subscribe = useCallback(
@@ -115,6 +117,15 @@ export function WorkspaceExportProgress({
   }
 
   const downloads = data.downloads ?? (data.downloadUrl ? [data] : []);
+  const download = async (fileName?: string) => {
+    const latest = await refresh();
+    const url = latest?.jobId === data.jobId
+      ? latest.downloads?.find((part) => part.fileName === fileName)?.downloadUrl
+        ?? (latest.fileName === fileName ? latest.downloadUrl : undefined)
+      : undefined;
+    if (url) window.location.assign(url);
+    else toast.error("This export is no longer available. Check the latest export.");
+  };
   return (
     <div className="flex flex-col gap-3">
       {downloadable && downloads.length > 0 ? (
@@ -124,16 +135,19 @@ export function WorkspaceExportProgress({
               Download all {downloads.length} files for the complete export.
             </p>
           )}
-          {downloads.map(({ fileName, downloadUrl }) => (
+          {downloads.map(({ fileName }) => (
             <div key={fileName} className="flex items-center justify-between gap-3">
               <p className="min-w-0 break-all text-body-s font-medium text-foreground">
                 {fileName}
               </p>
-              <Button asChild variant="outline" className={SETTINGS_BUTTON_CLASS}>
-                <a href={downloadUrl} download aria-label={downloads.length > 1 ? `Download ${fileName}` : "Download"}>
-                  <Icon icon={Download04Icon} aria-hidden />
-                  Download
-                </a>
+              <Button
+                variant="outline"
+                className={SETTINGS_BUTTON_CLASS}
+                aria-label={downloads.length > 1 ? `Download ${fileName}` : "Download"}
+                onClick={() => download(fileName)}
+              >
+                <Icon icon={Download04Icon} aria-hidden />
+                Download
               </Button>
             </div>
           ))}
@@ -175,12 +189,21 @@ export function WorkspaceExportCard() {
         {query.isPending ? (
           <Skeleton className="h-9 motion-reduce:animate-none" />
         ) : query.isError ? (
-          <p role="alert" className="text-body-s text-destructive-strong">
-            {getErrorMessage(query.error, "Could not load the export status.")}
-          </p>
+          <>
+            <p role="alert" className="text-body-s text-destructive-strong">
+              {getErrorMessage(query.error, "Could not load the export status.")}
+            </p>
+            <Button variant="outline" size="sm" onClick={() => query.refetch()}>
+              Try again
+            </Button>
+          </>
         ) : (
           <WorkspaceExportProgress
             data={query.data}
+            refresh={async () => {
+              const current = await query.refetch();
+              return current.isSuccess ? current.data : null;
+            }}
             action={
               <Button
                 variant="outline"
@@ -196,7 +219,7 @@ export function WorkspaceExportCard() {
                   })
                 }
               >
-                {query.data ? "Export again" : "Export workspace"}
+                {active ? "Exporting…" : query.data ? "Export again" : "Export workspace"}
               </Button>
             }
           />

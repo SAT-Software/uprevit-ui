@@ -213,7 +213,7 @@ function ContractTimeline({ data }: { data: Details }) {
   );
 }
 
-function CustomerExport({ data, pending, send }: Actions & { data: Details }) {
+function CustomerExport({ data, pending, send, refresh }: Actions & { data: Details; refresh: () => Promise<WorkspaceExport | null> }) {
   const active = !!data.export && isActiveExportJob(data.export.status);
   return (
     <SettingsCard className="gap-4 p-5">
@@ -225,11 +225,12 @@ function CustomerExport({ data, pending, send }: Actions & { data: Details }) {
       </div>
       <WorkspaceExportProgress
         data={data.export}
+        refresh={refresh}
         action={
           <Button variant="outline" disabled={pending || data.locked || active}
             onClick={() => send({ action: "export" })}>
             <Icon icon={FileExportIcon} aria-hidden />
-            {data.export ? "Export again" : "Export workspace"}
+            {active ? "Exporting…" : data.export ? "Export again" : "Export workspace"}
           </Button>
         }
       />
@@ -303,7 +304,12 @@ export function PlatformOffboardingSection({ workspaceId }: { workspaceId: strin
         <ContractTimeline data={data} />
         <Safeguards data={data} {...actions} error={action.variables?.action === "policy" ? action.error : null} reset={() => action.variables?.action === "policy" && action.reset()} />
       </div>
-      {data.contractEnded && <CustomerExport data={data} {...actions} />}
+      {data.contractEnded && (
+        <CustomerExport data={data} {...actions} refresh={async () => {
+          const current = await query.refetch();
+          return current.isSuccess && "export" in current.data ? current.data.export : null;
+        }} />
+      )}
       {blocked && (
         <p role="status" className="flex items-start gap-2 rounded-lg bg-warning-soft p-3 text-body-s text-warning-strong">
           <Icon icon={Alert01Icon} className="mt-0.5 shrink-0" aria-hidden />{blocked}

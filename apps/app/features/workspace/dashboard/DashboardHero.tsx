@@ -3,7 +3,7 @@
 import CreateProductDialog from "@/features/workspace/products/CreateProductDialog";
 import type { DashboardStats } from "@/hooks/dashboard/useGetDashboardStats";
 import { useGetUser } from "@/hooks/user/useGetUser";
-import { isAdminProfile } from "@/utils/isAdmin";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import {
   AlertCircleIcon,
   PlusSignIcon,
@@ -20,7 +20,6 @@ import {
 import { cn } from "@uprevit/ui/lib/utils";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { useAuth } from "react-oidc-context";
 
 const CHIP_CLASS =
   "flex h-7 items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 text-body-s leading-4 text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring";
@@ -139,7 +138,7 @@ export function DashboardHero({
   isError: boolean;
   onRetry: () => void;
 }) {
-  const auth = useAuth();
+  const { canManageWorkspace } = useWorkspaceAccess();
   const { data: userData } = useGetUser();
   const firstName = userData?.user?.name?.split(" ")[0];
   const isNewWorkspace =
@@ -176,7 +175,7 @@ export function DashboardHero({
         />
       </div>
       <div className="relative flex shrink-0 items-center gap-2">
-        {isAdminProfile(auth.user?.profile) && (
+        {canManageWorkspace && (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button

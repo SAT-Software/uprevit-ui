@@ -13,13 +13,15 @@ export function useWorkspaceAccess() {
   const pauseQuery = useGetWorkspacePause();
   const pauseStatus = pauseQuery.data?.pause?.status;
   const isPaused = pauseStatus === "paused" || pauseStatus === "resuming";
+  const canDownload = pauseQuery.isSuccess && !isPaused;
 
   return {
     isAdmin: isAdminProfile(profile),
     isManager: isManagerProfile(profile),
     isPaused,
-    canEdit: canEditWorkspaceDataProfile(profile) && !isPaused,
-    canDownload: pauseQuery.isSuccess && !isPaused,
+    canEdit: canEditWorkspaceDataProfile(profile) && canDownload,
+    canManageWorkspace: isAdminProfile(profile) && canDownload,
+    canDownload,
     canManageBilling: canManageBillingProfile(profile),
   };
 }

@@ -39,7 +39,7 @@ export function useGetWorkspaceExport({ enabled = true } = {}) {
       requestWorkspaceExport("GET", auth.user?.access_token, signal),
     enabled: enabled && !!auth.user?.access_token,
     refetchInterval: ({ state }) =>
-      state.data && isActiveExportJob(state.data.status)
+      state.error ? false : state.data && isActiveExportJob(state.data.status)
         ? WORKSPACE_EXPORT_POLL_INTERVAL
         : state.data?.downloadUrl
           ? WORKSPACE_EXPORT_LINK_REFRESH_INTERVAL

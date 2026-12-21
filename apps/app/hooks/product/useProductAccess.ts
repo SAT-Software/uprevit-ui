@@ -7,7 +7,7 @@ import type { GetAllTabsResponse } from "@/types/product";
 export function useProductAccess() {
   const params = useParams();
   const productId = typeof params.productId === "string" ? params.productId : "";
-  const { isPaused } = useWorkspaceAccess();
+  const { isPaused, canEdit } = useWorkspaceAccess();
   const { data } = useGetProductTabData(productId, "all-tabs") as {
     data?: GetAllTabsResponse;
   };
@@ -17,8 +17,8 @@ export function useProductAccess() {
   return {
     product,
     capabilities,
-    canEdit: !isPaused && (capabilities?.canEdit ?? false),
-    canManageTeam: !isPaused && (capabilities?.canManageTeam ?? false),
+    canEdit: canEdit && (capabilities?.canEdit ?? false),
+    canManageTeam: canEdit && (capabilities?.canManageTeam ?? false),
     lockedMessage: isPaused
       ? "Workspace is paused"
       : capabilities?.lockedReason ?? "This version can't be edited",

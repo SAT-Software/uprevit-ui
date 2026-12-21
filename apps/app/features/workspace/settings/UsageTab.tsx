@@ -288,9 +288,11 @@ export function BillingCycleCard({ summary }: { summary: WorkspaceBillingSummary
 
 function LimitEnforcementCard({
   summary,
+  readOnly,
   onSaved,
 }: {
   summary: WorkspaceBillingSummary;
+  readOnly: boolean;
   onSaved: () => Promise<unknown>;
 }) {
   const id = useId();
@@ -336,7 +338,7 @@ function LimitEnforcementCard({
         <Select
           value={enforcementMode}
           onValueChange={(value) => setEnforcementMode(value as EnforcementMode)}
-          disabled={isSaving}
+          disabled={readOnly || isSaving}
         >
           <SelectTrigger
             id={`${id}-mode`}
@@ -386,7 +388,7 @@ function LimitEnforcementCard({
                 step={field.step}
                 aria-label={field.label}
                 value={field.value}
-                disabled={isSaving}
+                disabled={readOnly || isSaving}
                 onChange={(event) => field.onChange(event.target.value)}
                 className={cn(SETTINGS_INPUT_CLASS, "pr-[84px] tabular-nums")}
               />
@@ -409,7 +411,7 @@ function LimitEnforcementCard({
         <Button
           type="button"
           onClick={savePreferences}
-          disabled={!dirty || !limitsValid || isSaving}
+          disabled={readOnly || !dirty || !limitsValid || isSaving}
           className={cn(PRIMARY_CTA_CLASS, SETTINGS_FOOTER_BUTTON_CLASS)}
         >
           {isSaving ? <Spinner className="size-3.5" /> : null}
@@ -448,7 +450,8 @@ function SsoCard({ enabled }: { enabled: boolean }) {
 
 function UsageTab() {
   const { data, isPending, isError, error, refetch } = useGetBillingSummary();
-  const { data: pauseData } = useGetWorkspacePause();
+  const pauseQuery = useGetWorkspacePause();
+  const pauseData = pauseQuery.data;
   const [formKey, setFormKey] = useState(0);
 
   if (isPending) {
@@ -497,6 +500,7 @@ function UsageTab() {
         <LimitEnforcementCard
           key={formKey}
           summary={data}
+          readOnly={!pauseQuery.isSuccess || pauseData?.pause?.status === "paused" || pauseData?.pause?.status === "resuming"}
           onSaved={async () => {
             await refetch();
             setFormKey((key) => key + 1);
@@ -504,8 +508,19 @@ function UsageTab() {
         />
         <SsoCard enabled={data.addOns.ssoEnabled} />
       </div>
-      {pauseData && data.account.chargebee?.subscriptionId ? (
-        <WorkspacePauseCard pause={pauseData.pause} canManage={pauseData.canManage} />
+      {pauseQuery.isError ? (
+        <ErrorState
+          icon={AlertCircleIcon}
+          title="Could not check workspace status"
+          description="Check the status again before changing the workspace or its billing settings."
+          onRetry={() => pauseQuery.refetch()}
+        />
+      ) : pauseData && (data.account.chargebee?.subscriptionId || pauseData.pause) ? (
+        <WorkspacePauseCard
+          key={pauseData.pause?.status ?? "active"}
+          pause={pauseData.pause}
+          canManage={pauseData.canManage && !!data.account.chargebee?.subscriptionId}
+        />
       ) : null}
     </div>
   );

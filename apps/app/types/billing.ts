@@ -104,6 +104,7 @@ export type WorkspaceBillingSummary = {
 
 export type WorkspacePause = {
   status: "scheduled" | "paused" | "resuming";
+  pendingConfirmation?: boolean;
   requestedAt: string;
   requestedBy: "workspace_admin" | "platform_admin";
   startsAt: string;

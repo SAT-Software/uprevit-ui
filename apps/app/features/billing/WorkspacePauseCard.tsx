@@ -39,7 +39,7 @@ function DialogConfirmWorkspacePause({
         size="sm"
         confirmContent={{
           heading: "Pause at the end of this billing month?",
-          message: `Everyone keeps working until then. Once the pause starts, everyone can still view the workspace, but nobody can make changes, upload, invite or export until an admin resumes it. ${PAUSED_CHARGES}`,
+          message: `Everyone keeps working until then. Once the pause starts, everyone can still view the workspace, but nobody can make changes, upload, download, invite or export until an admin resumes it. ${PAUSED_CHARGES}`,
           icon: PauseIcon,
         }}
         primaryAction={{ label: "Schedule pause", loadingLabel: "Scheduling…", loading: isPending, onClick: onConfirm }}
@@ -94,7 +94,7 @@ function DialogResumeWorkspace({
               ) : (
                 <>
                   <SettingsDetailRow label="Credits" value={formatBillingMoney(preview.credits, preview.currencyCode)} />
-                  <SettingsDetailRow label="First invoice" value={formatBillingMoney(preview.amountDue, preview.currencyCode)} />
+                  <SettingsDetailRow label="Estimated first invoice" value={formatBillingMoney(preview.amountDue, preview.currencyCode)} />
                   <p className="text-label text-muted-foreground">
                     Stored files used while paused are added to this invoice.
                   </p>
@@ -102,7 +102,7 @@ function DialogResumeWorkspace({
               )}
               {preview.discountsForSupport > 0 ? (
                 <p className="text-label text-muted-foreground">
-                  Uprevit support re-applies your time-limited seat discount after you resume.
+                  Some discounts can’t be reapplied automatically. Contact Uprevit support to review them.
                 </p>
               ) : null}
               <SettingsDetailRow
@@ -138,12 +138,16 @@ export function WorkspacePauseCard({
     setPreviewError(null);
     setDialog("resume");
     action.mutate({ action: "preview" }, {
-      onSuccess: (data) => setPreview(data.preview),
+      onSuccess: (data) => {
+        if (data.preview) setPreview(data.preview);
+        else setPreviewError("Could not calculate the amount. Close this dialog and try again.");
+      },
       onError: (error) => setPreviewError(error instanceof Error ? error.message : "Could not calculate the amount"),
     });
   };
 
   const status = pause?.status ?? null;
+  const confirming = status === "scheduled" && pause?.pendingConfirmation;
   const description =
     status === "scheduled"
       ? `The pause starts on ${formatToLocalDate(pause!.startsAt)}. Everything works until then, and you can cancel it.`
@@ -160,12 +164,14 @@ export function WorkspacePauseCard({
         aside={
           status ? (
             <SettingsDotChip tone={status === "scheduled" ? "warning" : "neutral"}>
-              {status === "scheduled" ? "Scheduled" : status === "paused" ? "Paused" : "Resuming"}
+              {confirming ? "Confirming" : status === "scheduled" ? "Scheduled" : status === "paused" ? "Paused" : "Resuming"}
             </SettingsDotChip>
           ) : undefined
         }
       />
-      <p className="px-5 py-4 text-body-s text-muted-foreground">{description}</p>
+      <p className="px-5 py-4 text-body-s text-muted-foreground">
+        {confirming ? "Billing hasn’t confirmed the pause yet. Check again in a few minutes." : description}
+      </p>
       {status && status !== "resuming" ? (
         <p className="px-5 pb-4 text-body-s text-muted-foreground">{PAUSED_CHARGES}</p>
       ) : null}
@@ -208,7 +214,13 @@ export function WorkspacePauseCard({
           onOpenChange={(open) => !open && setDialog(null)}
           onConfirm={() =>
             preview &&
-            action.mutate({ action: "resume", quote: preview.quote }, { onSuccess: () => setDialog(null), onError: openResume })
+            action.mutate({ action: "resume", quote: preview.quote }, {
+              onSuccess: () => setDialog(null),
+              onError: (error) => {
+                setPreview(undefined);
+                setPreviewError(error.message);
+              },
+            })
           }
         />
       ) : null}
