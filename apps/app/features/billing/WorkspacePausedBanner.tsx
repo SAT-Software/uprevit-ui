@@ -16,7 +16,7 @@ export function WorkspacePausedBanner() {
   useEffect(() => {
     if (!data) return;
     if (previous.current !== undefined && previous.current !== paused) {
-      for (const key of ["user", "product-tab-data", "all-products", "workspace-export"]) {
+      for (const key of ["user", "product-tab-data", "all-products", "all-bookmarked-products", "workspace-export"]) {
         client.invalidateQueries({ queryKey: [key] });
       }
       client.invalidateQueries({ queryKey: ["billing", "summary"] });

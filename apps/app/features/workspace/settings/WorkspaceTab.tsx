@@ -321,7 +321,7 @@ function WorkspaceTab() {
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
       <WorkspaceForm key={workspace._id} workspace={workspace} readOnly={!canManageWorkspace} />
       <fieldset disabled={!canManageWorkspace} className="flex w-full min-w-0 shrink-0 flex-col gap-4 lg:w-98">
-        <WorkflowSettingsCard workspace={workspace} />
+        <WorkflowSettingsCard workspace={workspace} readOnly={!canManageWorkspace} />
         <SupportSettingsCard workspace={workspace} />
         {canManageWorkspace && <WorkspaceExportCard />}
       </fieldset>

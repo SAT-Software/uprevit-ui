@@ -5,7 +5,7 @@ import { useUpdateWorkspace } from "@/hooks/workspace/useUpdateWorkspace";
 import type { Workspace } from "@/types/workspace";
 import { SettingsCard, SettingsCardHeader } from "./SettingsPrimitives";
 
-export function WorkflowSettingsCard({ workspace }: { workspace: Workspace }) {
+export function WorkflowSettingsCard({ workspace, readOnly }: { workspace: Workspace; readOnly: boolean }) {
   const { mutate: updateWorkspace, isPending } = useUpdateWorkspace();
 
   return (
@@ -29,12 +29,13 @@ export function WorkflowSettingsCard({ workspace }: { workspace: Workspace }) {
           </p>
         </div>
         <WorkflowCompletionModeSelect
+          key={readOnly ? "readonly" : "editable"}
           id="default-workflow-completion"
           value={workspace.defaultWorkflowCompletionMode ?? "automatic"}
-          disabled={isPending}
-          onValueChange={(defaultWorkflowCompletionMode) =>
-            updateWorkspace({ defaultWorkflowCompletionMode })
-          }
+          disabled={readOnly || isPending}
+          onValueChange={(defaultWorkflowCompletionMode) => {
+            if (!readOnly) updateWorkspace({ defaultWorkflowCompletionMode });
+          }}
         />
       </div>
     </SettingsCard>
