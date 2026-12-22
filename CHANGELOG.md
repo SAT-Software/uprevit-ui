@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.0] - 2026-12-22
+
+### Added
+
+- Added a **Recently deleted** tab to Source files, where Admins and Users can restore deleted files and folders for 30 days.
+
+### Updated
+
+- Updated the Privacy Policy, Data Processing Agreement, and documentation to explain how long deleted source files are kept.
+- Updated monorepo package versions to `0.15.0`.
+
+### Fixed
+
+- Detected the real format of uploaded images, so a PNG or WebP named `.jpg` uploads correctly and unsupported formats are refused with a clear message.
+- Cleared old callouts when label artwork is replaced or removed.
+- Turned off deleting inside source folders linked to a product version that is in review, released, or obsolete, with a note to unlink the folder first.
+
 ## [0.14.0] - 2026-12-22
 
 ### Added
