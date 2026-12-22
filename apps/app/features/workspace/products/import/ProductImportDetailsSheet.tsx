@@ -95,7 +95,7 @@ export function ProductImportDetailsSheet({ row, onOpenChange, onCloseAutoFocus,
           ) : null}
           <SheetDescription className="sr-only">Review and fix what the import read for this product</SheetDescription>
         </SheetHeader>
-        {row && <ProductImportDetailsForm key={row.product.row} row={row} onPendingChange={setPending} onClose={() => onOpenChange(false)} {...props} />}
+        {row && <ProductImportDetailsForm key={row.product.row} row={row} onPendingChange={setPending} onClose={() => handleOpenChange(false)} {...props} />}
       </SheetContent>
     </Sheet>
   );
@@ -395,6 +395,7 @@ function ProductImportDetailsForm({
             <Button
               type="button"
               variant="outline"
+              disabled={saving}
               className={PRODUCT_CARD_ACTION_CLASS}
               onClick={() => (dirty ? setDraft(product) : onClose())}
             >

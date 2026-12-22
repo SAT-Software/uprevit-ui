@@ -30,14 +30,10 @@ type PendingOperation = {
   quantityDelta: number;
 };
 
-type AdjustableUsageMetric = Extract<
-  BillingUsageMetric,
-  "completed_export" | "upload_bytes"
->;
+type AdjustableUsageMetric = Extract<BillingUsageMetric, "completed_export">;
 
 const METRIC_LABELS: Record<AdjustableUsageMetric, string> = {
   completed_export: "Export",
-  upload_bytes: "Upload bytes",
 };
 
 export function DialogPlatformBillingOperations({
@@ -154,7 +150,6 @@ export function DialogPlatformBillingOperations({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="completed_export">Export</SelectItem>
-                        <SelectItem value="upload_bytes">Upload bytes</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

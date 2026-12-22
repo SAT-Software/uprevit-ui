@@ -8,6 +8,7 @@ import {
 } from "@/hooks/exports/useExportJobs";
 import { ExportJobFormat, ExportJobStatus, ExportJobSummary } from "@/types/export-job";
 import { toast } from "sonner";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 
 const TERMINAL_EXPORT_JOB_STATUSES: ExportJobStatus[] = ["completed", "failed"];
 
@@ -46,6 +47,7 @@ export function ExportJobNotifier({
 }) {
   const { data } = useGetExportJobs(resource, {}, { enabled });
   const { mutate: requestDownload } = useDownloadExportJob(resource);
+  const { canDownload } = useWorkspaceAccess();
 
   const mountedAtRef = useRef<number | null>(null);
   const previousStatusesRef = useRef<Record<string, ExportJobStatus>>({});
@@ -76,7 +78,7 @@ export function ExportJobNotifier({
       }
 
       if (job.status === "completed") {
-        toast.success(formatReadyMessage(job, resource), {
+        toast.success(formatReadyMessage(job, resource), canDownload ? {
           action: {
             label: "Download",
             onClick: () => {
@@ -103,7 +105,7 @@ export function ExportJobNotifier({
               );
             },
           },
-        });
+        } : undefined);
       }
 
       if (job.status === "failed") {
@@ -115,7 +117,7 @@ export function ExportJobNotifier({
       ...previousStatusesRef.current,
       ...Object.fromEntries(jobs.map((job) => [job.jobId, job.status])),
     };
-  }, [data, enabled, requestDownload, resource]);
+  }, [data, enabled, canDownload, requestDownload, resource]);
 
   return null;
 }

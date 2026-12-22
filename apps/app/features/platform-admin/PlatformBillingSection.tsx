@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { DialogEditPlatformBillingAccount } from "@/features/platform-admin/DialogEditPlatformBillingAccount";
 import { DialogEditPlatformWorkspaceFreezes } from "@/features/platform-admin/DialogEditPlatformWorkspaceFreezes";
+import { WorkspacePauseCard } from "@/features/billing/WorkspacePauseCard";
 import { DialogPlatformBillingOperations } from "@/features/platform-admin/DialogPlatformBillingOperations";
 import { PlatformBillingChip } from "@/features/platform-admin/PlatformAdminPrimitives";
 import { PlatformChargebeeSection } from "@/features/platform-admin/PlatformChargebeeSection";
@@ -359,21 +360,31 @@ export function PlatformBillingOverviewSection({
   if (!data) return <BillingLoadError error={error} onRetry={() => refetch()} />;
 
   return (
-    <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
-      <BillingAccountCard
-        data={data}
-        isPending={updateAccount.isPending}
-        onSave={async (input) => {
-          await updateAccount.mutateAsync(input);
-        }}
-      />
-      <WorkspaceFreezesCard
-        data={data}
-        isPending={updateFreezes.isPending}
-        onSave={async (input) => {
-          await updateFreezes.mutateAsync(input);
-        }}
-      />
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
+        <BillingAccountCard
+          data={data}
+          isPending={updateAccount.isPending}
+          onSave={async (input) => {
+            await updateAccount.mutateAsync(input);
+          }}
+        />
+        <WorkspaceFreezesCard
+          data={data}
+          isPending={updateFreezes.isPending}
+          onSave={async (input) => {
+            await updateFreezes.mutateAsync(input);
+          }}
+        />
+      </div>
+      {data.account.chargebee?.subscriptionId || data.freezes.pause ? (
+        <WorkspacePauseCard
+          key={data.freezes.pause?.status ?? "active"}
+          pause={data.freezes.pause ?? null}
+          canManage={!!data.account.chargebee?.subscriptionId}
+          actionPath={`/api/platform-admin/workspaces/${workspaceId}/pause`}
+        />
+      ) : null}
     </div>
   );
 }
@@ -391,7 +402,7 @@ export function PlatformBillingUsageSection({
 
   if (!hasAccount) {
     return (
-      <BillingUnavailable description="Create a billing account from the Overview tab to track seats, exports, and upload volume." />
+      <BillingUnavailable description="Create a billing account from the Overview tab to track seats, exports, and storage." />
     );
   }
 
@@ -412,7 +423,7 @@ export function PlatformBillingUsageSection({
       <SettingsCard>
         <SettingsCardHeader
           title="Usage corrections"
-          description="Correct recorded exports or upload bytes for the current billing period. Each adjustment is audited."
+          description="Correct recorded exports for the current billing period. Each adjustment is audited."
           aside={
             <DialogPlatformBillingOperations
               isAdjustmentPending={createAdjustment.isPending}

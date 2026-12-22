@@ -135,7 +135,7 @@ function BillingTab() {
                   value={account.usageLimits.exports.toLocaleString()}
                 />
                 <SettingsDetailRow
-                  label="Upload volume"
+                  label="Storage limit"
                   value={`${account.usageLimits.uploadGb.toLocaleString()} GB`}
                 />
                 <SettingsDetailRow

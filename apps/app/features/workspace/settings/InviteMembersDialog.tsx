@@ -2,8 +2,7 @@
 
 import { useId } from "react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
-import { useAuth } from "react-oidc-context";
-import { isAdminProfile } from "@/utils/isAdmin";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { cn } from "@uprevit/ui/lib/utils";
 import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { Button } from "@uprevit/ui/components/ui/button";
@@ -47,8 +46,7 @@ const EMPTY_USER = { name: "", email: "", access: "user" } as const;
 
 export function InviteMembersDialog() {
   const id = useId();
-  const auth = useAuth();
-  const isAdmin = isAdminProfile(auth.user?.profile);
+  const { canManageWorkspace } = useWorkspaceAccess();
 
   const { mutate: inviteMembersMutation, isPending } =
     useInviteWorkspaceMembers();
@@ -81,7 +79,7 @@ export function InviteMembersDialog() {
     });
   }
 
-  if (!isAdmin) return null;
+  if (!canManageWorkspace) return null;
 
   return (
     <Dialog>

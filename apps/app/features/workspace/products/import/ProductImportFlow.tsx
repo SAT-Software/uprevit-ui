@@ -12,7 +12,6 @@ import {
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { cn } from "@uprevit/ui/lib/utils";
-import { useAuth } from "react-oidc-context";
 import {
   HERO_CHIP_CLASS,
   PRIMARY_CTA_CLASS,
@@ -24,7 +23,7 @@ import { useCheckProductImport } from "@/hooks/product/useCheckProductImport";
 import { IMPORT_BATCH_SIZE, useImportProducts } from "@/hooks/product/useImportProducts";
 import { getErrorMessage } from "@/lib/api-error";
 import type { ImportCheckResult, ImportCreateResult, ImportedProduct, ImportProjectChoice, ImportWorkbook } from "@/types/product-import";
-import { isAdminProfile } from "@/utils/isAdmin";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { pluralize as plural } from "@/utils/pluralize";
 import { revalidateProduct } from "@/utils/product/product-import-fields";
 import { buildImportRows, importCheckInput, planKey, toImportPayload } from "@/utils/product/product-import-review";
@@ -35,8 +34,7 @@ import { IMPORT_EXAMPLE_URL, IMPORT_TEMPLATE_URL, ProductImportUpload } from "./
 type Loaded = { fileName: string; workbook: ImportWorkbook; check: ImportCheckResult };
 
 export function ProductImportFlow() {
-  const auth = useAuth();
-  const isAdmin = isAdminProfile(auth.user?.profile);
+  const { canManageWorkspace, isAdmin } = useWorkspaceAccess();
   const { mutateAsync: checkImport } = useCheckProductImport();
   const { importBatch, refreshLists } = useImportProducts();
 
@@ -169,7 +167,7 @@ export function ProductImportFlow() {
   const step = progress || results ? 2 : loaded ? 1 : 0;
 
   const header = (() => {
-    if (!isAdmin) return { description: "Create many Draft products at once from the Uprevit Excel template." };
+    if (!canManageWorkspace) return { description: "Create many Draft products at once from the Uprevit Excel template." };
     if (progress) return { description: "Creating your products as Drafts. Keep this page open." };
     if (results) return { description: "The import finished. Review what was created." };
     if (loaded) {
@@ -210,12 +208,12 @@ export function ProductImportFlow() {
     };
   })();
 
-  const body = !isAdmin ? (
+  const body = !canManageWorkspace ? (
     <section className={WORKSPACE_PANEL_CLASS}>
       <ProductCardEmptyState
         icon={LockIcon}
-        title="Only workspace admins can import products"
-        description="Ask a workspace admin to import the file, or to create the products for you."
+        title={isAdmin ? "Import unavailable" : "Only workspace admins can import products"}
+        description={isAdmin ? "Imports require an active workspace." : "Ask a workspace admin to import the file, or to create the products for you."}
       />
     </section>
   ) : progress ? (
@@ -264,7 +262,7 @@ export function ProductImportFlow() {
   return (
     <div className="flex min-w-0 flex-col">
       <ProductPageHeader title="Import products" description={header.description} actions={header.actions}>
-        {isAdmin && <ProductImportSteps current={step} />}
+        {canManageWorkspace && <ProductImportSteps current={step} />}
       </ProductPageHeader>
       <div className="flex flex-1 flex-col px-5 pt-4 pb-5">{body}</div>
     </div>

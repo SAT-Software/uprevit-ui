@@ -9,6 +9,7 @@ import {
   Bookmark01Icon,
   DoorOpenIcon,
   Download01Icon,
+  FolderZipIcon,
   FileDatabaseIcon,
   Archive02Icon,
   GitBranchIcon,
@@ -164,6 +165,12 @@ export default function DocsRootLayout({
                   type: "page",
                   url: "/docs/review-outputs/exports",
                   icon: <DocsIcon icon={Download01Icon} />,
+                },
+                {
+                  name: "Workspace export",
+                  type: "page",
+                  url: "/docs/review-outputs/workspace-export",
+                  icon: <DocsIcon icon={FolderZipIcon} />,
                 },
                 { type: "separator", name: "Library" },
                 {

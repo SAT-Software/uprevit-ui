@@ -54,6 +54,8 @@ import {
 } from "@/features/workspace/settings/SettingsPrimitives";
 import { SourceFileTypeIcon } from "@/features/workspace/source-files/SourceFilesPrimitives";
 import { useEnqueueAuditLogExport } from "@/hooks/audit-logs/useAuditLogExport";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
+import { useConfirmWorkspaceNotPaused } from "@/hooks/billing/useWorkspacePause";
 import { useGetAuditLogs } from "@/hooks/audit-logs/useGetAuditLogs";
 import { useGetExportJobs } from "@/hooks/exports/useExportJobs";
 import { useGetAllUsersByWorkspace } from "@/hooks/user/useGetAllUsersByWorkspace";
@@ -284,10 +286,12 @@ function AuditLogExportBanner({
   job: ExportJobSummary;
   onDismiss: () => void;
 }) {
+  const { canDownload } = useWorkspaceAccess();
+  const confirmNotPaused = useConfirmWorkspaceNotPaused();
   const status = exportStatus[job.status];
 
-  const download = () => {
-    if (!job.downloadUrl) return;
+  const download = async () => {
+    if (!job.downloadUrl || !(await confirmNotPaused())) return;
     const link = document.createElement("a");
     link.href = job.downloadUrl;
     link.download = job.fileName || "audit-log.csv";
@@ -319,7 +323,7 @@ function AuditLogExportBanner({
           ? (job.errorMessage ?? "Try exporting again.")
           : "Includes up to 10,000 recent events matching your filters."}
       </span>
-      {job.status === "completed" && job.downloadUrl ? (
+      {canDownload && job.status === "completed" && job.downloadUrl ? (
         <Button
           type="button"
           variant="outline"
@@ -337,7 +341,7 @@ function AuditLogExportBanner({
         onClick={onDismiss}
         className={cn(
           "size-8 shrink-0 rounded-md p-0 text-icon hover:bg-surface-hover hover:text-foreground",
-          !(job.status === "completed" && job.downloadUrl) && "ml-auto",
+          !(canDownload && job.status === "completed" && job.downloadUrl) && "ml-auto",
         )}
       >
         <Icon icon={Cancel01Icon} size={14} strokeWidth={1.8} />
@@ -454,6 +458,7 @@ function ActivityLogRowsSkeleton() {
 
 export function ActivityLogsPanel({ scopeType, scopeId }: ActivityLogsPanelProps) {
   const auth = useAuth();
+  const { canManageWorkspace } = useWorkspaceAccess();
   const workspaceId = auth.user?.profile?.workspaceId as string | undefined;
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -584,7 +589,7 @@ export function ActivityLogsPanel({ scopeType, scopeId }: ActivityLogsPanelProps
                       type="button"
                       variant="outline"
                       aria-label="Export CSV"
-                      disabled={exportBusy}
+                      disabled={!canManageWorkspace || exportBusy}
                       onClick={handleExport}
                       className={cn(TOOLBAR_ICON_BUTTON_CLASS, "[&_svg]:size-[26px]")}
                     >

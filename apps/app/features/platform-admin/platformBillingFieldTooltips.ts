@@ -15,9 +15,9 @@ export const BILLING_ACCOUNT_FIELD_TOOLTIPS = {
   seatMonths:
     "Full (Admin and User) and Approver seat limits for this workspace. Manager-only, invited and inactive members do not occupy seats.",
   exports:
-    "Completed product or report export limit for the current billing period. Only successfully completed export jobs count.",
+    "Completed product, workbook tab and report export limit for the current billing period. Audit log CSVs and workspace exports don't count.",
   uploadGb:
-    "Upload volume limit for the current billing period, in gigabytes. Based on bytes uploaded during the period; decimals such as 0.5 GB are supported.",
+    "Storage limit in gigabytes: the total size of files the workspace stores, including old versions. Decimals such as 0.5 GB are supported.",
 } as const;
 
 export const WORKSPACE_FREEZE_FIELD_TOOLTIPS = {
@@ -31,7 +31,7 @@ export const WORKSPACE_FREEZE_FIELD_TOOLTIPS = {
 
 export const BILLING_OPERATIONS_FIELD_TOOLTIPS = {
   adjustmentMetric:
-    "Which usage metric to correct: completed exports or raw upload bytes for the current billing period.",
+    "Adjust recorded exports for this billing period. Storage comes from daily readings; raise the storage limit to give a workspace more room.",
   adjustmentDelta:
     "Amount to add or subtract from the selected metric. Use negative values to reduce recorded usage.",
 } as const;

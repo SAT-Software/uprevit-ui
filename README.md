@@ -4,9 +4,9 @@ Uprevit is a medical device labeling documentation platform. This repository con
 
 ## Current Release
 
-**0.13.0 (Beta)** adds threaded workflow replies, editable product import reviews, export tracking on product pages, and workspace offboarding controls. It also improves session recovery and restores support for older workbooks.
+**0.14.0 (Beta)** adds full workspace exports and a workspace pause for linked subscriptions. It also shows storage as the files currently stored, makes audit log CSV exports free, and updates the pricing and legal pages.
 
-See [CHANGELOG.md](./CHANGELOG.md) for the full release notes. Use it with the matching `0.13.0` backend release.
+See [CHANGELOG.md](./CHANGELOG.md) for the full release notes. Use it with the matching `0.14.0` backend release.
 
 ## Monorepo Structure
 
@@ -191,7 +191,7 @@ Typical flow:
 5. Tag the deployed `main` commit as `vx.y.z`.
 6. Merge `main` back into `develop` after the release.
 
-Keep release versions aligned with `../uprevit-backend`. Merge and verify the backend release before the UI release. For this release, use `release/0.13.0` and create the `v0.13.0` tag after production verification.
+Keep release versions aligned with `../uprevit-backend`. Merge and verify the backend release before the UI release. For this release, use `release/0.14.0` and create the `v0.14.0` tag after production verification.
 
 After `main` deploys, fast-forward `demo` to the same `main` commit so both environments run the same SHA.
 

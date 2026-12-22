@@ -17,8 +17,12 @@ import { Label } from "@uprevit/ui/components/ui/label";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import { Switch } from "@uprevit/ui/components/ui/switch";
 import { SettingsCard, SettingsDotChip } from "@/features/workspace/settings/SettingsPrimitives";
+import { WorkspaceExportProgress } from "@/features/workspace/settings/WorkspaceExportCard";
+import { isActiveExportJob } from "@/hooks/exports/useExportJobs";
+import { WORKSPACE_EXPORT_LINK_REFRESH_INTERVAL } from "@/hooks/workspace/useWorkspaceExport";
 import { fetchPlatformAdmin } from "@/hooks/platform-admin/fetchPlatformAdmin";
 import { getErrorMessage } from "@/lib/api-error";
+import type { WorkspaceExport } from "@/types/export-job";
 import { OffboardingRequest, type DeletionRequest } from "./OffboardingRequest";
 
 type Policy = {
@@ -35,6 +39,8 @@ type Details = {
   deleteBy?: string;
   locked: boolean;
   policy: Policy;
+  contractEnded: boolean;
+  export: WorkspaceExport | null;
   requests: DeletionRequest[];
 };
 
@@ -207,6 +213,31 @@ function ContractTimeline({ data }: { data: Details }) {
   );
 }
 
+function CustomerExport({ data, pending, send, refresh }: Actions & { data: Details; refresh: () => Promise<WorkspaceExport | null> }) {
+  const active = !!data.export && isActiveExportJob(data.export.status);
+  return (
+    <SettingsCard className="gap-4 p-5">
+      <div className="min-w-0">
+        <h2 className="text-body-m font-semibold">Customer export</h2>
+        <p className="mt-1 text-body-s text-fg-secondary">
+          Exports departments, projects, products, the audit log and original uploads. Large exports are split into separate ZIP files. Workspace access stays blocked. When the export finishes, it is marked delivered and you get an email.
+        </p>
+      </div>
+      <WorkspaceExportProgress
+        data={data.export}
+        refresh={refresh}
+        action={
+          <Button variant="outline" disabled={pending || data.locked || active}
+            onClick={() => send({ action: "export" })}>
+            <Icon icon={FileExportIcon} aria-hidden />
+            {active ? "Exporting…" : data.export ? "Export again" : "Export workspace"}
+          </Button>
+        }
+      />
+    </SettingsCard>
+  );
+}
+
 export function PlatformOffboardingSection({ workspaceId }: { workspaceId: string }) {
   const auth = useAuth();
   const client = useQueryClient();
@@ -215,8 +246,12 @@ export function PlatformOffboardingSection({ workspaceId }: { workspaceId: strin
     queryKey: ["platform-admin", "offboarding", workspaceId, auth.user?.profile.sub],
     queryFn: ({ signal }) => fetchPlatformAdmin<Details | { deletedAt: string }>(path, { auth, signal }),
     retry: false,
-    refetchInterval: ({ state }) => state.data && "requests" in state.data
-      && state.data.requests.some((r) => ["preparing", "review", "queued"].includes(r.status)) ? 10000 : false,
+    refetchInterval: ({ state }) => {
+      if (!state.data || !("requests" in state.data)) return false;
+      if (state.data.requests.some((r) => ["preparing", "review", "queued"].includes(r.status))
+        || (!!state.data.export && isActiveExportJob(state.data.export.status))) return 5000;
+      return state.data.export?.downloadUrl ? WORKSPACE_EXPORT_LINK_REFRESH_INTERVAL : false;
+    },
   });
   const action = useMutation({
     mutationFn: (body: Record<string, unknown>) => fetchPlatformAdmin(path, { auth, method: "POST", body }),
@@ -255,10 +290,13 @@ export function PlatformOffboardingSection({ workspaceId }: { workspaceId: strin
     send: (input, done) => action.mutate(input, { onSuccess: () => {
       done?.();
       toast.success(input.action === "policy" ? "Safeguards saved" : input.action === "approve" ? "Approval recorded" :
-        input.action === "cancel" ? "Request cancelled" : input.action === "preview" ? "Preparing deletion preview" : "Request queued");
+        input.action === "cancel" ? "Request cancelled" : input.action === "preview" ? "Preparing deletion preview" :
+        input.action === "export" ? "Workspace export started" : "Request queued");
     } }),
   };
+  const exporting = !!data.export && isActiveExportJob(data.export.status);
   const blocked = data.policy.hold ? "Legal hold is active. All deletions are blocked." :
+    exporting ? "A customer export is running. Deletion unlocks when it is delivered." :
     data.policy.exportStatus === "requested" ? "Deliver the customer export and update safeguards before deleting this workspace." : null;
   return (
     <div className="@container grid gap-5 text-foreground">
@@ -266,6 +304,12 @@ export function PlatformOffboardingSection({ workspaceId }: { workspaceId: strin
         <ContractTimeline data={data} />
         <Safeguards data={data} {...actions} error={action.variables?.action === "policy" ? action.error : null} reset={() => action.variables?.action === "policy" && action.reset()} />
       </div>
+      {data.contractEnded && (
+        <CustomerExport data={data} {...actions} refresh={async () => {
+          const current = await query.refetch();
+          return current.isSuccess && "export" in current.data ? current.data.export : null;
+        }} />
+      )}
       {blocked && (
         <p role="status" className="flex items-start gap-2 rounded-lg bg-warning-soft p-3 text-body-s text-warning-strong">
           <Icon icon={Alert01Icon} className="mt-0.5 shrink-0" aria-hidden />{blocked}

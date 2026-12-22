@@ -41,7 +41,6 @@ import {
   type ListFilterColumn,
   useWorkspaceListQuery,
 } from "@/lib/workspace-list-query";
-import { isAdminProfile } from "@/utils/isAdmin";
 import { pluralize } from "@/utils/pluralize";
 import {
   Alert02Icon,
@@ -96,7 +95,6 @@ import { cn } from "@uprevit/ui/lib/utils";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { useAuth } from "react-oidc-context";
 
 const PRODUCTS_TABS = ["all", "bookmarked"] as const;
 type ProductsTab = (typeof PRODUCTS_TABS)[number];
@@ -149,9 +147,7 @@ function formatTimeOnly(isoDate?: string | Date | null) {
 }
 
 export default function ProductsPage() {
-  const auth = useAuth();
-  const isAdmin = isAdminProfile(auth.user?.profile);
-  const { canEdit: canExport } = useWorkspaceAccess();
+  const { canManageWorkspace, canEdit } = useWorkspaceAccess();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -512,9 +508,9 @@ export default function ProductsPage() {
         cell: ({ row }) => {
           const product = row.original;
           const capabilities = product.capabilities;
-          const canArchive = !!capabilities?.canArchive;
-          const canCreateVersion = !!capabilities?.canCreateVersion;
-          const isContentLocked = !capabilities?.canEdit;
+          const canArchive = canEdit && !!capabilities?.canArchive;
+          const canCreateVersion = canEdit && !!capabilities?.canCreateVersion;
+          const isContentLocked = !canEdit || !capabilities?.canEdit;
 
           return (
             <div
@@ -585,7 +581,7 @@ export default function ProductsPage() {
                         New version
                       </DropdownMenuItem>
                     ) : null}
-                    {canExport ? (
+                    {canEdit ? (
                       <DropdownMenuItem
                         className="gap-2 rounded-md text-body-s"
                         onSelect={() => {
@@ -674,7 +670,7 @@ export default function ProductsPage() {
         },
       },
     ],
-    [canExport],
+    [canEdit],
   );
 
   const table = useReactTable<ProductListItem>({
@@ -728,7 +724,7 @@ export default function ProductsPage() {
         </div>
         <div className="relative flex shrink-0 items-center gap-2">
           <ExportJobsSheet resource="products" />
-          {isAdmin ? (
+          {canManageWorkspace ? (
             <Button
               asChild
               variant="outline"

@@ -2,7 +2,7 @@
 title: Data Processing Agreement
 shortTitle: DPA
 description: How Uprevit processes Customer Personal Data on your organization's behalf, including sub-processors, security measures, and international transfers.
-lastUpdated: "2026-12-01"
+lastUpdated: "2026-12-22"
 order: 3
 ---
 
@@ -101,7 +101,7 @@ Website-only, documentation, and uptime monitoring services (website analytics, 
 - **Files.** Uploads and downloads use short-lived signed links. Storage buckets block public access.
 - **Secrets.** Keys and credentials are kept out of our code, in managed secret storage and encrypted deployment configuration.
 - **Monitoring.** Errors and uptime are monitored. Error reporting strips query parameters and record IDs from page addresses, and redacts email addresses and quoted text from server error messages.
-- **Retention.** Server and security logs are kept for up to 12 months. Export files are deleted automatically within 2 days.
+- **Retention.** Server and security logs are kept for up to 12 months. Export files are scheduled for automatic deletion one day after they are created. Removal is not guaranteed at an exact time and may take longer.
 - **Development.** Code changes go through pull requests with automated review and checks, and are deployed through automated pipelines.
 - **People.** Everyone with access to Customer Personal Data is bound by confidentiality.
 

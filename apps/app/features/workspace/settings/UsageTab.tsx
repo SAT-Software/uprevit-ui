@@ -18,6 +18,8 @@ import { cn } from "@uprevit/ui/lib/utils";
 import { ErrorState } from "@/components/common/ErrorState";
 import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { useGetBillingSummary } from "@/hooks/billing/useGetBillingSummary";
+import { useGetWorkspacePause } from "@/hooks/billing/useWorkspacePause";
+import { WorkspacePauseCard } from "@/features/billing/WorkspacePauseCard";
 import { useUpdateBillingPreferences } from "@/hooks/billing/useUpdateBillingPreferences";
 import type {
   EnforcementMode,
@@ -46,7 +48,7 @@ const METRICS = [
   { key: "seats", label: "Full seats", unit: "seats" },
   { key: "approverSeats", label: "Approver seats", unit: "seats" },
   { key: "exports", label: "Monthly exports", unit: "exports" },
-  { key: "uploadGb", label: "Upload volume", unit: "GB" },
+  { key: "uploadGb", label: "Storage", unit: "GB" },
 ] as const;
 
 const ENFORCEMENT_LABELS: Record<EnforcementMode, string> = {
@@ -98,7 +100,9 @@ function UsageAlert({ summary }: { summary: WorkspaceBillingSummary }) {
         {formatAmount(top.metric.used)} of {formatAmount(top.metric.limit)} used
         {top.metric.overLimit
           ? ""
-          : ` · ${formatAmount(remaining)} remaining before ${periodEnd}`}
+          : top.key === "uploadGb"
+            ? ` · ${formatAmount(remaining)} GB remaining`
+            : ` · ${formatAmount(remaining)} remaining before ${periodEnd}`}
       </span>
       <span className="ml-auto text-label leading-4 text-muted-foreground">
         {!summary.limitsEnabled
@@ -203,7 +207,7 @@ export function BillingCycleProgress({
           <span className="font-medium text-foreground">Day {elapsedDays}</span> of{" "}
           {totalDays}
         </span>
-        <span>Resets {formatToLocalDate(end)}</span>
+        <span>Cycle ends {formatToLocalDate(end)}</span>
       </div>
       <SettingsMeter percent={(elapsedDays / totalDays) * 100} />
     </div>
@@ -270,11 +274,11 @@ export function BillingCycleCard({ summary }: { summary: WorkspaceBillingSummary
           footer={remainingLabel(limitStatus.exports, "remaining")}
         />
         <UsageMetricCell
-          label="Upload volume"
+          label="Storage"
           metric={limitStatus.uploadGb}
           value={uploadVolume.primary}
           unit="GB"
-          footer={`${uploadVolume.secondary} used`}
+          footer={`${uploadVolume.secondary} stored`}
         />
         </div>
       </div>
@@ -284,9 +288,11 @@ export function BillingCycleCard({ summary }: { summary: WorkspaceBillingSummary
 
 function LimitEnforcementCard({
   summary,
+  readOnly,
   onSaved,
 }: {
   summary: WorkspaceBillingSummary;
+  readOnly: boolean;
   onSaved: () => Promise<unknown>;
 }) {
   const id = useId();
@@ -322,7 +328,7 @@ function LimitEnforcementCard({
     <SettingsCard className="flex-1">
       <SettingsCardHeader
         title="Limit enforcement"
-        description="Configure export and upload thresholds for the current billing cycle."
+        description="Set limits for monthly exports and total workspace storage."
       />
       <SettingsFieldRow
         label="Enforcement mode"
@@ -332,7 +338,7 @@ function LimitEnforcementCard({
         <Select
           value={enforcementMode}
           onValueChange={(value) => setEnforcementMode(value as EnforcementMode)}
-          disabled={isSaving}
+          disabled={readOnly || isSaving}
         >
           <SelectTrigger
             id={`${id}-mode`}
@@ -350,8 +356,8 @@ function LimitEnforcementCard({
         </Select>
       </SettingsFieldRow>
       <SettingsFieldRow
-        label="Monthly thresholds"
-        description="Applies to exports and file uploads."
+        label="Usage limits"
+        description="Export counts reset monthly. Stored files continue to count across billing cycles."
         htmlFor={`${id}-exports`}
         className="border-b-0"
       >
@@ -367,8 +373,8 @@ function LimitEnforcementCard({
             },
             {
               id: `${id}-upload`,
-              label: "Upload limit in GB",
-              suffix: "GB / mo",
+              label: "Storage limit in GB",
+              suffix: "GB",
               value: uploadGbLimit,
               step: 0.1,
               onChange: setUploadGbLimit,
@@ -382,7 +388,7 @@ function LimitEnforcementCard({
                 step={field.step}
                 aria-label={field.label}
                 value={field.value}
-                disabled={isSaving}
+                disabled={readOnly || isSaving}
                 onChange={(event) => field.onChange(event.target.value)}
                 className={cn(SETTINGS_INPUT_CLASS, "pr-[84px] tabular-nums")}
               />
@@ -394,7 +400,7 @@ function LimitEnforcementCard({
         </div>
         {!limitsValid ? (
           <p className="text-label text-destructive md:text-right">
-            Enter a whole number of exports and a non-negative upload limit.
+            Enter a whole number of exports and a non-negative storage limit.
           </p>
         ) : null}
       </SettingsFieldRow>
@@ -405,7 +411,7 @@ function LimitEnforcementCard({
         <Button
           type="button"
           onClick={savePreferences}
-          disabled={!dirty || !limitsValid || isSaving}
+          disabled={readOnly || !dirty || !limitsValid || isSaving}
           className={cn(PRIMARY_CTA_CLASS, SETTINGS_FOOTER_BUTTON_CLASS)}
         >
           {isSaving ? <Spinner className="size-3.5" /> : null}
@@ -431,7 +437,7 @@ function SsoCard({ enabled }: { enabled: boolean }) {
       <p className="px-5 py-4 text-body-s leading-5 text-muted-foreground">
         {enabled
           ? "Members sign in through your identity provider, so workspace access follows your company accounts."
-          : "Add SSO to let members sign in through your identity provider. Contact Uprevit support to enable it."}
+          : "SSO is available by arrangement. Contact Uprevit support to confirm setup before adding it."}
       </p>
       <SettingsCardFooter className="justify-start border-t border-separator">
         <span className="text-label leading-4 text-muted-foreground">
@@ -444,6 +450,8 @@ function SsoCard({ enabled }: { enabled: boolean }) {
 
 function UsageTab() {
   const { data, isPending, isError, error, refetch } = useGetBillingSummary();
+  const pauseQuery = useGetWorkspacePause();
+  const pauseData = pauseQuery.data;
   const [formKey, setFormKey] = useState(0);
 
   if (isPending) {
@@ -492,6 +500,7 @@ function UsageTab() {
         <LimitEnforcementCard
           key={formKey}
           summary={data}
+          readOnly={!pauseQuery.isSuccess || pauseData?.pause?.status === "paused" || pauseData?.pause?.status === "resuming"}
           onSaved={async () => {
             await refetch();
             setFormKey((key) => key + 1);
@@ -499,6 +508,20 @@ function UsageTab() {
         />
         <SsoCard enabled={data.addOns.ssoEnabled} />
       </div>
+      {pauseQuery.isError ? (
+        <ErrorState
+          icon={AlertCircleIcon}
+          title="Could not check workspace status"
+          description="Check the status again before changing the workspace or its billing settings."
+          onRetry={() => pauseQuery.refetch()}
+        />
+      ) : pauseData && (data.account.chargebee?.subscriptionId || pauseData.pause) ? (
+        <WorkspacePauseCard
+          key={pauseData.pause?.status ?? "active"}
+          pause={pauseData.pause}
+          canManage={pauseData.canManage && !!data.account.chargebee?.subscriptionId}
+        />
+      ) : null}
     </div>
   );
 }

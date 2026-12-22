@@ -19,6 +19,7 @@ import { useGetProductTabData } from "@/hooks/product/useGetProductTabData";
 import { useProductAccess } from "@/hooks/product/useProductAccess";
 import { useExportWorkbookTab } from "@/hooks/product/useExportWorkbookTab";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
+import { useConfirmWorkspaceNotPaused } from "@/hooks/billing/useWorkspacePause";
 import { getErrorMessage } from "@/lib/api-error";
 import { toast } from "sonner";
 import { Spinner } from "@uprevit/ui/components/ui/spinner";
@@ -78,7 +79,9 @@ export function ProductWorkbookTabPage({
   nextVersionWorkbook,
 }: ProductWorkbookTabPageProps) {
   const { lockedMessage } = useProductAccess();
-  const { canEdit: canExport } = useWorkspaceAccess();
+  const { canEdit, canDownload } = useWorkspaceAccess();
+  const canExport = canEdit && canDownload;
+  const confirmNotPaused = useConfirmWorkspaceNotPaused();
   const { mutate: exportTab, isPending: isExportPending } = useExportWorkbookTab();
   const { data: productInfo } = useGetProductTabData(
     productId,
@@ -247,7 +250,9 @@ export function ProductWorkbookTabPage({
                     </DropdownMenuLabel>
                   )}
                   <DropdownMenuItem
-                    onSelect={() => instantExportRef.current?.()}
+                    onSelect={async () => {
+                      if (await confirmNotPaused()) instantExportRef.current?.();
+                    }}
                   >
                     <span>Download Excel (instant)</span>
                     <span className="ml-auto font-ui tabular-nums text-[11px] text-faint-foreground">

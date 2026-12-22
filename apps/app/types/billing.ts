@@ -10,7 +10,8 @@ export type EnforcementMode = "overage" | "block";
 export type BillingUsageMetric =
   | "activated_seat_month"
   | "completed_export"
-  | "upload_bytes";
+  | "upload_bytes"
+  | "stored_bytes";
 
 export type UsageLimits = {
   seats: number;
@@ -101,10 +102,31 @@ export type WorkspaceBillingSummary = {
   freezes?: WorkspaceFreezes | null;
 };
 
+export type WorkspacePause = {
+  status: "scheduled" | "paused" | "resuming";
+  pendingConfirmation?: boolean;
+  requestedAt: string;
+  requestedBy: "workspace_admin" | "platform_admin";
+  startsAt: string;
+};
+
+export type WorkspacePauseAction = "request" | "cancel" | "preview" | "resume";
+
+export type WorkspaceResumePreview = {
+  currencyCode: string | null;
+  amountDue: number | null;
+  credits: number | null;
+  discountsForSupport: number;
+  quote: string;
+  nextBillingAt: string | null;
+  seats: { full: number; approver: number };
+};
+
 export type WorkspaceFreezes = {
   usageFreeze: { enabled: boolean; updatedAt: string | null };
   accessFreeze: { enabled: boolean; updatedAt: string | null };
   endedAt: string | null;
+  pause?: WorkspacePause | null;
 };
 
 export type WorkspaceFreezesInput = {
@@ -126,6 +148,7 @@ export type UsageEventSource =
   | "user_activation"
   | "export_job"
   | "upload_commit"
+  | "storage_snapshot"
   | "platform_adjustment";
 
 export type UsageEventMetric = BillingUsageMetric;

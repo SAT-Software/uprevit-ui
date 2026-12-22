@@ -26,19 +26,19 @@ const PRICING_FAQS: FAQItem[] = [
     id: "what-counts-as-export",
     question: "What counts as an export?",
     answer:
-      "An export is one completed PDF or XLSX product dossier or report export job. Exports are metered per completed file, so you pay nothing in months you don't run them.",
+      "You pay once for each completed export of a product PDF, a Product Specifications or Operational Parameters tab, or a report. Downloading it again is free, and so are instant Excel downloads, audit log CSVs and full workspace exports.",
   },
   {
     id: "how-storage-calculated",
     question: "How are stored files calculated?",
     answer:
-      "Stored files cover source files, artwork and attachments kept in your workspace. Storage is measured once a month on your billing date and billed per GB, with no extra fee for uploading or viewing files.",
+      "Stored files cover source files, artwork, images and attachments kept in your workspace, including older images that have been replaced. Storage is measured daily, and each day counts toward the monthly price per GB. Uploading and viewing files cost nothing extra.",
   },
   {
     id: "how-billing-works",
     question: "How does billing work?",
     answer:
-      "Plans are quoted for your team and billed monthly on one clear invoice covering your platform fee, seats and any metered usage or optional add-ons like SSO.",
+      "Plans are quoted for your team and billed monthly on one clear invoice covering your platform fee, seats and any metered usage or optional add-ons. SSO is available by arrangement. Contact us to confirm setup before adding it.",
   },
   {
     id: "when-talk-to-us",

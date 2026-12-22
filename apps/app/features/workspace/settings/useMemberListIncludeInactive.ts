@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useGetWorkspace } from "@/hooks/workspace/useGetWorkspace";
-import { isAdminProfile } from "@/utils/isAdmin";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { useAuth } from "react-oidc-context";
 import { getResponseError } from "@/lib/api-error";
 import { toast } from "sonner";
@@ -11,7 +11,7 @@ import { toast } from "sonner";
 export function useMemberListIncludeInactive() {
   const auth = useAuth();
   const queryClient = useQueryClient();
-  const isAdmin = isAdminProfile(auth.user?.profile);
+  const { isAdmin, canManageWorkspace } = useWorkspaceAccess();
   const { data: workspaceData } = useGetWorkspace();
 
   const workspace = workspaceData?.workspace;
@@ -32,7 +32,7 @@ export function useMemberListIncludeInactive() {
     async (next: boolean) => {
       setIncludeInactive(next);
 
-      if (!isAdmin || !workspaceId) return;
+      if (!canManageWorkspace || !workspaceId) return;
 
       try {
         if (!accessToken) return;
@@ -63,11 +63,12 @@ export function useMemberListIncludeInactive() {
         toast.error(message);
       }
     },
-    [accessToken, isAdmin, queryClient, workspaceId],
+    [accessToken, canManageWorkspace, queryClient, workspaceId],
   );
 
   return {
     isAdmin,
+    canManageWorkspace,
     includeInactive: isAdmin ? includeInactive : false,
     toggleIncludeInactive,
   };

@@ -308,7 +308,7 @@ export function MembersTable({ mode }: { mode: MembersTableMode }) {
     allowedSortFields: USER_SORT_OPTIONS.map((option) => option.value),
     filterColumns,
   });
-  const { isAdmin, includeInactive, toggleIncludeInactive } =
+  const { isAdmin, canManageWorkspace, includeInactive, toggleIncludeInactive } =
     useMemberListIncludeInactive();
   const [statusView, setStatusView] = useState<StatusView>("all");
 
@@ -341,10 +341,10 @@ export function MembersTable({ mode }: { mode: MembersTableMode }) {
     () =>
       getColumns({
         mode,
-        isAdmin,
+        isAdmin: canManageWorkspace,
         currentUserSub: auth.user?.profile?.sub,
       }),
-    [auth.user?.profile?.sub, isAdmin, mode],
+    [auth.user?.profile?.sub, canManageWorkspace, mode],
   );
 
   const sorting = useMemo<SortingState>(
