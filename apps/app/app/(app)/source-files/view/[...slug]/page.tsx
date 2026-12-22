@@ -284,7 +284,7 @@ function NestedFolderSkeleton() {
 export default function ProductSourceFilesPage() {
   const params = useParams<{ slug?: string[] }>();
   const folderId = params?.slug?.[0] ?? "";
-  const deleteSourceFile = useDeleteSourceFiles(folderId);
+  const deleteSourceFile = useDeleteSourceFiles();
   const { mutate: toggleBookmark, isPending: isTogglingBookmark } =
     useToggleBookmarkSourceFilesFolder();
   const { canEdit, canDownload } = useWorkspaceAccess();
@@ -936,7 +936,6 @@ export default function ProductSourceFilesPage() {
           <DialogDeleteSourceFilesFolder
             id={currentFolder._id}
             folderName={currentFolder.name}
-            folderId={folderId}
             redirectTo={
               currentParentId
                 ? `/source-files/view/${currentParentId}`

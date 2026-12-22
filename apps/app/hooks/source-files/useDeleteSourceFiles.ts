@@ -2,8 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
 import { getErrorMessage, getResponseError } from "@/lib/api-error";
+import { invalidateSourceFiles } from "@/lib/invalidateSourceFiles";
 
-export function useDeleteSourceFiles(slug: string) {
+export function useDeleteSourceFiles() {
   const queryClient = useQueryClient();
   const auth = useAuth();
 
@@ -26,19 +27,9 @@ export function useDeleteSourceFiles(slug: string) {
       }
       return res.json().catch(() => null);
     },
-    onSuccess: (data, variables) => {
+    onSuccess: () => {
       toast.success("Source files deleted successfully");
-      console.log(data);
-      console.log(variables);
-      queryClient.invalidateQueries({
-        queryKey: ["source-files-folder", slug],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["source-files-folders"],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["source-files-folders-infinite"],
-      });
+      invalidateSourceFiles(queryClient);
     },
     onError: (error) => {
       const message = getErrorMessage(error, "Failed to delete source files");
