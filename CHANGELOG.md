@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.0] - 2026-12-22
+
+### Added
+
+- Added full workspace exports in Settings and platform admin Offboarding, with progress, an expiry time, and separate downloads for large workspaces.
+- Added pausing and resuming for workspaces with a linked subscription, with a banner while the workspace is paused.
+- Added a guide to exporting a workspace.
+- Published the manual vs automatic medical device label comparison guide on the marketing blog.
+
+### Updated
+
+- Changed storage usage and limits to show the files currently stored instead of monthly uploads.
+- Made audit log CSV exports free, and updated the pricing page, billing cards, and documentation to match.
+- Updated the Terms of Service, Privacy Policy, and Data Processing Agreement for usage charges, paused workspaces, and export file deletion.
+- Marked single sign-on as available by arrangement.
+- Updated monorepo package versions to `0.14.0`.
+
+### Fixed
+
+- Blocked discarding an import while a plan number is still being checked.
+
 ## [0.13.0] - 2026-12-18
 
 ### Added
