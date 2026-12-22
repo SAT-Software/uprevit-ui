@@ -116,17 +116,6 @@ export default function DialogEditLabelTag({
       }
       setUploadingImage(false);
 
-      const nextImage = removeLabelTagImage
-        ? ""
-        : newLabelTagImage
-          ? ""
-          : labelTag.image || "";
-      const nextKey = removeLabelTagImage
-        ? ""
-        : newLabelTagImage
-          ? (uploadedImageKey ?? "")
-          : (labelTag.key ?? "");
-
       const editLabelTagData = {
         id: productId,
         action: "update_label_tags",
@@ -136,8 +125,9 @@ export default function DialogEditLabelTag({
           name: data.name,
           description: data.description,
           type: data.type,
-          image: nextImage,
-          key: nextKey,
+          ...(removeLabelTagImage || newLabelTagImage
+            ? { image: "", key: uploadedImageKey ?? "" }
+            : {}),
           ...(uploadedImageSizeBytes
             ? { sizeBytes: uploadedImageSizeBytes }
             : {}),

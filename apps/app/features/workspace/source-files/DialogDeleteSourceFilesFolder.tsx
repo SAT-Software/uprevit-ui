@@ -48,11 +48,9 @@ export default function DialogDeleteSourceFilesFolder({
   const deleteFolder = useDeleteSourceFilesFolder({ redirectTo });
   const disabled = value !== folderName || deleteFolder.isPending;
 
-  async function handleConfirm() {
+  function handleConfirm() {
     if (disabled) return;
-    await deleteFolder.mutateAsync(id);
-    setOpen(false);
-    setValue("");
+    deleteFolder.mutate(id, { onSuccess: () => handleOpenChange(false) });
   }
 
   function handleOpenChange(nextOpen: boolean) {

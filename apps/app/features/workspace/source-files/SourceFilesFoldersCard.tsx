@@ -66,6 +66,7 @@ function FolderContextMenu({
   onToggleBookmark,
   onEdit,
   onDelete,
+  deletionBlocked,
   onOpenChange,
 }: {
   folder: SourceFilesFolder;
@@ -75,6 +76,7 @@ function FolderContextMenu({
   onToggleBookmark: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  deletionBlocked?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
   const router = useRouter();
@@ -176,6 +178,7 @@ function FolderContextMenu({
             <DropdownMenuItem
               variant="destructive"
               className="h-[30px] gap-2 rounded-sm px-2 text-[12.5px] text-destructive focus:text-destructive"
+              disabled={deletionBlocked}
               onSelect={onDelete}
             >
               <Icon icon={Delete02Icon} size={13} strokeWidth={1.8} />
@@ -327,11 +330,13 @@ function SourceFilesFoldersCard({
 
 export function SourceFilesSubfolderCards({
   folders,
+  deletionBlocked,
   parentFolderId,
   bookmarkedFolderIds,
 }: {
   folders: SourceFilesFolder[];
   parentFolderId: string;
+  deletionBlocked?: boolean;
   bookmarkedFolderIds?: Set<string>;
 }) {
   const { mutate: toggleBookmark } = useToggleBookmarkSourceFilesFolder();
@@ -416,6 +421,7 @@ export function SourceFilesSubfolderCards({
                   canEdit={canEdit}
                   onToggleBookmark={() => handleToggleBookmark(folder._id)}
                   onEdit={() => setFolderToEdit(folder)}
+                  deletionBlocked={deletionBlocked}
                   onDelete={() => setFolderToDelete(folder)}
                   onOpenChange={(nextOpen) =>
                     setOpenMenuFolderId(nextOpen ? folder._id : null)

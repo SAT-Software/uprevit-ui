@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "react-oidc-context";
 import { getResponseError } from "@/lib/api-error";
+import { imageContentType } from "@/utils/image-content-type";
 import { redactUrl } from "@/lib/posthog/redactUrl";
 import { useSupportConversationsClient } from "@/hooks/support/useSupportConversations";
 import type { SupportConfig, SupportDraft } from "@/types/support";
@@ -21,6 +22,8 @@ const CATEGORY_LABELS: Record<SupportDraft["category"], string> = {
 };
 
 async function uploadSupportImage(file: File, accessToken: string, checkCurrent: () => void) {
+  const contentType = await imageContentType(file);
+  checkCurrent();
   const headers = {
     Authorization: `Bearer ${accessToken}`,
     "Content-Type": "application/json",
@@ -29,7 +32,7 @@ async function uploadSupportImage(file: File, accessToken: string, checkCurrent:
   const createResponse = await fetch("/api/support/attachments", {
     method: "POST",
     headers,
-    body: JSON.stringify({ contentType: file.type, sizeBytes: file.size }),
+    body: JSON.stringify({ contentType, sizeBytes: file.size }),
   });
   if (!createResponse.ok) {
     throw await getResponseError(createResponse, `Could not upload ${file.name}.`);

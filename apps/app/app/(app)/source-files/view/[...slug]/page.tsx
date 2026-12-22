@@ -343,6 +343,10 @@ export default function ProductSourceFilesPage() {
     | SourceFilesFolder
     | undefined;
   const linkedProduct = currentFolder?.linked_product ?? null;
+  const deletionBlocked =
+    linkedProduct?.status === "in_review" ||
+    linkedProduct?.status === "released" ||
+    linkedProduct?.status === "obsolete";
   const currentParentId =
     currentFolder?.parentId ?? currentFolder?.parent_id ?? null;
 
@@ -562,6 +566,12 @@ export default function ProductSourceFilesPage() {
                 </span>
               ) : null}
             </div>
+            {canEdit && deletionBlocked ? (
+              <p className="text-sm text-muted-foreground">
+                Unlink the folder from {linkedProduct.product_name} before
+                deleting it or its contents.
+              </p>
+            ) : null}
           </div>
 
           <div className="relative flex shrink-0 flex-wrap items-center gap-2">
@@ -687,6 +697,7 @@ export default function ProductSourceFilesPage() {
                       <DropdownMenuItem
                         variant="destructive"
                         className="h-[30px] gap-2 rounded-sm px-2 text-[12.5px] text-destructive focus:text-destructive"
+                        disabled={deletionBlocked}
                         onSelect={() => setDeleteDialogOpen(true)}
                       >
                         <Icon icon={Delete02Icon} size={13} strokeWidth={1.8} />
@@ -893,6 +904,7 @@ export default function ProductSourceFilesPage() {
                 </div>
                 <SourceFilesSubfolderCards
                   folders={filteredSubfolders}
+                  deletionBlocked={deletionBlocked}
                   parentFolderId={folderId}
                   bookmarkedFolderIds={allBookmarkedIds}
                 />
@@ -915,7 +927,7 @@ export default function ProductSourceFilesPage() {
                   onPreviewImage={(url, name, sizeBytes) =>
                     setPreviewImage({ url, name, sizeBytes })
                   }
-                  onDelete={canEdit ? setFileIdToDelete : undefined}
+                  onDelete={canEdit && !deletionBlocked ? setFileIdToDelete : undefined}
                   onDownload={canDownload ? handleDownloadFile : undefined}
                 />
               </section>
