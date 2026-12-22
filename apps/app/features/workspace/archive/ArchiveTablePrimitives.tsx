@@ -124,7 +124,7 @@ export function ArchiveRestoreButton({
   isLoading,
   onClick,
 }: {
-  entityLabel: "department" | "project" | "product";
+  entityLabel: "department" | "project" | "product" | "folder" | "file";
   isAdmin: boolean;
   isLoading: boolean;
   onClick: () => void;

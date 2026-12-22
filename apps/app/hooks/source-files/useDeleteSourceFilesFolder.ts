@@ -3,11 +3,11 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
 import { getErrorMessage, getResponseError } from "@/lib/api-error";
+import { invalidateSourceFiles } from "@/lib/invalidateSourceFiles";
 
-export function useDeleteSourceFilesFolder(
-  folderId?: string,
-  options?: { redirectTo?: string | null },
-) {
+export function useDeleteSourceFilesFolder(options?: {
+  redirectTo?: string | null;
+}) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const auth = useAuth();
@@ -38,23 +38,7 @@ export function useDeleteSourceFilesFolder(
         router.push(redirectTo);
       }
       toast.success("Source files folder deleted successfully");
-
-      queryClient.invalidateQueries({
-        queryKey: ["source-files-folders"],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["source-files-folders-infinite"],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ["source-files-folder", folderId],
-      });
-
-      queryClient.invalidateQueries({
-        predicate: (query) =>
-          Array.isArray(query.queryKey) &&
-          query.queryKey[0] === "bookmarked-source-files-folders",
-      });
+      invalidateSourceFiles(queryClient);
     },
     onError: (error) => {
       const message = getErrorMessage(error, "Failed to delete source files folder");

@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
 import { getErrorMessage, getResponseError } from "@/lib/api-error";
+import { imageContentType } from "@/utils/image-content-type";
 
 interface S3SignedUrlRequest {
   file: File;
@@ -16,13 +17,6 @@ type S3UploadScope =
   | "product-assets"
   | "source-files"
   | "workflow-attachments";
-
-const PRODUCT_ASSET_CONTENT_TYPES = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/gif",
-]);
 
 const SOURCE_FILE_EXTRA_CONTENT_TYPES = new Set([
   "application/pdf",
@@ -41,11 +35,6 @@ const SOURCE_FILE_EXTRA_CONTENT_TYPES = new Set([
 ]);
 
 const EXTENSION_CONTENT_TYPE_MAP: Record<string, string> = {
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  webp: "image/webp",
-  gif: "image/gif",
   pdf: "application/pdf",
   xls: "application/vnd.ms-excel",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -71,17 +60,6 @@ const resolveContentType = (file: File, providedType?: string): string => {
   return EXTENSION_CONTENT_TYPE_MAP[extension] ?? "";
 };
 
-const isAllowedContentType = (
-  contentType: string,
-  uploadScope: S3UploadScope,
-) => {
-  if (PRODUCT_ASSET_CONTENT_TYPES.has(contentType)) return true;
-  if (uploadScope === "source-files") {
-    return SOURCE_FILE_EXTRA_CONTENT_TYPES.has(contentType);
-  }
-  return false;
-};
-
 export function useUploadFilesToS3() {
   const auth = useAuth();
 
@@ -98,11 +76,12 @@ export function useUploadFilesToS3() {
         throw new Error("User is not authenticated");
       }
 
-      const resolvedContentType = resolveContentType(file, contentType);
-
-      if (!isAllowedContentType(resolvedContentType, uploadScope)) {
-        throw new Error(`Unsupported file type: ${file.name}`);
-      }
+      const declaredType = resolveContentType(file, contentType);
+      const resolvedContentType =
+        uploadScope === "source-files" &&
+        SOURCE_FILE_EXTRA_CONTENT_TYPES.has(declaredType)
+          ? declaredType
+          : await imageContentType(file);
 
       const presignRequestBody = {
         fileName: file.name,
