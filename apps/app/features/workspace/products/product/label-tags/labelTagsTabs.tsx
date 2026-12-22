@@ -105,6 +105,9 @@ type PendingSaveCompletion = {
   reject: (error: Error) => void;
 };
 
+const artworkId = (item: LabelTagItem) =>
+  item.key || item.image?.split("?")[0] || "";
+
 function dataUrlToBlob(dataUrl: string): Blob {
   const commaIndex = dataUrl.indexOf(",");
   if (commaIndex === -1) {
@@ -138,18 +141,12 @@ export default function LabelTagsTabs({
   const [activeLabelIndexByTab, setActiveLabelIndexByTab] = useState<
     Record<string, number>
   >({});
-  const [annotations, setAnnotations] = useState<
-    Record<string, AnnotationState>
-  >({});
-
-  const [renderItem, setRenderItem] = useState<{
-    id: string;
-    image: string;
-  } | null>(null);
+  const [rendering, setRendering] = useState(false);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [pendingSave, setPendingSave] = useState<{
     itemId: string;
     itemImage: string;
+    artworkKey?: string;
     annotation: AnnotationState;
   } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -174,6 +171,20 @@ export default function LabelTagsTabs({
   if (previousLabelTags !== labelTagsData) {
     setPreviousLabelTags(labelTagsData);
     setSavedAnnotations({});
+    const previousArtwork = new Map(
+      previousLabelTags.map((item) => [item._id, artworkId(item)]),
+    );
+    const unchanged = new Set(
+      labelTagsData
+        .filter((item) => previousArtwork.get(item._id) === artworkId(item))
+        .map((item) => item._id),
+    );
+    setCurrentEditorState((current) =>
+      Object.fromEntries(Object.entries(current).filter(([id]) => unchanged.has(id))),
+    );
+    if (lastSavedItemId && !unchanged.has(lastSavedItemId)) {
+      setLastSavedItemId(null);
+    }
   }
   const [unsavedDialogOpen, setUnsavedDialogOpen] = useState(false);
   const [pendingTabChange, setPendingTabChange] = useState<string | null>(null);
@@ -196,22 +207,18 @@ export default function LabelTagsTabs({
   const { mutateAsync: uploadFileToS3 } = useUploadFilesToS3();
 
   const handleSave = (
-    itemId: string,
+    item: LabelTagItem,
     itemImage: string,
     annotation: AnnotationState,
   ) => {
-    setAnnotations((prev) => ({ ...prev, [itemId]: annotation }));
-    setPendingSave({ itemId, itemImage, annotation });
+    setPendingSave({ itemId: item._id, itemImage, artworkKey: item.key, annotation });
     setSaveDialogOpen(true);
   };
 
   const handleConfirmSave = async () => {
     if (!pendingSave) return;
     setIsSaving(true);
-    setRenderItem({
-      id: pendingSave.itemId,
-      image: pendingSave.itemImage,
-    });
+    setRendering(true);
   };
 
   const completePendingSaveFlow = useCallback((error?: unknown) => {
@@ -236,7 +243,7 @@ export default function LabelTagsTabs({
       setPendingSave(null);
       setSaveDialogOpen(false);
       setIsSaving(false);
-      setRenderItem(null);
+      setRendering(false);
     },
     [completePendingSaveFlow],
   );
@@ -276,6 +283,7 @@ export default function LabelTagsTabs({
           await updateLabelTaggedImage({
             productId,
             labelTagId: save.itemId,
+            artworkKey: save.artworkKey,
             taggedImage: "",
             taggedImageKey: uploadedKey,
             taggedImageSizeBytes: s3UploadResult.size,
@@ -322,7 +330,7 @@ export default function LabelTagsTabs({
         setSaveDialogOpen(false);
       } finally {
         setIsSaving(false);
-        setRenderItem(null);
+        setRendering(false);
         isRenderingRef.current = false;
       }
     },
@@ -474,16 +482,13 @@ export default function LabelTagsTabs({
         };
 
         setIsSaving(true);
-        setAnnotations((prev) => ({ ...prev, [itemId]: annotation }));
         setPendingSave({
           itemId,
           itemImage,
+          artworkKey: item.key,
           annotation,
         });
-        setRenderItem({
-          id: itemId,
-          image: itemImage,
-        });
+        setRendering(true);
       });
     },
     [labelTagsData],
@@ -1228,7 +1233,7 @@ export default function LabelTagsTabs({
                                 if (!item.image) return;
                                 const annotation = currentEditorState[item._id];
                                 if (!annotation) return;
-                                handleSave(item._id, item.image, annotation);
+                                handleSave(item, item.image, annotation);
                               }}
                               className="h-7 gap-1.5 rounded-sm px-2.5 has-[>svg]:px-2.5 text-label font-medium disabled:opacity-45"
                             >
@@ -1341,13 +1346,12 @@ export default function LabelTagsTabs({
                             </div>
                           ) : item.image ? (
                             <Editor
-                              key={item._id}
+                              key={`${item._id}:${artworkId(item)}`}
                               targetImageSrc={item.image}
                               annotation={
                                 currentEditorState[item._id] ??
                                 savedAnnotations[item._id] ??
                                 item.annotation_state ??
-                                annotations[item._id] ??
                                 null
                               }
                               legendItems={item.legend_items ?? []}
@@ -1409,15 +1413,15 @@ export default function LabelTagsTabs({
           </>
         )}
 
-        {renderItem && annotations[renderItem.id] && (
+        {rendering && pendingSave && (
           <Render
-            targetImage={renderItem.image}
-            annotation={annotations[renderItem.id]}
+            targetImage={pendingSave.itemImage}
+            annotation={pendingSave.annotation}
             mode="upload"
             onRendered={handleRendered}
             onError={handleRenderError}
             onComplete={() => {
-              setRenderItem(null);
+              setRendering(false);
               if (!isRenderingRef.current) {
                 setIsSaving(false);
               }

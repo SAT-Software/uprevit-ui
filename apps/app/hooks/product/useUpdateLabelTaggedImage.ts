@@ -7,6 +7,7 @@ import { invalidateBillingSummary } from "@/lib/invalidateBillingSummary";
 interface UpdateLabelTaggedImageParams {
   productId: string;
   labelTagId: string;
+  artworkKey?: string;
   taggedImage?: string;
   taggedImageKey?: string;
   taggedImageSizeBytes?: number;
@@ -30,6 +31,7 @@ export function useUpdateLabelTaggedImage() {
         action: "update_label_tag_tagged_image",
         data: {
           id: params.labelTagId,
+          artwork_key: params.artworkKey,
           tagged_image: params.taggedImage,
           tagged_image_key: params.taggedImageKey,
           sizeBytes: params.taggedImageSizeBytes,
