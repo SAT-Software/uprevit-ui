@@ -437,7 +437,7 @@ function SsoCard({ enabled }: { enabled: boolean }) {
       <p className="px-5 py-4 text-body-s leading-5 text-muted-foreground">
         {enabled
           ? "Members sign in through your identity provider, so workspace access follows your company accounts."
-          : "Add SSO to let members sign in through your identity provider. Contact Uprevit support to enable it."}
+          : "SSO is available by arrangement. Contact Uprevit support to confirm setup before adding it."}
       </p>
       <SettingsCardFooter className="justify-start border-t border-separator">
         <span className="text-label leading-4 text-muted-foreground">

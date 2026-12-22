@@ -1381,7 +1381,7 @@ export default function GovernanceSection() {
           </GovTile>
           <GovTile
             title="Single sign-on"
-            body="Sign in through your company identity provider, with SAML or OIDC."
+            body="Sign in through your company identity provider, with SAML or OIDC. Available by arrangement."
           >
             <SingleSignOn reduceMotion={reduceMotion} />
           </GovTile>
