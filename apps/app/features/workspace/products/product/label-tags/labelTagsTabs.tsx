@@ -211,7 +211,7 @@ export default function LabelTagsTabs({
     itemImage: string,
     annotation: AnnotationState,
   ) => {
-    setPendingSave({ itemId: item._id, itemImage, artworkKey: item.key, annotation });
+    setPendingSave({ itemId: item._id, itemImage, artworkKey: item.key || item.image, annotation });
     setSaveDialogOpen(true);
   };
 
@@ -485,7 +485,7 @@ export default function LabelTagsTabs({
         setPendingSave({
           itemId,
           itemImage,
-          artworkKey: item.key,
+          artworkKey: item.key || item.image,
           annotation,
         });
         setRendering(true);
