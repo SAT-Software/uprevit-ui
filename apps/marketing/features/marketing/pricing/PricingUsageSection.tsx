@@ -11,7 +11,7 @@ const USAGE_CARDS = [
     eyebrow: "Stored files",
     tag: "Monthly",
     description:
-      "Source files, artwork and attachments kept in your workspace. Measured once on your billing date.",
+      "Source files, artwork and attachments kept in your workspace. Measured daily, billed per GB per month.",
     rows: [
       { label: "Billed by", value: "Per GB / month" },
       { label: "Uploads & viewing", value: "No extra fee" },
@@ -21,7 +21,7 @@ const USAGE_CARDS = [
     eyebrow: "Exports",
     tag: "Metered",
     description:
-      "Each completed PDF or XLSX product dossier or report export. Pay only when you generate them.",
+      "Product, specification, operational-parameter and report exports. Pay once when generated, not per download.",
     rows: [
       { label: "Billed by", value: "Per export" },
       { label: "Quiet months", value: "No charge" },

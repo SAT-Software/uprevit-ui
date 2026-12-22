@@ -96,10 +96,11 @@ To update workspace details:
 4. Optionally upload or replace the **Workspace Logo**: PNG, JPEG, JPG, GIF, or WebP, under 500 KB.
 5. Click **Save Changes**.
 
-The **Workspace** tab also has two admin settings cards:
+The **Workspace** tab also has these admin settings cards:
 
 - **Approval Workflows**: choose the **Default workflow completion** for new workflows, **Automatic** or **Initiator-controlled**. See [Approval workflows](/docs/review-outputs/approval-workflows).
 - **Support**: turn **Session replay for support** on or off. See [Contact Support](/docs/support#session-replay).
+- **Export workspace**: download the workspace's reports, audit log and files. See [Workspace export](/docs/review-outputs/workspace-export).
 
 The workspace is created during first-time setup. The admin who sets it up enters the workspace name, their full name, company name, and an optional logo and description.
 
@@ -124,7 +125,7 @@ Admins also see the **Admins** tab, which lists only workspace admins. On both t
 | **Admin** | Manages the workspace, its members, and usage. Everything a User can do. | Full seat |
 | **User** | Creates and edits Products and starts workflows. | Full seat |
 | **Approver** | Views everything and acts only in workflows they're assigned to. | Approver seat |
-| **Manager** | Sees usage, billing, and invoices. Can be added to any of the above, or given on its own. | Free when given on its own |
+| **Manager** | Sees usage, billing, and invoices. Can be added to any of the above, or given on its own. | No seat fee. Someone who also has Admin, User or Approver access uses that seat. |
 
 A **Manager only** member sees billing and usage but has no access to Products or workflows.
 
@@ -158,14 +159,14 @@ They lose access immediately. Their past activity in the workspace is kept. If t
 
 **Settings → Activity** lists every recorded change in the workspace: products, projects, departments, source files, workflows, member access, and workspace settings. Filter by search text, action, record type, person, and date.
 
-**Export CSV** queues a file of the 10,000 most recent events that match the current filters. It appears in the same panel when ready and is available for 24 hours. Member and workspace-settings events are visible to admins only.
+**Export CSV** queues a file of the 10,000 most recent events that match the current filters. It appears in the same panel when ready and expires 24 hours after you request it. Member and workspace-settings events are visible to admins only.
 
 ## Usage and limits (admins and managers)
 
 The **Usage** tab shows **Usage & limits** for the current billing period:
 
 - **Full seats** (Admins and Users), **Approver seats**, **Exports**, and **Storage**, compared with your limits. Storage is the total size of the files your workspace stores, including old versions, and updates daily. Manager-only members are free and don't use a seat.
-- Whether the **SSO add-on** is on the subscription. Built-in SAML/OIDC sign-in is coming soon — contact Uprevit support to plan it.
+- Whether the **SSO add-on** is on the subscription. SSO is available by arrangement. Contact Uprevit support to confirm setup before adding it.
 
 Under **Limit enforcement**, choose what happens when the workspace reaches a limit:
 

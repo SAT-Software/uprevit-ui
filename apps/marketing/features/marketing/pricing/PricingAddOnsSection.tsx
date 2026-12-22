@@ -38,8 +38,9 @@ export default function PricingAddOnsSection() {
               Single sign-on (SSO)
             </h3>
             <p className="max-w-[560px] text-pretty font-ui text-[14px] leading-[21px] text-muted-foreground sm:text-[15px] sm:leading-[22px]">
-              Sign in through your identity provider with SAML or OIDC, so
-              access follows your company&apos;s accounts.
+              Sign in through your identity provider with SAML or OIDC. SSO is
+              available by arrangement. Contact us to confirm setup before
+              adding it.
             </p>
             <div className="flex w-fit items-center gap-2 pt-3.5">
               {SSO_PROTOCOLS.map((protocol) => (
@@ -57,7 +58,7 @@ export default function PricingAddOnsSection() {
             <div className="w-full max-w-[436px]">
               <SingleSignOn
                 reduceMotion={reduceMotion}
-                caption="Optional add-on"
+                caption="By arrangement"
               />
             </div>
           </div>
