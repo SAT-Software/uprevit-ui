@@ -5,6 +5,7 @@ import { useAuth } from "react-oidc-context";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Bookmark02Icon,
+  Delete02Icon,
   Folder01Icon,
   PlusSignIcon,
   ProfileIcon,
@@ -50,10 +51,12 @@ import {
   PRODUCT_TABS_TRIGGER_CLASS,
   ProductTabLabel,
 } from "@/features/workspace/products/product/ProductTabPrimitives";
+import DeletedSourceFiles from "@/features/workspace/source-files/DeletedSourceFiles";
 import DialogAddProductFolder from "@/features/workspace/source-files/DialogAddProductFolder";
 import SourceFilesFoldersCard from "@/features/workspace/source-files/SourceFilesFoldersCard";
 import { useGetAllSourceFileFolders } from "@/hooks/source-files/useGetAllSourceFileFolders";
 import { useGetBookmarkedSourceFilesFoldersByUserId } from "@/hooks/source-files/useGetBookmarkedSourceFilesFoldersByUserId";
+import { useGetDeletedSourceFiles } from "@/hooks/source-files/useGetDeletedSourceFiles";
 import { useGetSourceFileFoldersInfinite } from "@/hooks/source-files/useGetSourceFileFoldersInfinite";
 import {
   ListFilter,
@@ -70,7 +73,11 @@ interface BookmarkedSourceFilesFolder extends SourceFilesFolder {
   parentId?: string | null;
 }
 
-const SOURCE_FILES_TABS = ["bookmarked", "all-folders"] as const;
+const SOURCE_FILES_TABS = [
+  "bookmarked",
+  "all-folders",
+  "recently-deleted",
+] as const;
 type SourceFilesTab = (typeof SOURCE_FILES_TABS)[number];
 const DEFAULT_SOURCE_FILES_TAB: SourceFilesTab = "bookmarked";
 
@@ -162,6 +169,9 @@ function SourceFilesPage() {
   const { data: totalCountData } = useGetAllSourceFileFolders({
     query: { page: 1, limit: 1 },
   });
+
+  const { data: deletedData } = useGetDeletedSourceFiles(1);
+  const deletedCount = deletedData?.result.pagination.totalCount;
 
   const {
     data: infiniteData,
@@ -307,7 +317,7 @@ function SourceFilesPage() {
           <div className="relative flex min-h-[44px] flex-wrap items-center justify-between gap-3 px-5">
             <TabsList
               variant="line"
-              className="h-[44px] shrink-0 justify-start gap-5 bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-[44px]"
+              className="h-[44px] max-w-full shrink-0 justify-start gap-5 overflow-x-auto overflow-y-hidden bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-[44px]"
             >
               <TabsTrigger value="bookmarked" className={HEADER_TAB_TRIGGER_CLASS}>
                 <Icon icon={Bookmark02Icon} size={14} strokeWidth={1.7} />
@@ -325,9 +335,24 @@ function SourceFilesPage() {
                   </span>
                 ) : null}
               </TabsTrigger>
+              <TabsTrigger
+                value="recently-deleted"
+                className={HEADER_TAB_TRIGGER_CLASS}
+              >
+                <Icon icon={Delete02Icon} size={14} strokeWidth={1.7} />
+                <ProductTabLabel>Recently deleted</ProductTabLabel>
+                {typeof deletedCount === "number" ? (
+                  <span className={PRODUCT_TAB_COUNT_CLASS}>{deletedCount}</span>
+                ) : null}
+              </TabsTrigger>
             </TabsList>
 
-            <div className="flex flex-wrap items-center gap-1.5 py-1.5">
+            <div
+              className={cn(
+                "flex flex-wrap items-center gap-1.5 py-1.5",
+                activeTab === "recently-deleted" && "hidden",
+              )}
+            >
               <WorkspaceTableSearchInput
                 value={searchInput}
                 onChange={setSearchInput}
@@ -527,6 +552,13 @@ function SourceFilesPage() {
                 ) : null}
               </>
             )}
+          </TabsContent>
+
+          <TabsContent
+            value="recently-deleted"
+            className="mt-0 flex flex-1 flex-col"
+          >
+            <DeletedSourceFiles />
           </TabsContent>
         </div>
       </Tabs>

@@ -47,3 +47,18 @@ export type SourceFilesFoldersApiResponse = {
   message?: string;
   result: SourceFilesFoldersListResult;
 };
+
+export type DeletedSourceFile = Pick<SourceFilesFolder, "_id" | "name" | "type"> & {
+  deletedAt: string;
+  expiresAt: string;
+  deletedBy: string;
+  folderName?: string | null;
+  folderDeleted: boolean;
+};
+
+export type DeletedSourceFilesApiResponse = {
+  result: {
+    items: DeletedSourceFile[];
+    pagination: WorkspaceListPagination;
+  };
+};

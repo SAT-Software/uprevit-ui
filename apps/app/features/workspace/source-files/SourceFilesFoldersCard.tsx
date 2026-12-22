@@ -314,7 +314,6 @@ function SourceFilesFoldersCard({
         <DialogDeleteSourceFilesFolder
           id={folderToDelete._id}
           folderName={folderToDelete.name}
-          folderId={parentFolderId ?? folderToDelete._id}
           redirectTo={null}
           open={!!folderToDelete}
           onOpenChange={(nextOpen) => {
@@ -444,7 +443,6 @@ export function SourceFilesSubfolderCards({
         <DialogDeleteSourceFilesFolder
           id={folderToDelete._id}
           folderName={folderToDelete.name}
-          folderId={parentFolderId}
           redirectTo={null}
           open={!!folderToDelete}
           onOpenChange={(nextOpen) => {

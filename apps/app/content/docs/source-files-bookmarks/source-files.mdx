@@ -11,12 +11,13 @@ Folders can nest inside other folders. A top-level folder can also link to one *
 
 ## Browsing
 
-`/source-files` has two tabs:
+`/source-files` has three tabs:
 
 | Tab | What it shows |
 |-----|---------------|
 | **Bookmarked** | Top-level folders you bookmarked. This tab opens by default. |
 | **All Folders** | Every top-level folder. Sort by **Folder Name** or **Date Created**, switch the sort direction, or filter by folder name. More folders load as you scroll. |
+| **Recently deleted** | Files and folders deleted in the last 30 days, with who deleted them and how many days are left to [restore them](#restoring-deleted-files). |
 
 Open a folder to see its subfolders and files. A folder linked to a product shows the product name and a **Back to product** button. Unlinked top-level folders show **Not linked**.
 
@@ -30,7 +31,7 @@ Open a folder to see its subfolders and files. A folder linked to a product show
 | **Upload files** | Click **Upload Files** inside a folder, then drag files in or browse for them. |
 
 <Callout type="warn" title="Deleting a folder deletes everything in it">
-  Deleting a folder also deletes all of its subfolders and files. You can't undo this.
+  Deleting a folder also deletes all of its subfolders and files. You can [restore the whole folder](#restoring-deleted-files) for 30 days.
 </Callout>
 
 Two items in the same folder can't share a name.
@@ -56,6 +57,19 @@ Click an image to preview it. The preview has a **Download image** button. Other
 
 You can't rename or move files. To change one, upload a new copy and delete the old one.
 
+## Restoring deleted files
+
+Open the **Recently deleted** tab and click **Restore**.
+
+- A file goes back to its original folder. A folder comes back with everything that was deleted with it.
+- If something else now uses the same name, the restored item gets a number, such as `Label (2).pdf`. Nothing is overwritten.
+- If the original folder was deleted too, restore that folder first.
+- After 30 days, items can't be restored and are then permanently removed.
+
+Deleted files don't count toward your storage. A deleted or restored file changes your storage at the next daily update.
+
+While a workspace is paused, you can see the list but can't restore anything.
+
 ## Bookmarking folders
 
 Click the bookmark icon on a folder card to add it to your **Bookmarked** tab. Click it again to remove it.
@@ -64,7 +78,7 @@ Bookmarks are personal. They don't change what other people see.
 
 ## Activity logs
 
-Workspace admins can click **Logs** on `/source-files` to see who created, updated, or deleted folders and files, and when.
+Workspace admins can click **Logs** on `/source-files` to see who created, updated, deleted, or restored folders and files, and when.
 
 ## Linking from products
 
@@ -72,7 +86,7 @@ On **Product Information**, hover the status badge at the top of the page to see
 
 ## Permissions
 
-Admins and Users can create, edit, and delete folders and upload files. Approvers and Manager-only members can browse and download files. Only the **Logs** button is limited to workspace admins.
+Admins and Users can create and edit folders, upload files, and delete or restore both. Approvers and Manager-only members can browse and download files, and see the **Recently deleted** list. Only the **Logs** button is limited to workspace admins.
 
 ## Related topics
 

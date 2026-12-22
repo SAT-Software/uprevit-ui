@@ -39,7 +39,7 @@ export default function DialogDeleteSourceFile({
               ) : (
                 "this file"
               )}{" "}
-              permanently removes it
+              removes it
               {folderName ? (
                 <>
                   {" "}
@@ -49,7 +49,8 @@ export default function DialogDeleteSourceFile({
                   </strong>
                 </>
               ) : null}
-              . This action cannot be undone.
+              . You can restore it from Recently deleted for 30 days. After
+              that, it is permanently removed.
             </>
           ),
           icon: Delete02Icon,

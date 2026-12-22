@@ -20,7 +20,6 @@ import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 interface DialogDeleteSourceFilesFolderProps {
   id: string;
   folderName: string;
-  folderId?: string;
   redirectTo?: string | null;
   trigger?: ReactNode;
   open?: boolean;
@@ -30,7 +29,6 @@ interface DialogDeleteSourceFilesFolderProps {
 export default function DialogDeleteSourceFilesFolder({
   id,
   folderName,
-  folderId,
   redirectTo = "/source-files",
   trigger,
   open: controlledOpen,
@@ -47,7 +45,7 @@ export default function DialogDeleteSourceFilesFolder({
     controlledOnOpenChange?.(next);
   };
 
-  const deleteFolder = useDeleteSourceFilesFolder(folderId, { redirectTo });
+  const deleteFolder = useDeleteSourceFilesFolder({ redirectTo });
   const disabled = value !== folderName || deleteFolder.isPending;
 
   async function handleConfirm() {
@@ -87,8 +85,9 @@ export default function DialogDeleteSourceFilesFolder({
           message: (
             <>
               Deleting <strong className="font-medium text-foreground">{folderName}</strong>{" "}
-              permanently removes the folder and all nested files. This action
-              cannot be undone.
+              removes the folder and everything in it. You can restore it from
+              Recently deleted for 30 days. After that, it is permanently
+              removed.
             </>
           ),
           icon: Delete02Icon,
