@@ -57,15 +57,16 @@ function getLastPathSegment(path: string): string {
 }
 
 function normalizeComparableValue(path: string, value: unknown): unknown {
-  const fieldName = getLastPathSegment(path);
-  if (!ASSET_FIELD_NAMES.has(fieldName)) return value;
-  if (value == null) return null;
   if (typeof value !== "string") return value;
 
   const trimmedValue = value.trim();
   if (!trimmedValue) return null;
+  if (!ASSET_FIELD_NAMES.has(getLastPathSegment(path))) return value;
 
-  return extractUploadsKeyFromText(trimmedValue) ?? trimmedValue;
+  // Signed links change on every load, so compare only the file they point to.
+  return (
+    extractUploadsKeyFromText(trimmedValue) ?? trimmedValue.split(/[?#]/, 1)[0]
+  );
 }
 
 /**
@@ -78,8 +79,11 @@ export function deepDiff(
   path: string = ""
 ): DiffItem[] {
   const diffs: DiffItem[] = [];
-  const normalizedBase = normalizeComparableValue(path, base);
-  const normalizedNext = normalizeComparableValue(path, next);
+  // A missing list is the same as an empty one
+  const normalizedBase =
+    normalizeComparableValue(path, base) ?? (Array.isArray(next) ? [] : null);
+  const normalizedNext =
+    normalizeComparableValue(path, next) ?? (Array.isArray(base) ? [] : null);
 
   // Both null/undefined - no diff
   if (normalizedBase == null && normalizedNext == null) return diffs;
@@ -251,9 +255,20 @@ export function deepDiff(
           });
         }
       }
+    } else if ([...baseArr, ...nextArr].every((item) => typeof item === "string")) {
+      // Lists of names, like label types: only what was added or removed
+      baseArr.forEach((item, index) => {
+        if (!nextArr.includes(item)) {
+          diffs.push(createSyntheticDiff(`${path}[${index}]`, "removed", item));
+        }
+      });
+      nextArr.forEach((item, index) => {
+        if (!baseArr.includes(item)) {
+          diffs.push(createSyntheticDiff(`${path}[${index}]`, "added", item));
+        }
+      });
     } else {
       // Fallback: index-based comparison for arrays without parent_id (like custom_fields)
-      // or arrays of primitives (strings, numbers)
       const maxLen = Math.max(baseArr.length, nextArr.length);
       for (let i = 0; i < maxLen; i++) {
         const itemPath = path ? `${path}[${i}]` : `[${i}]`;

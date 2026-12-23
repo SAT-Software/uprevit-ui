@@ -12,6 +12,8 @@ import {
   parseProductSpecDataFromDatabase,
   sparseProductSpecDataForDatabase,
 } from "@/utils/product/product-spec";
+import { createSyntheticDiff, type DiffItem } from "@/utils/deepDiff";
+import { RedlineValue } from "@/components/common/RedlineValue";
 import { WorkbookSheetGrid } from "./ProductSpecificationDataTable";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Input } from "@uprevit/ui/components/ui/input";
@@ -69,6 +71,8 @@ const emptySheet = (): ProductDataTableSchema => ({
   columnTypes: {},
   cells: {},
 });
+
+const EMPTY_SHEET = emptySheet();
 
 function initialSheets(
   data: ProductSpecificationDataTableProps["initialData"],
@@ -243,35 +247,57 @@ function WorkbookSheets(
   useEffect(() => {
     onSaveSuccess?.(() => clearers.current.forEach((clear) => clear()));
   }, [onSaveSuccess]);
-  const baseSheets: WorkbookSheet[] =
-    props.redlineBaseData?.sheets ??
-    (props.redlineBaseData
-      ? [
-          {
-            id: "sheet-1",
-            name: "Sheet1",
-            data: {
-              headers: props.redlineBaseData.headerData,
-              columnTypes: Object.fromEntries(
-                Object.entries(props.redlineBaseData.columnTypeData).filter(
-                  ([, value]) => value !== "blank",
-                ),
-              ) as ProductDataTableSchema["columnTypes"],
-              cells: props.redlineBaseData.cellData,
-              rowOrder: props.redlineBaseData.rowOrder,
-              columnOrder: props.redlineBaseData.columnOrder,
+  const { redlineBaseData } = props;
+  const baseSheets = useMemo<WorkbookSheet[]>(
+    () =>
+      redlineBaseData
+        ? (redlineBaseData.sheets ?? [
+            {
+              id: "sheet-1",
+              name: "Sheet1",
+              data: {
+                headers: redlineBaseData.headerData,
+                columnTypes: Object.fromEntries(
+                  Object.entries(redlineBaseData.columnTypeData).filter(
+                    ([, value]) => value !== "blank",
+                  ),
+                ) as ProductDataTableSchema["columnTypes"],
+                cells: redlineBaseData.cellData,
+                rowOrder: redlineBaseData.rowOrder,
+                columnOrder: redlineBaseData.columnOrder,
+              },
             },
-          },
-        ]
-      : []);
+          ])
+        : [],
+    [redlineBaseData],
+  );
   const displaySheets = props.isRedlineView
     ? [
         ...sheets,
         ...baseSheets
           .filter((base) => !findBaseSheet(sheets, baseSheets, base.id))
-          .map((base) => ({ ...base, data: emptySheet() })),
+          .map((base) => ({
+            ...base,
+            data: { ...emptySheet(), columnWidths: base.data.columnWidths },
+          })),
       ]
     : sheets;
+  const getSheetNameDiff = (sheet: WorkbookSheet): DiffItem | null => {
+    if (!props.isRedlineView || !redlineBaseData) return null;
+    if (!sheets.some((current) => current.id === sheet.id)) {
+      return createSyntheticDiff("name", "removed", sheet.name);
+    }
+    const base = findBaseSheet(baseSheets, sheets, sheet.id);
+    if (!base) return createSyntheticDiff("name", "added", sheet.name);
+    return base.name === sheet.name
+      ? null
+      : {
+          path: "name",
+          status: "modified",
+          old_value: base.name,
+          new_value: sheet.name,
+        };
+  };
   const candidate = name.trim();
   const error = !candidate
     ? "Enter a sheet name."
@@ -311,13 +337,9 @@ function WorkbookSheets(
                   : { ...current, [sheet.id]: count },
               )
             }
-            redlineBaseData={
-              props.isRedlineView
-                ? parseProductSpecDataFromDatabase(
-                    findBaseSheet(baseSheets, sheets, sheet.id)?.data ??
-                      emptySheet(),
-                  )
-                : undefined
+            redlineBaseSheet={
+              redlineBaseData &&
+              (findBaseSheet(baseSheets, sheets, sheet.id)?.data ?? EMPTY_SHEET)
             }
             onSaveSuccess={(clear) => clearers.current.set(sheet.id, clear)}
             onDataChange={(data) => {
@@ -416,15 +438,7 @@ function WorkbookSheets(
                     <WorkbookSheetTab
                       key={sheet.id}
                       sheet={sheet}
-                      status={
-                        props.isRedlineView
-                          ? !sheets.some((current) => current.id === sheet.id)
-                            ? "Deleted"
-                            : !findBaseSheet(baseSheets, sheets, sheet.id)
-                              ? "Added"
-                              : undefined
-                          : undefined
-                      }
+                      nameDiff={getSheetNameDiff(sheet)}
                       active={active === sheet.id}
                       disabled={!canEdit}
                       canDelete={sheets.length > 1}
@@ -604,20 +618,35 @@ function WorkbookSheets(
 
 function StableWorkbookSheetGrid({
   sheetData,
+  redlineBaseSheet,
   ...props
-}: Omit<Parameters<typeof WorkbookSheetGrid>[0], "initialData"> & {
+}: Omit<
+  Parameters<typeof WorkbookSheetGrid>[0],
+  "initialData" | "redlineBaseData"
+> & {
   sheetData: ProductDataTableSchema;
+  redlineBaseSheet?: ProductDataTableSchema;
 }) {
   const initialData = useMemo(
     () => parseProductSpecDataFromDatabase(sheetData),
     [sheetData],
   );
-  return <WorkbookSheetGrid {...props} initialData={initialData} />;
+  const redlineBaseData = useMemo(
+    () => redlineBaseSheet && parseProductSpecDataFromDatabase(redlineBaseSheet),
+    [redlineBaseSheet],
+  );
+  return (
+    <WorkbookSheetGrid
+      {...props}
+      initialData={initialData}
+      redlineBaseData={redlineBaseData}
+    />
+  );
 }
 
 function WorkbookSheetTab({
   sheet,
-  status,
+  nameDiff,
   active,
   disabled,
   canDelete,
@@ -629,7 +658,7 @@ function WorkbookSheetTab({
   onMove,
 }: {
   sheet: WorkbookSheet;
-  status?: "Added" | "Deleted";
+  nameDiff: DiffItem | null;
   active: boolean;
   disabled: boolean;
   canDelete: boolean;
@@ -677,12 +706,9 @@ function WorkbookSheetTab({
               }
             }}
           >
-            <span>{sheet.name}</span>
-            {status && (
-              <span className="text-[11px] text-muted-foreground">
-                ({status})
-              </span>
-            )}
+            <span>
+              <RedlineValue value={sheet.name} diff={nameDiff} />
+            </span>
           </button>
           {active && !disabled && (
             <DropdownMenu>

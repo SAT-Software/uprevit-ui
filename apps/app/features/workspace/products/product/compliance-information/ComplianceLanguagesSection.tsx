@@ -1,17 +1,9 @@
 "use client";
 
 import { CountryFlag } from "@/components/common/CountryFlag";
-import { RedlineStatusBadge } from "@/components/common/RedlineBadge";
 import { RedlineValue } from "@/components/common/RedlineValue";
 import ManageLanguagesDialog from "@/features/workspace/products/product/compliance-information/ManageLanguagesDialog";
-import { createSyntheticDiff, type DiffItem } from "@/utils/deepDiff";
-import { hasChangedRedlineStatus } from "@/utils/redlineCounts";
-import type { WithRedlineMeta } from "@/utils/redlineArray";
-import {
-  redlineCardAdded,
-  redlineCardModified,
-  redlineCardRemoved,
-} from "@/utils/redlineStyles";
+import { getRedlineFieldDiff, type WithRedlineMeta } from "@/utils/redlineArray";
 import { GlobeIcon } from "@hugeicons/core-free-icons";
 import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import {
@@ -93,44 +85,9 @@ export function ComplianceLanguagesSection({
             }
 
             const { item, itemIndex } = entry;
-            const itemStatus = item._redlineStatus;
-            const hasAnyDiff = Boolean(itemStatus) && itemStatus !== "unchanged";
-            const isRemoved = itemStatus === "removed";
             const isLastItem = itemIndex === languages.length - 1;
-            const showBadge = isRedlineView && hasChangedRedlineStatus(itemStatus);
             const countryValue = item.country?.trim() || "";
-
-            const codeDiff: DiffItem | null = isRedlineView
-              ? itemStatus === "added"
-                ? createSyntheticDiff("code", "added", item.code)
-                : itemStatus === "removed"
-                  ? createSyntheticDiff("code", "removed", item.code)
-                  : (item._redlineDiffs?.find((diff) => diff.path === "code") ??
-                    null)
-              : null;
-
-            const nameDiff: DiffItem | null = isRedlineView
-              ? itemStatus === "added"
-                ? createSyntheticDiff("name", "added", item.name)
-                : itemStatus === "removed"
-                  ? createSyntheticDiff("name", "removed", item.name)
-                  : (item._redlineDiffs?.find((diff) => diff.path === "name") ??
-                    null)
-              : null;
-
-            const countryDiff: DiffItem | null = isRedlineView
-              ? itemStatus === "added"
-                ? countryValue
-                  ? createSyntheticDiff("country", "added", countryValue)
-                  : null
-                : itemStatus === "removed"
-                  ? countryValue
-                    ? createSyntheticDiff("country", "removed", countryValue)
-                    : null
-                  : (item._redlineDiffs?.find(
-                      (diff) => diff.path === "country",
-                    ) ?? null)
-              : null;
+            const countryDiff = getRedlineFieldDiff(item, "country", countryValue);
 
             return (
               <div
@@ -141,34 +98,36 @@ export function ComplianceLanguagesSection({
                   isInLastDesktopRow && "lg:border-b-0",
                   !isInLastDesktopRow && "lg:border-b lg:border-separator",
                   hasDesktopItemToTheRight && "lg:border-r lg:border-separator",
-                  isRedlineView && itemStatus === "removed" && redlineCardRemoved,
-                  isRedlineView && itemStatus === "added" && redlineCardAdded,
-                  isRedlineView && itemStatus === "modified" && redlineCardModified,
-                  (!isRedlineView || !hasAnyDiff) && "hover:bg-surface-hover",
+                  "hover:bg-surface-hover",
                 )}
               >
-                {showBadge && <RedlineStatusBadge status={itemStatus} />}
                 <CountryFlag country={item.country} />
                 <span className="w-[22px] shrink-0 text-caption leading-[14px] text-muted-foreground">
-                  <RedlineValue value={item.code} diff={codeDiff} isRedlineView={isRedlineView} />
+                  <RedlineValue
+                    value={item.code}
+                    diff={getRedlineFieldDiff(item, "code", item.code)}
+                  />
                 </span>
                 <div className="flex min-w-0 flex-col gap-px">
                   <p
                     className={cn(
-                      "truncate text-body-s leading-4 font-medium text-foreground",
-                      isRedlineView && isRemoved && "text-diff-removed line-through",
+                      "text-body-s leading-4 font-medium text-foreground",
+                      !isRedlineView && "truncate",
                     )}
                   >
-                    <RedlineValue value={item.name} diff={nameDiff} isRedlineView={isRedlineView} />
+                    <RedlineValue
+                      value={item.name}
+                      diff={getRedlineFieldDiff(item, "name", item.name)}
+                    />
                   </p>
                   {(countryValue || countryDiff) && (
                     <p
                       className={cn(
-                        "truncate text-caption leading-[14px] text-muted-foreground",
-                        isRedlineView && isRemoved && "text-diff-removed line-through",
+                        "text-caption leading-[14px] text-muted-foreground",
+                        !isRedlineView && "truncate",
                       )}
                     >
-                      <RedlineValue value={countryValue} diff={countryDiff} isRedlineView={isRedlineView} />
+                      <RedlineValue value={countryValue} diff={countryDiff} />
                     </p>
                   )}
                 </div>

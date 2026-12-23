@@ -62,31 +62,6 @@ export function ProductPageHeader({
 export const PRODUCT_ICON_ACTION_CLASS =
   "size-6 rounded-sm border-stroke-primary bg-card text-muted-foreground shadow-none hover:bg-surface-hover hover:text-foreground";
 
-export function ProductRedlineBanner({
-  isLoading,
-  changeCount,
-  section,
-}: {
-  isLoading?: boolean;
-  changeCount?: number;
-  section: string;
-}) {
-  return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-separator bg-warning-soft px-5 py-2 text-body-s">
-      <span className="font-medium text-warning-strong">
-        {isLoading
-          ? "Loading changes…"
-          : changeCount === undefined
-            ? `Redline View: ${section}`
-            : `Redline View: ${changeCount} changes in ${section}`}
-      </span>
-      <span className="text-label text-muted-foreground">
-        (comparing with previous version)
-      </span>
-    </div>
-  );
-}
-
 export function ProductCardEmptyState({
   icon,
   title,

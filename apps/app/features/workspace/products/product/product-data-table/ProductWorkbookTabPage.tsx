@@ -31,7 +31,7 @@ import {
 import { useRegisterProductWorkbookGuard } from "@/lib/product-workbook-unsaved-guard";
 import { type ProductDataTableSchema } from "@/types/product-data-table";
 import { parseProductSpecDataFromDatabase } from "@/utils/product/product-spec";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { Alert01Icon, Download04Icon, SaveIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
@@ -39,7 +39,7 @@ import {
   PRIMARY_CTA_CLASS,
   SECONDARY_ACTION_CLASS,
 } from "@/features/workspace/common/WorkspaceListPrimitives";
-import { ProductPageHeader, ProductRedlineBanner } from "../ProductTabPrimitives";
+import { ProductPageHeader } from "../ProductTabPrimitives";
 
 type ProductWorkbookAction = "add_product_data" | "add_operational_parameters";
 
@@ -91,9 +91,6 @@ export function ProductWorkbookTabPage({
   const registerInstantExport = useCallback((fn: (() => void) | null) => {
     instantExportRef.current = fn;
   }, []);
-  const [redlineMode, setRedlineMode] = useState<"highlight" | "inline">(
-    "inline",
-  );
   const productInfoRecord = productInfo?.result?.data as
     | { product_plan_number?: string; product_name?: string }
     | undefined;
@@ -189,36 +186,11 @@ export function ProductWorkbookTabPage({
 
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
-      {isRedlineView && (
-        <ProductRedlineBanner isLoading={isLoadingDiff} section={title} />
-      )}
-
       <ProductPageHeader
         title={title}
         description={subtitle}
         actions={
           <>
-            {isRedlineView && (
-              <div className="flex items-center gap-0.5 rounded-md border border-stroke-primary bg-muted p-0.5">
-                {(["highlight", "inline"] as const).map((mode) => (
-                  <Button
-                    key={mode}
-                    size="sm"
-                    variant="ghost"
-                    disabled={isTabLoading}
-                    onClick={() => setRedlineMode(mode)}
-                    className={cn(
-                      "h-7 px-2.5 text-label capitalize text-muted-foreground",
-                      redlineMode === mode &&
-                        "bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.05)] hover:bg-card",
-                    )}
-                  >
-                    {mode}
-                  </Button>
-                ))}
-              </div>
-            )}
-
             {saveStatus ? (
               <span className="inline-flex h-[34px] items-center gap-1.5 px-1 text-[12.5px] leading-4 text-muted-foreground">
                 <span className={cn("size-1.5 rounded-full", saveStatus.dotClass)} />
@@ -336,7 +308,6 @@ export function ProductWorkbookTabPage({
           isTabLoading || isContentLocked || isRedlineView || editor.isSaving
         }
         isSavePending={editor.isSavePending}
-        redlineMode={redlineMode}
         redlineBaseData={isTabLoading ? undefined : redlineBaseData}
         onRegisterExport={registerInstantExport}
         exportFilename={instantExportFilename}
