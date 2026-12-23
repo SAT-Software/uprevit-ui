@@ -63,12 +63,12 @@ export function ProductRedlineImage({
 export function ProductRedlineChips({
   item,
   field,
-  values = [],
+  values,
   emptyValue,
 }: {
   item: RedlineRow;
   field: string;
-  values?: string[];
+  values?: string[] | null;
   emptyValue: ReactNode;
 }) {
   const rowStatus = item._redlineStatus;
@@ -76,7 +76,7 @@ export function ProductRedlineChips({
     diff.path.startsWith(`${field}[`),
   );
   const chips = [
-    ...values.map((value) => ({
+    ...(values ?? []).map((value) => ({
       value,
       status: diffs.some((diff) => diff.new_value === value)
         ? ("added" as const)
@@ -92,8 +92,8 @@ export function ProductRedlineChips({
 
   if (!chips.length) return <>{emptyValue}</>;
 
-  return chips.map(({ value, status }) => (
-    <ProductChip key={value} className={getRedlineStatusClass(status)}>
+  return chips.map(({ value, status }, index) => (
+    <ProductChip key={index} className={getRedlineStatusClass(status)}>
       {value}
     </ProductChip>
   ));

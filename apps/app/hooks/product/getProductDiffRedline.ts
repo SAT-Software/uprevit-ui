@@ -38,8 +38,14 @@ async function fetchProductData(
     throw await getResponseError(response, "Failed to fetch product data");
   }
   const data = (await response.json()) as { result?: { data?: AllTabsData } };
-  if (!data.result?.data) throw new Error("This product version is unavailable");
-  return data.result.data;
+  const version = data.result?.data;
+  if (!version) throw new Error("This product version is unavailable");
+
+  // Saved versions can hold a null list or null custom fields
+  version.compliance_information.data ??= [];
+  version.product_information.custom_fields =
+    version.product_information.custom_fields?.filter(Boolean);
+  return version;
 }
 
 const rowTabs = [

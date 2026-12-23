@@ -29,7 +29,7 @@ interface SymbolGraphicItem {
   text: string;
   description: string;
   text_present: boolean;
-  label_presence: string[];
+  label_presence: string[] | null;
   entity: string;
   count?: number;
   standard_symbol_id?: string;
@@ -128,7 +128,7 @@ export default function Page() {
     componentDescription: item.description,
     componentImage: item.image,
     key: item.key,
-    presentOnLabels: item.label_presence,
+    presentOnLabels: item.label_presence ?? [],
     _redlineStatus: item._redlineStatus,
     _redlineDiffs: item._redlineDiffs,
     _redlineId: item._redlineId,
@@ -141,7 +141,7 @@ export default function Page() {
     componentDescription: item.description,
     componentImage: item.image,
     key: item.key,
-    presentOnLabels: item.label_presence,
+    presentOnLabels: item.label_presence ?? [],
     count: item.count,
     _redlineStatus: item._redlineStatus,
     _redlineDiffs: item._redlineDiffs,
@@ -156,7 +156,7 @@ export default function Page() {
       componentDescription: item.description,
       componentImage: item.image,
       key: item.key,
-      presentOnLabels: item.label_presence,
+      presentOnLabels: item.label_presence ?? [],
       _redlineStatus: item._redlineStatus,
       _redlineDiffs: item._redlineDiffs,
       _redlineId: item._redlineId,
@@ -169,7 +169,7 @@ export default function Page() {
     componentName: item.text,
     componentImage: item.image,
     key: item.key,
-    symbolsTextPresent: item.label_presence,
+    symbolsTextPresent: item.label_presence ?? [],
     textPresent: item.text_present,
     standard_symbol_id: item.standard_symbol_id,
     standard_ref_number: item.standard_ref_number,
