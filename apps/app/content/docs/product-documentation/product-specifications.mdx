@@ -50,7 +50,7 @@ Click **Import file** to load a CSV, XLSX, XLS, or Numbers file. Import replaces
 
 - Each imported sheet has its own tab. Choose **Raw cells** to keep every row as data, or select the appropriate header layout for older Uprevit exports.
 - Each sheet supports **150 columns** and **5,000 data rows**. The workbook limit is **750,000 data cells** and **5 MiB**.
-- Use the sheet tabs to change the order. A change to the order of existing sheets counts as one change in the product's redline summary.
+- Use the sheet tabs to change the order.
 
 These import rules also apply to [Operational Parameters](/docs/product-documentation/operational-parameters).
 
@@ -60,12 +60,9 @@ Hover the progress in the product header and click **Mark Complete** when the wo
 
 ## Version comparison (redline)
 
-In compare mode the grid shows the **current** version’s data with differences against the selected older version:
+In compare mode the grid shows the **current** version’s data with differences against the selected older version. Changed cells show the old value with a line through it, then the new value.
 
-- **Highlight** mode — changed cells emphasized.
-- **Inline** mode — strikethrough old values with new values beside them.
-
-Header and column-type changes are diffed as well.
+Changes to column names, column types, and sheet names are shown as well. A change to the order of sheets is not.
 
 This tab participates in redline display but does not define the workflow—see **[Redlines and Versions](/docs/review-outputs/redlines-versions)** for **Compare**, clearing comparison, and switching tabs while comparing.
 
