@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.0] - 2026-12-24
+
+### Updated
+
+- Simplified the version comparison on all seven product pages. Old values are red with a line through them, new values are green and added values are blue.
+- Replaced the banner, badges and highlight boxes with an info button that explains the colors and counts the changes on the open page.
+- Showed old and new images and label artwork side by side, and marked changed legend entries.
+- Removed the Highlight and Inline modes from sheets. Rows and headers now grow to fit changed text.
+- Updated the documentation for the new comparison view.
+- Updated monorepo package versions to `0.16.0`.
+
+### Fixed
+
+- Stopped marking unchanged images and labels as changed.
+- Matched edited standards and renamed custom fields when a comparison skips a version.
+- Kept product pages working when label, standards or custom field lists are missing.
+
 ## [0.15.0] - 2026-12-22
 
 ### Added
