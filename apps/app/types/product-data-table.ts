@@ -72,6 +72,7 @@ export interface ProductSpecificationDataTableProps {
     headerData: Record<number, string>;
     columnTypeData: Record<number, DataType>;
     cellData: Record<string, string>;
+    cellFormats?: Record<string, CellFormat>;
     rowOrder?: number[];
     columnOrder?: string[];
   };

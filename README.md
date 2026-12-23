@@ -4,9 +4,9 @@ Uprevit is a medical device labeling documentation platform. This repository con
 
 ## Current Release
 
-**0.15.0 (Beta)** adds a Recently deleted tab that restores source files for 30 days. It also accepts images whose file name does not match their format, clears old callouts when label artwork changes, and protects source files linked to reviewed or released products.
+**0.16.0 (Beta)** makes version comparison easier to read on every product page, with clear colors for old, new and added values and accurate change counts.
 
-See [CHANGELOG.md](./CHANGELOG.md) for the full release notes. Use it with the matching `0.15.0` backend release.
+See [CHANGELOG.md](./CHANGELOG.md) for the full release notes. Use it with the matching `0.16.0` backend release.
 
 ## Monorepo Structure
 
@@ -191,7 +191,7 @@ Typical flow:
 5. Tag the deployed `main` commit as `vx.y.z`.
 6. Merge `main` back into `develop` after the release.
 
-Keep release versions aligned with `../uprevit-backend`. Merge and verify the backend release before the UI release. For this release, use `release/0.15.0` and create the `v0.15.0` tag after production verification.
+Keep release versions aligned with `../uprevit-backend`. Merge and verify the backend release before the UI release. For this release, use `release/0.16.0` and create the `v0.16.0` tag after production verification.
 
 After `main` deploys, fast-forward `demo` to the same `main` commit so both environments run the same SHA.
 

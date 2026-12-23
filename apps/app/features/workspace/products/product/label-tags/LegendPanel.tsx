@@ -33,7 +33,7 @@ type LegendPanelProps = {
   legendItems?: WithRedlineMeta<LegendItem>[];
   isEditable: boolean;
   overlayEnabled: boolean;
-  onOverlayToggle: (value: boolean) => void;
+  onOverlayToggle?: (value: boolean) => void;
 };
 
 export function LegendPanel({
@@ -259,24 +259,26 @@ export function LegendPanel({
         </ScrollArea>
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-separator bg-subtle px-3.5 py-2.5">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <Label
-            htmlFor={`legend-overlay-${labelTagId}`}
-            className="text-[12.5px] leading-4 font-medium text-foreground"
-          >
-            Show on canvas
-          </Label>
-          <span className="text-[11px] leading-[14px] text-muted-foreground">
-            Pin legend onto artwork
-          </span>
+      {onOverlayToggle && (
+        <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-separator bg-subtle px-3.5 py-2.5">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <Label
+              htmlFor={`legend-overlay-${labelTagId}`}
+              className="text-[12.5px] leading-4 font-medium text-foreground"
+            >
+              Show on canvas
+            </Label>
+            <span className="text-[11px] leading-[14px] text-muted-foreground">
+              Pin legend onto artwork
+            </span>
+          </div>
+          <Switch
+            id={`legend-overlay-${labelTagId}`}
+            checked={overlayEnabled}
+            onCheckedChange={onOverlayToggle}
+          />
         </div>
-        <Switch
-          id={`legend-overlay-${labelTagId}`}
-          checked={overlayEnabled}
-          onCheckedChange={onOverlayToggle}
-        />
-      </div>
+      )}
     </div>
   );
 }
