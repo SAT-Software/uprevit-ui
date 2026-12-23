@@ -21,9 +21,9 @@ export function createRedlineLineCounter() {
     const countLines = (text: string) => {
       let lines = 1;
       let used = 0;
-      for (const word of text.split(/\s+/)) {
+      for (const [index, word] of text.split(" ").entries()) {
         const wordWidth = measure(word);
-        const next = used ? used + measure(" ") + wordWidth : wordWidth;
+        const next = index ? used + measure(" ") + wordWidth : wordWidth;
         if (next <= width) {
           used = next;
           continue;
@@ -38,7 +38,7 @@ export function createRedlineLineCounter() {
 
     const values = cellValues
       .filter((value) => value != null)
-      .map((value) => format(String(value)));
+      .map((value) => format(String(value)).replaceAll("\t", " ".repeat(8)));
     const oneLine =
       values.reduce((sum, value) => sum + measure(value), 0) +
       VALUE_GAP * (values.length - 1);

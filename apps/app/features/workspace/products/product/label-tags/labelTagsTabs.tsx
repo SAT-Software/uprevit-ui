@@ -1156,8 +1156,11 @@ export default function LabelTagsTabs({
                             }
                             isEditable={!isContentLocked && !isRedlineView}
                             overlayEnabled={!!legendOverlayById[item._id]}
-                            onOverlayToggle={(value) =>
-                              handleLegendOverlayToggle(item._id, value)
+                            onOverlayToggle={
+                              showsRedlineArtwork(item)
+                                ? undefined
+                                : (value) =>
+                                    handleLegendOverlayToggle(item._id, value)
                             }
                           />
                         </div>

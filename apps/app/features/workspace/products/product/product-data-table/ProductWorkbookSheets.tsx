@@ -263,6 +263,7 @@ function WorkbookSheets(
                   ),
                 ) as ProductDataTableSchema["columnTypes"],
                 cells: redlineBaseData.cellData,
+                cellFormats: redlineBaseData.cellFormats,
                 rowOrder: redlineBaseData.rowOrder,
                 columnOrder: redlineBaseData.columnOrder,
               },

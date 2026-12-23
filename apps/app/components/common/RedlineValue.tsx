@@ -24,7 +24,7 @@ export function RedlineValue({
   const newClass = diff.status === "added" ? redlineAddedValue : redlineNewValue;
 
   return (
-    <span className="inline-flex max-w-full flex-wrap gap-x-2 whitespace-pre-line wrap-anywhere">
+    <span className="inline-flex max-w-full flex-wrap gap-x-2 whitespace-pre-wrap wrap-anywhere">
       {diff.status !== "added" && (
         <del className={cn("max-w-full", redlineOldValue)}>
           {formatFn(diff.old_value, redlineOldValue)}

@@ -494,12 +494,18 @@ const formatColumnType = (value: string) =>
   DATA_TYPE_LABELS[value as DataType] ?? value;
 
 // Rounding can make two different numbers look the same, so show those in full
-const getCellFormatter = (diff?: DiffItem, format?: CellFormat) => {
-  const show = (value: unknown) => formatWorkbookValue(String(value), format);
-  return diff?.status === "modified" &&
-    show(diff.old_value) === show(diff.new_value)
-    ? String
-    : show;
+const formatCellDiff = (
+  diff: DiffItem,
+  format?: CellFormat,
+  baseFormat?: CellFormat,
+): DiffItem => {
+  const show = (value: unknown, cellFormat?: CellFormat) =>
+    value == null ? value : formatWorkbookValue(String(value), cellFormat);
+  const oldValue = show(diff.old_value, baseFormat);
+  const newValue = show(diff.new_value, format);
+  return oldValue === newValue
+    ? diff
+    : { ...diff, old_value: oldValue, new_value: newValue };
 };
 
 const DataTypeSelect = ({
@@ -696,13 +702,34 @@ export function WorkbookSheetGrid({
   const cellDraftRef = useRef<Record<string, string>>({});
   const cellInitialValueRef = useRef<Record<string, string>>({});
 
-  const redlineDiffs = useMemo(
-    () =>
-      isRedlineView && redlineBaseData
-        ? getSheetDiffs(redlineBaseData, { cellData, headerData, columnTypeData })
-        : null,
-    [isRedlineView, redlineBaseData, cellData, headerData, columnTypeData],
-  );
+  const redlineDiffs = useMemo(() => {
+    if (!isRedlineView || !redlineBaseData) return null;
+    const diffs = getSheetDiffs(redlineBaseData, {
+      cellData,
+      headerData,
+      columnTypeData,
+    });
+    return {
+      ...diffs,
+      cells: Object.fromEntries(
+        Object.entries(diffs.cells).map(([key, diff]) => [
+          key,
+          formatCellDiff(
+            diff,
+            cellFormats[key],
+            redlineBaseData.cellFormats?.[key],
+          ),
+        ]),
+      ),
+    };
+  }, [
+    isRedlineView,
+    redlineBaseData,
+    cellData,
+    headerData,
+    columnTypeData,
+    cellFormats,
+  ]);
 
   const displayColumnSizing = useMemo(() => {
     if (!redlineDiffs) return columnSizing;
@@ -736,10 +763,11 @@ export function WorkbookSheetGrid({
       const format = resolveCellFormat(key, cellData[key] ?? "", cellFormats[key]);
       const fontSize = format.fontSize ?? 12.5;
       const lines = countLines(
-        diff ? [diff.old_value, diff.new_value] : [cellData[key]],
+        diff
+          ? [diff.old_value, diff.new_value]
+          : [formatWorkbookValue(cellData[key] ?? "", format)],
         columnWidth(column) - 26,
         `${format.italic ? "italic " : ""}${format.bold ? "bold " : ""}${fontSize}px`,
-        getCellFormatter(diff, format),
       );
       heights[Number(row)] = Math.max(
         heights[Number(row)] ?? ROW_HEIGHT,
@@ -3076,7 +3104,6 @@ export function WorkbookSheetGrid({
                                   </span>
                                 }
                                 diff={diff}
-                                formatFn={getCellFormatter(diff, format)}
                               />
                             </div>
                           )}
