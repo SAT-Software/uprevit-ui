@@ -2,7 +2,6 @@
 
 import { ErrorState } from "@/components/common/ErrorState";
 import { InfoTooltip } from "@/components/common/InfoTooltip";
-import { RedlineStatusBadge } from "@/components/common/RedlineBadge";
 import { RedlineValue } from "@/components/common/RedlineValue";
 import ActivityLogsSheet from "@/features/workspace/common/ActivityLogsSheet";
 import ProductInformationCustomFieldEditDialog from "@/features/workspace/products/product/product-information/ProductInfoCustomFieldEditDialog";
@@ -13,25 +12,27 @@ import { useGetProductTabData } from "@/hooks/product/useGetProductTabData";
 import { ProductWorkflowsSheet } from "@/features/workspace/products/product/ProductWorkflowsSheet";
 import { useGetProductLinkedSourceFileFolders } from "@/hooks/source-files/useGetProductLinkedSourceFileFolders";
 import { AuditLog } from "@/types/audit-log";
-import type { ProductMetadata, ProductStatus } from "@/types/product";
+import type {
+  CustomField,
+  ProductMetadata,
+  ProductStatus,
+} from "@/types/product";
 import { ProductStatusBadge } from "@/components/common/ProductStatusBadge";
 import {
   formatToLocalDate,
   formatToLocalDateTime,
 } from "@/utils/formatDateAndTimeLocal";
-import type { DiffItem } from "@/utils/deepDiff";
 import { isAdminProfile } from "@/utils/isAdmin";
-import { hasChangedRedlineStatus } from "@/utils/redlineCounts";
-import { buildRedlineArray, type RedlineStatus } from "@/utils/redlineArray";
 import {
-  redlineBannerText,
-  redlineCardAdded,
-  redlineCardModified,
-  redlineCardRemoved,
-  redlineFieldHighlightAdded,
-  redlineFieldHighlightModified,
-  redlineFieldHighlightRemoved,
-} from "@/utils/redlineStyles";
+  getRedlineFieldDiff,
+  withRedlineMeta,
+  type WithRedlineMeta,
+} from "@/utils/redlineArray";
+import {
+  buildCustomFieldsRedline,
+  normalizeCustomField,
+  PRODUCT_INFO_DIFF_PATHS,
+} from "@/utils/product/product-redline";
 import {
   Alert01Icon,
   ArrowRight02Icon,
@@ -103,24 +104,9 @@ type ProductEditData = {
   basic_udi_di?: string;
 };
 
-type ProductCustomField = {
-  _id?: string;
-  label?: string;
-  value?: string;
-  field_name?: string;
-  field_value?: string;
-  parent_id?: string | null;
-};
-
-type ProductCustomFieldView = {
-  _id?: string;
-  label: string;
-  value: string;
-  parent_id?: string | null;
-  _redlineStatus?: RedlineStatus;
-  _redlineDiffs?: DiffItem[];
-  _redlineId?: string;
-};
+type ProductCustomFieldView = WithRedlineMeta<
+  ReturnType<typeof normalizeCustomField>
+>;
 
 type ProductMetadataView = Omit<ProductMetadata, "status"> & {
   status?: ProductStatus;
@@ -128,7 +114,7 @@ type ProductMetadataView = Omit<ProductMetadata, "status"> & {
 
 type ProductInformationTabPayload = {
   data?: ProductEditData;
-  custom_fields?: ProductCustomField[];
+  custom_fields?: CustomField[];
   product_data?: { data?: ProductMetadataView };
   auditLogs?: AuditLog[];
   createdBy?: string;
@@ -146,60 +132,12 @@ type ProductInfoField = {
   value: string;
   icon: IconProps["icon"];
   diffKey?: ProductInfoDiffKey;
-  isCustomField?: boolean;
-  redlineStatus?: RedlineStatus;
-  redlineDiffs?: DiffItem[];
+  customField?: ProductCustomFieldView;
   tooltip?: string;
   isNumeric?: boolean;
 };
 
-const PRODUCT_INFO_DIFF_PATHS = {
-  productName: ["product_information.product_data.data.product_name"],
-  productDescription: [
-    "product_information.product_data.data.product_description",
-  ],
-  targetDate: ["product_information.product_data.data.target_date"],
-  actualCompletionDate: [
-    "product_information.product_data.data.actual_completion_date",
-  ],
-  marketGeography: ["product_information.data.market_geography"],
-  countryOfOrigin: ["product_information.data.country_of_origin"],
-  oemContractManufacturer: [
-    "product_information.data.oem_contract_manufacturer",
-  ],
-  commercialClinical: ["product_information.data.commercial_clinical"],
-  manufacturingLocation: ["product_information.data.manufacturing_location"],
-  classOfDevice: ["product_information.data.class_of_device"],
-  basicUdiDi: ["product_information.data.basic_udi_di"],
-} as const;
-
 type ProductInfoDiffKey = keyof typeof PRODUCT_INFO_DIFF_PATHS;
-
-const PRODUCT_INFO_COUNTED_DIFF_KEYS: ProductInfoDiffKey[] = [
-  "productName",
-  "productDescription",
-  "targetDate",
-  "actualCompletionDate",
-  "marketGeography",
-  "countryOfOrigin",
-  "oemContractManufacturer",
-  "commercialClinical",
-  "manufacturingLocation",
-  "classOfDevice",
-  "basicUdiDi",
-];
-
-const normalizeCustomField = (
-  field?: ProductCustomField | null,
-): ProductCustomFieldView | null => {
-  if (!field) return null;
-  return {
-    _id: field._id,
-    parent_id: field.parent_id ?? null,
-    label: field.label ?? field.field_name ?? "Custom Field",
-    value: field.value ?? field.field_value ?? "",
-  };
-};
 
 const STATUS_EDITABILITY_TOOLTIPS: Record<ProductStatus, string> = {
   draft: "All sections are editable in draft.",
@@ -231,60 +169,17 @@ export default function Page() {
       ?.product_data?.data?.project_id ?? "",
   );
 
-  const { data: diffRedlineData, isLoading: diffRedlineLoading } =
-    useGetProductDiffRedline(productId, compareVersionId);
+  const { data: diffRedlineData } = useGetProductDiffRedline(
+    productId,
+    compareVersionId,
+  );
+  const redline = isRedlineView ? diffRedlineData?.result : undefined;
 
   const { folders: linkedFolders, isLoading: linkedFoldersLoading } =
     useGetProductLinkedSourceFileFolders(productId);
 
-  const redlineDiffs = diffRedlineData?.result?.diffs;
-  const productInfoDiffLookup = useMemo(() => {
-    const lookup = new Map<ProductInfoDiffKey, DiffItem>();
-    const diffs: DiffItem[] = redlineDiffs ?? [];
-
-    for (const key of Object.keys(
-      PRODUCT_INFO_DIFF_PATHS,
-    ) as ProductInfoDiffKey[]) {
-      const paths = PRODUCT_INFO_DIFF_PATHS[key] as readonly string[];
-      const diff = diffs.find((item) => paths.includes(item.path));
-
-      if (diff) {
-        lookup.set(key, diff);
-      }
-    }
-
-    return lookup;
-  }, [redlineDiffs]);
-
-  const getProductInfoDiff = (key: ProductInfoDiffKey) => {
-    return productInfoDiffLookup.get(key) ?? null;
-  };
-
-  const getCustomFieldDiff = (
-    field: ProductInfoField,
-    key: "label" | "value",
-  ) => {
-    if (!isRedlineView || !field.isCustomField) return null;
-    const status = field.redlineStatus;
-    const rawValue = key === "label" ? field.label : field.value;
-    if (status === "added") {
-      return {
-        path: key,
-        status: "added",
-        old_value: null,
-        new_value: rawValue,
-      } as DiffItem;
-    }
-    if (status === "removed") {
-      return {
-        path: key,
-        status: "removed",
-        old_value: rawValue,
-        new_value: null,
-      } as DiffItem;
-    }
-    return field.redlineDiffs?.find((d) => d.path === key) ?? null;
-  };
+  const getProductInfoDiff = (key: ProductInfoDiffKey) =>
+    redline?.diffs.find((diff) => diff.path === PRODUCT_INFO_DIFF_PATHS[key]);
 
   const productTabData = (data as ProductInformationTabResponse | undefined)
     ?.result?.data;
@@ -298,55 +193,13 @@ export default function Page() {
   const productMetadataForDialog = productMetadata as
     | ProductMetadata
     | undefined;
-  const customFieldsView = useMemo(() => {
-    const normalizedCurrent = (customFieldsData ?? [])
-      .map(normalizeCustomField)
-      .filter((field): field is ProductCustomFieldView => field !== null);
+  const customFieldsView = useMemo<ProductCustomFieldView[]>(() => {
+    if (!redline) return (customFieldsData ?? []).map(normalizeCustomField);
 
-    if (!isRedlineView) {
-      return normalizedCurrent;
-    }
-
-    const baseCustomFields =
-      diffRedlineData?.result?.base_version?.product_information
-        ?.custom_fields ?? [];
-    const nextCustomFields =
-      diffRedlineData?.result?.next_version?.product_information
-        ?.custom_fields ??
-      customFieldsData ??
-      [];
-
-    const normalizedBase = (baseCustomFields ?? [])
-      .map(normalizeCustomField)
-      .filter((field): field is ProductCustomFieldView => field !== null);
-    const normalizedNext = (nextCustomFields ?? [])
-      .map(normalizeCustomField)
-      .filter((field): field is ProductCustomFieldView => field !== null);
-
-    const redlineItems = buildRedlineArray(normalizedBase, normalizedNext, {
-      getId: (item) => item._id,
-      getParentId: (item) => item.parent_id ?? undefined,
-      getFallbackKey: (item) => item.label,
-    });
-
-    return redlineItems
-      .map((item) => {
-        const data = item.next ?? item.base;
-        if (!data) return null;
-        return {
-          ...data,
-          _redlineStatus: item.status,
-          _redlineDiffs: item.diffs,
-          _redlineId: item.id,
-        };
-      })
-      .filter(Boolean) as ProductCustomFieldView[];
-  }, [
-    customFieldsData,
-    diffRedlineData?.result?.base_version?.product_information?.custom_fields,
-    diffRedlineData?.result?.next_version?.product_information?.custom_fields,
-    isRedlineView,
-  ]);
+    return withRedlineMeta(
+      buildCustomFieldsRedline(redline.base_version, redline.next_version),
+    );
+  }, [customFieldsData, redline]);
   const customFieldsForDialog = (customFieldsData ?? []).map(
     (field, index) => ({
       _id: field._id ?? `custom-${index}`,
@@ -377,14 +230,6 @@ export default function Page() {
           actionBy: productTabData.modifiedBy,
         }
       : legacyUpdateLog;
-  const productInfoChangeCount =
-    PRODUCT_INFO_COUNTED_DIFF_KEYS.filter((key) =>
-      productInfoDiffLookup.has(key),
-    ).length +
-    customFieldsView.filter((field) =>
-      hasChangedRedlineStatus(field._redlineStatus),
-    ).length;
-
   const fields = useMemo<ProductInfoField[]>(() => {
     if (!productData) return [];
     return [
@@ -441,9 +286,7 @@ export default function Page() {
         label: field.label || "Custom Field",
         value: field.value || "N/A",
         icon: PlusSignSquareIcon,
-        isCustomField: true,
-        redlineStatus: field._redlineStatus,
-        redlineDiffs: field._redlineDiffs,
+        customField: field,
       })),
     [customFieldsView],
   );
@@ -452,72 +295,32 @@ export default function Page() {
     field: ProductInfoField,
     fieldKey: string,
   ) => {
-    const isCustomField = Boolean(field.isCustomField);
-
-    const fieldStatus = isCustomField
-      ? field.redlineStatus && field.redlineStatus !== "unchanged"
-        ? field.redlineStatus
-        : null
-      : field.diffKey
-        ? getProductInfoDiff(field.diffKey)?.status || null
-        : null;
-
-    const valueDiff = isCustomField
-      ? getCustomFieldDiff(field, "value")
-      : field.diffKey
-        ? getProductInfoDiff(field.diffKey)
-        : null;
-
-    const labelDiff = isCustomField ? getCustomFieldDiff(field, "label") : null;
-
-    const isRemoved = fieldStatus === "removed";
-    const isAdded = fieldStatus === "added";
-    const isModified = fieldStatus === "modified";
-    const showBadge = isRedlineView && hasChangedRedlineStatus(fieldStatus);
+    const { customField } = field;
+    const valueDiff = customField
+      ? getRedlineFieldDiff(customField, "value", customField.value)
+      : field.diffKey && getProductInfoDiff(field.diffKey);
+    const labelDiff =
+      customField &&
+      getRedlineFieldDiff(customField, "label", customField.label);
 
     return (
       <div
         key={fieldKey}
-        className={cn(
-          "relative flex min-w-0 flex-1 basis-0 gap-3 px-5 py-[18px]",
-          isRedlineView && isRemoved && redlineCardRemoved,
-          isRedlineView && isAdded && redlineCardAdded,
-          isRedlineView && isModified && redlineCardModified,
-        )}
+        className="relative flex min-w-0 flex-1 basis-0 gap-3 px-5 py-[18px]"
       >
-        {showBadge && <RedlineStatusBadge status={fieldStatus} />}
-
         <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-stroke-primary bg-muted">
           <Icon
             icon={field.icon}
             size={15}
             strokeWidth={1.8}
-            className={cn(
-              "text-muted-foreground",
-              isRedlineView && isRemoved && redlineFieldHighlightRemoved,
-              isRedlineView && isAdded && redlineFieldHighlightAdded,
-              isRedlineView && isModified && redlineFieldHighlightModified,
-            )}
+            className="text-muted-foreground"
           />
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-center gap-[5px]">
-            <p
-              className={cn(
-                "text-label leading-4 text-muted-foreground",
-                isRedlineView && isRemoved && "line-through text-diff-removed",
-              )}
-            >
-              {labelDiff ? (
-                <RedlineValue
-                  value={field.label}
-                  diff={labelDiff}
-                  isRedlineView={isRedlineView}
-                />
-              ) : (
-                field.label
-              )}
+            <p className="text-label leading-4 text-muted-foreground">
+              <RedlineValue value={field.label} diff={labelDiff} />
             </p>
             {field.tooltip ? <InfoTooltip content={field.tooltip} /> : null}
           </div>
@@ -525,15 +328,10 @@ export default function Page() {
             className={cn(
               "text-body-m leading-5 font-medium wrap-break-word text-foreground",
               field.isNumeric && "font-normal tabular-nums",
-              isRedlineView && isRemoved && "line-through text-diff-removed",
             )}
             title={field.value}
           >
-            <RedlineValue
-              value={field.value}
-              diff={valueDiff}
-              isRedlineView={isRedlineView}
-            />
+            <RedlineValue value={field.value} diff={valueDiff} />
           </p>
         </div>
       </div>
@@ -632,19 +430,6 @@ export default function Page() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      {isRedlineView && (
-        <div className="flex items-center gap-2 border-b border-separator bg-warning-soft px-5 py-2 text-body-s">
-          <span className={cn("font-medium", redlineBannerText)}>
-            {diffRedlineLoading
-              ? "Loading changes…"
-              : `Redline View: ${productInfoChangeCount} changes in Product Information`}
-          </span>
-          <span className="text-label text-muted-foreground">
-            (comparing with previous version)
-          </span>
-        </div>
-      )}
-
       <header className="relative shrink-0 overflow-hidden border-b border-separator px-5 pt-5 pb-[18px]">
         <div
           aria-hidden
@@ -666,17 +451,20 @@ export default function Page() {
                   <RedlineValue
                     value={productMetadata?.product_name || "N/A"}
                     diff={getProductInfoDiff("productName")}
-                    isRedlineView={isRedlineView}
                   />
                 </h1>
-                <p className="line-clamp-2 max-w-3xl text-[14.5px] leading-5 text-muted-foreground">
+                <p
+                  className={cn(
+                    "max-w-3xl text-[14.5px] leading-5 text-muted-foreground",
+                    !isRedlineView && "line-clamp-2",
+                  )}
+                >
                   <RedlineValue
                     value={
                       productMetadata?.product_description ||
                       "No description available."
                     }
                     diff={getProductInfoDiff("productDescription")}
-                    isRedlineView={isRedlineView}
                   />
                 </p>
               </div>
@@ -831,7 +619,6 @@ export default function Page() {
                         formatFn={(v) =>
                           typeof v === "string" && v ? formatToLocalDate(v) : "N/A"
                         }
-                        isRedlineView={isRedlineView}
                       />
                     </span>
                   </button>
@@ -855,7 +642,6 @@ export default function Page() {
                           formatFn={(v) =>
                             typeof v === "string" && v ? formatToLocalDate(v) : "N/A"
                           }
-                          isRedlineView={isRedlineView}
                         />
                       </dd>
                     </div>

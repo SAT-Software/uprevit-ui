@@ -24,14 +24,16 @@ import { useState } from "react";
 import { LegendDialog } from "./LegendDialog";
 import { LegendSwatch } from "./LegendSwatch";
 import { LegendFormValues, LegendItem } from "./legendTypes";
+import { RedlineValue } from "@/components/common/RedlineValue";
+import { getRedlineFieldDiff, type WithRedlineMeta } from "@/utils/redlineArray";
 
 type LegendPanelProps = {
   productId: string;
   labelTagId: string;
-  legendItems?: LegendItem[];
+  legendItems?: WithRedlineMeta<LegendItem>[];
   isEditable: boolean;
   overlayEnabled: boolean;
-  onOverlayToggle: (value: boolean) => void;
+  onOverlayToggle?: (value: boolean) => void;
 };
 
 export function LegendPanel({
@@ -123,7 +125,10 @@ export function LegendPanel({
           <Icon icon={Layers01Icon} size={14} strokeWidth={1.8} className="text-fg-secondary" />
           <span className="font-sans text-[13.5px] leading-5 font-medium text-foreground">Legend</span>
           <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-sm bg-muted px-1 text-[11px] leading-none font-medium text-muted-foreground tabular-nums">
-            {legendItems.length}
+            {
+              legendItems.filter((item) => item._redlineStatus !== "removed")
+                .length
+            }
           </span>
         </div>
         <Button
@@ -157,11 +162,22 @@ export function LegendPanel({
                     <LegendSwatch item={item} size={16} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12.5px] leading-4 font-medium text-foreground">
-                      {item.text}
+                    <p
+                      className={cn(
+                        "text-[12.5px] leading-4 font-medium text-foreground",
+                        !item._redlineStatus && "truncate",
+                      )}
+                    >
+                      <RedlineValue
+                        value={item.text}
+                        diff={getRedlineFieldDiff(item, "text", item.text)}
+                      />
                     </p>
                     <p className="truncate text-[11px] leading-[14px] text-muted-foreground capitalize">
-                      {item.shape}
+                      <RedlineValue
+                        value={item.shape}
+                        diff={getRedlineFieldDiff(item, "shape", item.shape)}
+                      />
                     </p>
                   </div>
                   {isEditable && (
@@ -243,24 +259,26 @@ export function LegendPanel({
         </ScrollArea>
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-separator bg-subtle px-3.5 py-2.5">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <Label
-            htmlFor={`legend-overlay-${labelTagId}`}
-            className="text-[12.5px] leading-4 font-medium text-foreground"
-          >
-            Show on canvas
-          </Label>
-          <span className="text-[11px] leading-[14px] text-muted-foreground">
-            Pin legend onto artwork
-          </span>
+      {onOverlayToggle && (
+        <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-separator bg-subtle px-3.5 py-2.5">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <Label
+              htmlFor={`legend-overlay-${labelTagId}`}
+              className="text-[12.5px] leading-4 font-medium text-foreground"
+            >
+              Show on canvas
+            </Label>
+            <span className="text-[11px] leading-[14px] text-muted-foreground">
+              Pin legend onto artwork
+            </span>
+          </div>
+          <Switch
+            id={`legend-overlay-${labelTagId}`}
+            checked={overlayEnabled}
+            onCheckedChange={onOverlayToggle}
+          />
         </div>
-        <Switch
-          id={`legend-overlay-${labelTagId}`}
-          checked={overlayEnabled}
-          onCheckedChange={onOverlayToggle}
-        />
-      </div>
+      )}
     </div>
   );
 }

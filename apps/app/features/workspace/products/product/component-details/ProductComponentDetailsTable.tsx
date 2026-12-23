@@ -28,8 +28,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 
-import { RedlineStatusBadge } from "@/components/common/RedlineBadge";
-import { RedlineCell } from "@/components/common/RedlineCell";
+import { RedlineValue } from "@/components/common/RedlineValue";
 import { WorkspaceListControls } from "@/components/table/WorkspaceListControls";
 import { WorkspaceListPagination } from "@/components/table/WorkspaceListPagination";
 import ShowOrHideTableColumnsDropdown from "@/features/workspace/common/ShowOrHideTableColumnsDropdown";
@@ -54,14 +53,7 @@ import {
 import { advancedFilterFn } from "@/lib/table-filters";
 import DeleteComponentDialog from "./DeleteComponentDialog";
 import EditComponentDialog from "./EditComponentDialog";
-import type { DiffItem } from "@/utils/deepDiff";
-import {
-  redlineCardAdded,
-  redlineCardModified,
-  redlineCardRemoved,
-  redlineChipAdded,
-  redlineChipRemoved,
-} from "@/utils/redlineStyles";
+import { getRedlineFieldDiff, type WithRedlineMeta } from "@/utils/redlineArray";
 import {
   WORKSPACE_PANEL_CLASS,
   WorkspaceSortableHeader,
@@ -75,14 +67,17 @@ import {
   PRODUCT_TABLE_ROW_CLASS,
   PRODUCT_TABLE_TOOLBAR_CLASS,
   ProductCardEmptyState,
-  ProductChip,
   ProductCodeChip,
 } from "../ProductTabPrimitives";
 
 const THUMB_CLASS = "size-[38px] rounded-md border-stroke-primary";
-import { ProductImageFrame } from "../ProductImageFrame";
+import {
+  ProductRedlineChips,
+  ProductRedlineImage,
+  REDLINE_IMAGE_COLUMN_WIDTH,
+} from "../ProductRedlineCells";
 
-type ComponentItem = {
+type ComponentItem = WithRedlineMeta<{
   _id: string;
   component_number: string;
   component_description: string;
@@ -92,23 +87,8 @@ type ComponentItem = {
   dimensions: string;
   component_type: string;
   print_direction?: string;
-  _redlineStatus?: "added" | "removed" | "modified" | "unchanged";
-  _redlineDiffs?: DiffItem[];
-  _redlineId?: string;
-};
-
-type TableMeta = {
-  isContentLocked?: boolean;
-  isRedlineView?: boolean;
-  getFieldDiff?: (
-    row: ComponentItem,
-    field: string,
-    value?: unknown,
-  ) => DiffItem | null;
-  getRowStatus?: (
-    row: ComponentItem,
-  ) => "added" | "removed" | "modified" | null;
-};
+  _redlineBaseImage?: string;
+}>;
 
 const FILTER_COLUMNS: ListFilterColumn[] = [
   { name: "component_number", label: "Component #", type: "text" },
@@ -123,103 +103,6 @@ const getPersistentComponentId = (item: ComponentItem): string =>
   item._redlineId ||
   item._id ||
   `${item.component_number}-${item.component_type}`;
-
-const getUniqueStrings = (values: string[]) => [...new Set(values)];
-
-const getArrayValueChanges = (diffs: DiffItem[], fieldPath: string) => {
-  const added: string[] = [];
-  const removed: string[] = [];
-
-  diffs.forEach((diff) => {
-    if (!diff.path.startsWith(fieldPath)) return;
-
-    if (diff.status === "added" && diff.new_value != null) {
-      added.push(String(diff.new_value));
-    }
-
-    if (diff.status === "removed" && diff.old_value != null) {
-      removed.push(String(diff.old_value));
-    }
-
-    if (diff.status === "modified") {
-      if (diff.old_value != null) {
-        removed.push(String(diff.old_value));
-      }
-      if (diff.new_value != null) {
-        added.push(String(diff.new_value));
-      }
-    }
-  });
-
-  return {
-    added: getUniqueStrings(added),
-    removed: getUniqueStrings(removed),
-  };
-};
-
-const getRedlineImagePresentation = (row: ComponentItem, meta?: TableMeta) => {
-  const image = typeof row.image === "string" ? row.image.trim() : "";
-  const rowStatus = meta?.getRowStatus?.(row);
-  const diff = meta?.isRedlineView
-    ? meta.getFieldDiff?.(row, "image", row.image)
-    : null;
-  const oldImage =
-    typeof diff?.old_value === "string" ? diff.old_value.trim() : "";
-  const newImage =
-    typeof diff?.new_value === "string" ? diff.new_value.trim() : "";
-
-  if (rowStatus === "added") {
-    const addedImage = image || newImage;
-    return {
-      src: addedImage,
-      badge: "NEW" as const,
-      frameClassName: "border-diff-added/40",
-      imageClassName: undefined,
-      diff,
-    };
-  }
-
-  if (rowStatus === "removed") {
-    const removedImage = image || oldImage;
-    return {
-      src: removedImage,
-      badge: "DEL" as const,
-      frameClassName: "border-diff-removed/40",
-      imageClassName: "opacity-70",
-      diff,
-    };
-  }
-
-  if (diff?.status === "modified") {
-    const modifiedImage = image || newImage || oldImage;
-    const imageWasRemoved = !image && !newImage && Boolean(oldImage);
-    return {
-      src: modifiedImage,
-      badge: "MOD" as const,
-      frameClassName: "border-diff-previous/40",
-      imageClassName: imageWasRemoved ? "opacity-70" : undefined,
-      diff,
-    };
-  }
-
-  if (!image) {
-    return {
-      src: "",
-      badge: null as "NEW" | "DEL" | "MOD" | null,
-      frameClassName: undefined as string | undefined,
-      imageClassName: undefined as string | undefined,
-      diff,
-    };
-  }
-
-  return {
-    src: image,
-    badge: null as "NEW" | "DEL" | "MOD" | null,
-    frameClassName: undefined,
-    imageClassName: undefined,
-    diff,
-  };
-};
 
 const columns: ColumnDef<ComponentItem>[] = [
   {
@@ -260,42 +143,14 @@ const columns: ColumnDef<ComponentItem>[] = [
         Image
       </div>
     ),
-    cell: ({ row, table }) => {
-      const meta = table.options.meta as TableMeta | undefined;
-      const imagePresentation = getRedlineImagePresentation(row.original, meta);
-
-      if (imagePresentation.badge && imagePresentation.src) {
-        return (
-          <div className="flex flex-col gap-1">
-            <span
-              className={`text-[9px] font-medium ${
-                imagePresentation.badge === "NEW"
-                  ? "text-diff-added"
-                  : imagePresentation.badge === "DEL"
-                    ? "text-diff-removed"
-                    : "text-diff-previous"
-              }`}
-            >
-              {imagePresentation.badge}
-            </span>
-            <ProductImageFrame
-              src={imagePresentation.src}
-              alt={row.original.component_number}
-              frameClassName={cn(THUMB_CLASS, imagePresentation.frameClassName)}
-              imageClassName={imagePresentation.imageClassName}
-            />
-          </div>
-        );
-      }
-
-      return (
-        <ProductImageFrame
-          src={imagePresentation.src || undefined}
-          alt={row.original.component_number}
-          frameClassName={THUMB_CLASS}
-        />
-      );
-    },
+    cell: ({ row }) => (
+      <ProductRedlineImage
+        item={row.original}
+        src={row.original.image?.trim()}
+        alt={row.original.component_number}
+        frameClassName={THUMB_CLASS}
+      />
+    ),
     size: 72,
   },
   {
@@ -305,59 +160,18 @@ const columns: ColumnDef<ComponentItem>[] = [
     header: ({ column }) => (
       <WorkspaceSortableHeader column={column} title="Label Type" />
     ),
-    cell: ({ row, table }) => {
-      const meta = table.options.meta as TableMeta | undefined;
-      const currentTypes = row.getValue("label_type") as string[];
-
-      let addedTypes: string[] = [];
-      let removedTypes: string[] = [];
-      const rowStatus = row.original._redlineStatus;
-      const rowDiffs = row.original._redlineDiffs ?? [];
-
-      if (meta?.isRedlineView) {
-        if (rowStatus === "added") {
-          addedTypes = currentTypes;
-        } else if (rowStatus === "removed") {
-          removedTypes = currentTypes;
-        } else if (rowDiffs.length > 0) {
-          const changes = getArrayValueChanges(rowDiffs, "label_type");
-          addedTypes = changes.added;
-          removedTypes = changes.removed;
-        }
-      }
-
-      const displayTypes = meta?.isRedlineView
-        ? [
-            ...currentTypes,
-            ...addedTypes.filter((t) => !currentTypes.includes(t)),
-            ...removedTypes.filter((t) => !currentTypes.includes(t)),
-          ]
-        : currentTypes;
-
-      return (
-        <div className="flex flex-wrap gap-1">
-          {displayTypes && displayTypes.length > 0 ? (
-            displayTypes.map((type, index) => {
-              const isNewlyAdded = addedTypes.includes(type);
-              const isRemoved = removedTypes.includes(type);
-              return (
-                <ProductChip
-                  key={index}
-                  className={cn(
-                    isNewlyAdded && redlineChipAdded,
-                    isRemoved && redlineChipRemoved,
-                  )}
-                >
-                  {type}
-                </ProductChip>
-              );
-            })
-          ) : (
+    cell: ({ row }) => (
+      <div className="flex flex-wrap gap-1">
+        <ProductRedlineChips
+          item={row.original}
+          field="label_type"
+          values={row.original.label_type}
+          emptyValue={
             <span className="text-[12.5px] text-faint-foreground">—</span>
-          )}
-        </div>
-      );
-    },
+          }
+        />
+      </div>
+    ),
     size: 180,
   },
   {
@@ -367,36 +181,17 @@ const columns: ColumnDef<ComponentItem>[] = [
     header: ({ column }) => (
       <WorkspaceSortableHeader column={column} title="Component #" />
     ),
-    cell: ({ row, table }) => {
-      const meta = table.options.meta as TableMeta | undefined;
-      const diff = meta?.isRedlineView
-        ? meta.getFieldDiff?.(
-            row.original,
-            "component_number",
-            row.getValue("component_number"),
-          )
-        : null;
-
+    cell: ({ row }) => {
+      const value = row.original.component_number;
       return (
         <div>
-          {diff ? (
-            <RedlineCell
-              value={row.getValue("component_number")}
-              diff={diff}
-              formatFn={(v, state = "current") => (
-                <ProductCodeChip
-                  className={cn(
-                    state === "old" && "text-diff-removed line-through",
-                    state === "new" && "text-diff-added",
-                  )}
-                >
-                  {typeof v === "string" ? v : String(v ?? "")}
-                </ProductCodeChip>
-              )}
-            />
-          ) : (
-            <ProductCodeChip>{row.getValue("component_number")}</ProductCodeChip>
-          )}
+          <RedlineValue
+            value={<ProductCodeChip>{value}</ProductCodeChip>}
+            diff={getRedlineFieldDiff(row.original, "component_number", value)}
+            formatFn={(v, className) => (
+              <ProductCodeChip className={className}>{String(v)}</ProductCodeChip>
+            )}
+          />
         </div>
       );
     },
@@ -409,28 +204,14 @@ const columns: ColumnDef<ComponentItem>[] = [
     header: ({ column }) => (
       <WorkspaceSortableHeader column={column} title="Description" />
     ),
-    cell: ({ row, table }) => {
-      const meta = table.options.meta as TableMeta | undefined;
-      const diff = meta?.isRedlineView
-        ? meta.getFieldDiff?.(
-            row.original,
-            "component_description",
-            row.getValue("component_description"),
-          )
-        : null;
-
+    cell: ({ row }) => {
+      const value = row.original.component_description;
       return (
         <div className="text-body-s leading-4 font-medium text-foreground">
-          {diff ? (
-            <RedlineCell
-              value={row.getValue("component_description")}
-              diff={diff}
-            />
-          ) : (
-            <span className="whitespace-pre-line">
-              {row.getValue("component_description")}
-            </span>
-          )}
+          <RedlineValue
+            value={<span className="whitespace-pre-line">{value}</span>}
+            diff={getRedlineFieldDiff(row.original, "component_description", value)}
+          />
         </div>
       );
     },
@@ -442,23 +223,14 @@ const columns: ColumnDef<ComponentItem>[] = [
     header: ({ column }) => (
       <WorkspaceSortableHeader column={column} title="Dimensions" />
     ),
-    cell: ({ row, table }) => {
-      const meta = table.options.meta as TableMeta | undefined;
-      const diff = meta?.isRedlineView
-        ? meta.getFieldDiff?.(
-            row.original,
-            "dimensions",
-            row.getValue("dimensions"),
-          )
-        : null;
-
+    cell: ({ row }) => {
+      const value = row.original.dimensions;
       return (
         <div className="text-[12.5px] leading-4 text-secondary-foreground tabular-nums">
-          {diff ? (
-            <RedlineCell value={row.getValue("dimensions")} diff={diff} />
-          ) : (
-            row.getValue("dimensions") || "—"
-          )}
+          <RedlineValue
+            value={value || "—"}
+            diff={getRedlineFieldDiff(row.original, "dimensions", value)}
+          />
         </div>
       );
     },
@@ -471,23 +243,14 @@ const columns: ColumnDef<ComponentItem>[] = [
     header: ({ column }) => (
       <WorkspaceSortableHeader column={column} title="Component Type" />
     ),
-    cell: ({ row, table }) => {
-      const meta = table.options.meta as TableMeta | undefined;
-      const diff = meta?.isRedlineView
-        ? meta.getFieldDiff?.(
-            row.original,
-            "component_type",
-            row.getValue("component_type"),
-          )
-        : null;
-
+    cell: ({ row }) => {
+      const value = row.original.component_type;
       return (
         <div className="text-[12.5px] leading-4 text-secondary-foreground">
-          {diff ? (
-            <RedlineCell value={row.getValue("component_type")} diff={diff} />
-          ) : (
-            row.getValue("component_type") || "—"
-          )}
+          <RedlineValue
+            value={value || "—"}
+            diff={getRedlineFieldDiff(row.original, "component_type", value)}
+          />
         </div>
       );
     },
@@ -500,16 +263,14 @@ const columns: ColumnDef<ComponentItem>[] = [
     header: ({ column }) => (
       <WorkspaceSortableHeader column={column} title="Print Direction" />
     ),
-    cell: ({ row, table }) => {
-      const meta = table.options.meta as TableMeta | undefined;
+    cell: ({ row }) => {
       const value = row.original.print_direction;
-      const diff = meta?.isRedlineView
-        ? meta.getFieldDiff?.(row.original, "print_direction", value)
-        : null;
-
       return (
         <div className="text-[12.5px] leading-4 text-icon">
-          {diff ? <RedlineCell value={value} diff={diff} /> : value || "—"}
+          <RedlineValue
+            value={value || "—"}
+            diff={getRedlineFieldDiff(row.original, "print_direction", value)}
+          />
         </div>
       );
     },
@@ -556,40 +317,6 @@ export default function ProductComponentDetailsTable({
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [globalFilter, setGlobalFilter] = useState("");
 
-  const getRowStatus = (row: ComponentItem) => {
-    if (!isRedlineView) return null;
-    const status = row._redlineStatus;
-    if (!status || status === "unchanged") return null;
-    return status === "modified" ? "modified" : status;
-  };
-
-  const getFieldDiff = (
-    row: ComponentItem,
-    field: string,
-    value?: unknown,
-  ): DiffItem | null => {
-    if (!isRedlineView) return null;
-    const status = row._redlineStatus;
-    const rawValue = value ?? (row as Record<string, unknown>)[field];
-    if (status === "added") {
-      return {
-        path: field,
-        status: "added",
-        old_value: null,
-        new_value: rawValue,
-      } as DiffItem;
-    }
-    if (status === "removed") {
-      return {
-        path: field,
-        status: "removed",
-        old_value: rawValue,
-        new_value: null,
-      } as DiffItem;
-    }
-    return row._redlineDiffs?.find((d) => d.path === field) ?? null;
-  };
-
   const table = useReactTable({
     data,
     columns,
@@ -609,7 +336,7 @@ export default function ProductComponentDetailsTable({
     onGlobalFilterChange: setGlobalFilter,
     globalFilterFn: "includesString",
     state: { sorting, pagination, columnFilters, columnVisibility, globalFilter },
-    meta: { isContentLocked, isRedlineView, getFieldDiff, getRowStatus },
+    meta: { isContentLocked },
   });
 
   const handleApplyFilters = (nextFilters: ListFilter[]) => {
@@ -673,7 +400,9 @@ export default function ProductComponentDetailsTable({
                       width:
                         header.id === "component_description"
                           ? undefined
-                          : header.getSize(),
+                          : header.id === "image" && isRedlineView
+                            ? REDLINE_IMAGE_COLUMN_WIDTH
+                            : header.getSize(),
                     }}
                     className={PRODUCT_TABLE_HEAD_CLASS}
                   >
@@ -688,55 +417,36 @@ export default function ProductComponentDetailsTable({
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => {
-                const rowStatus = getRowStatus(row.original);
                 const componentId = getPersistentComponentId(row.original);
 
                 return (
                   <Fragment key={componentId}>
-                    <TableRow
-                      className={cn(
-                        PRODUCT_TABLE_ROW_CLASS,
-                        rowStatus === "added" && redlineCardAdded,
-                        rowStatus === "removed" && redlineCardRemoved,
-                        rowStatus === "modified" && redlineCardModified,
-                      )}
-                    >
-                      {row.getVisibleCells().map((cell, cellIdx) => (
+                    <TableRow className={PRODUCT_TABLE_ROW_CLASS}>
+                      {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id} className={PRODUCT_TABLE_CELL_CLASS}>
                           <div className="flex items-center gap-2">
-                            {cellIdx === 0 && (
-                              <RedlineStatusBadge status={rowStatus} inline className="rounded-full" />
-                            )}
                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                           </div>
                         </TableCell>
                       ))}
                     </TableRow>
 
-                    {row.getIsExpanded() &&
-                      (() => {
-                        const imagePresentation = getRedlineImagePresentation(
-                          row.original,
-                          table.options.meta as TableMeta | undefined,
-                        );
-
-                        return (
-                          <TableRow className="border-b border-separator bg-subtle hover:bg-subtle">
-                            <TableCell colSpan={row.getVisibleCells().length}>
-                              <div className="flex flex-col items-center py-2">
-                                <ProductImageFrame
-                                  src={imagePresentation.src || undefined}
-                                  alt={row.original.component_number}
-                                  variant="preview"
-                                  frameClassName={cn("border-stroke-primary bg-card", imagePresentation.frameClassName)}
-                                  imageClassName={imagePresentation.imageClassName}
-                                  priority
-                                />
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })()}
+                    {row.getIsExpanded() && (
+                      <TableRow className="border-b border-separator bg-subtle hover:bg-subtle">
+                        <TableCell colSpan={row.getVisibleCells().length}>
+                          <div className="flex flex-col items-center py-2">
+                            <ProductRedlineImage
+                              item={row.original}
+                              src={row.original.image?.trim()}
+                              alt={row.original.component_number}
+                              variant="preview"
+                              frameClassName="w-[280px] border-stroke-primary bg-card"
+                              priority
+                            />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )}
                   </Fragment>
                 );
               })

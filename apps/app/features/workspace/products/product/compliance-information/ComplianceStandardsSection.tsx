@@ -1,20 +1,9 @@
 "use client";
 
-import { RedlineStatusBadge } from "@/components/common/RedlineBadge";
 import { RedlineValue } from "@/components/common/RedlineValue";
 import AddStandardDialog from "@/features/workspace/products/product/compliance-information/AddStandardDialog";
 import { ComplianceStandardActions } from "./ComplianceStandardActions";
-import { createSyntheticDiff, type DiffItem } from "@/utils/deepDiff";
-import { hasChangedRedlineStatus } from "@/utils/redlineCounts";
-import type { WithRedlineMeta } from "@/utils/redlineArray";
-import {
-  redlineCardAdded,
-  redlineCardModified,
-  redlineCardRemoved,
-  redlineFieldHighlightAdded,
-  redlineFieldHighlightModified,
-  redlineFieldHighlightRemoved,
-} from "@/utils/redlineStyles";
+import { getRedlineFieldDiff, type WithRedlineMeta } from "@/utils/redlineArray";
 import { SecurityCheckIcon, TaskDone01Icon } from "@hugeicons/core-free-icons";
 import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import {
@@ -93,42 +82,8 @@ export function ComplianceStandardsSection({
             }
 
             const { item, itemIndex } = entry;
-            const itemStatus = item._redlineStatus;
-            const hasAnyDiff = Boolean(itemStatus) && itemStatus !== "unchanged";
-            const isAdded = itemStatus === "added";
-            const isRemoved = itemStatus === "removed";
-            const isModified = itemStatus === "modified";
+            const isRemoved = item._redlineStatus === "removed";
             const isLastItem = itemIndex === standards.length - 1;
-
-            const standardDiff: DiffItem | null = isRedlineView
-              ? itemStatus === "added"
-                ? createSyntheticDiff("standard", "added", item.standard)
-                : itemStatus === "removed"
-                  ? createSyntheticDiff("standard", "removed", item.standard)
-                  : (item._redlineDiffs?.find(
-                      (diff) => diff.path === "standard",
-                    ) ?? null)
-              : null;
-
-            const descriptionDiff: DiffItem | null = isRedlineView
-              ? itemStatus === "added"
-                ? createSyntheticDiff(
-                    "standard_description",
-                    "added",
-                    item.standard_description,
-                  )
-                : itemStatus === "removed"
-                  ? createSyntheticDiff(
-                      "standard_description",
-                      "removed",
-                      item.standard_description,
-                    )
-                  : (item._redlineDiffs?.find(
-                      (diff) => diff.path === "standard_description",
-                    ) ?? null)
-              : null;
-
-            const showBadge = isRedlineView && hasChangedRedlineStatus(itemStatus);
 
             return (
               <div
@@ -139,39 +94,28 @@ export function ComplianceStandardsSection({
                   isInLastDesktopRow && "lg:border-b-0",
                   !isInLastDesktopRow && "lg:border-b lg:border-separator",
                   hasDesktopItemToTheRight && "lg:border-r lg:border-separator",
-                  isRedlineView && isRemoved && redlineCardRemoved,
-                  isRedlineView && isAdded && redlineCardAdded,
-                  isRedlineView && isModified && redlineCardModified,
-                  (!isRedlineView || !hasAnyDiff) && "hover:bg-surface-hover",
+                  "hover:bg-surface-hover",
                 )}
               >
-                {showBadge && <RedlineStatusBadge status={itemStatus} />}
-
                 <div className="flex size-[30px] shrink-0 items-center justify-center rounded-md border border-stroke-primary bg-muted">
                   <Icon
                     icon={TaskDone01Icon}
                     size={14}
                     strokeWidth={1.8}
-                    className={cn(
-                      "text-muted-foreground",
-                      isRedlineView && isRemoved && redlineFieldHighlightRemoved,
-                      isRedlineView && isAdded && redlineFieldHighlightAdded,
-                      isRedlineView && isModified && redlineFieldHighlightModified,
-                    )}
+                    className="text-muted-foreground"
                   />
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <p
-                      className={cn(
-                        "min-w-0 text-[13.5px] leading-[18px] font-semibold break-words text-foreground",
-                        isRedlineView && isRemoved && "text-diff-removed line-through",
-                      )}
-                    >
+                  <div
+                    className={cn(
+                      "flex items-center justify-between gap-2",
+                      isRemoved && "min-h-7",
+                    )}
+                  >
+                    <p className="min-w-0 text-[13.5px] leading-[18px] font-semibold break-words text-foreground">
                       <RedlineValue
                         value={item.standard}
-                        diff={standardDiff}
-                        isRedlineView={isRedlineView}
+                        diff={getRedlineFieldDiff(item, "standard", item.standard)}
                       />
                     </p>
                     {!isRemoved && (
@@ -184,14 +128,17 @@ export function ComplianceStandardsSection({
                   </div>
                   <p
                     className={cn(
-                      "line-clamp-3 text-[12.5px] leading-[18px] break-words text-muted-foreground",
-                      isRedlineView && isRemoved && "text-diff-removed line-through",
+                      "text-[12.5px] leading-[18px] break-words text-muted-foreground",
+                      !isRedlineView && "line-clamp-3",
                     )}
                   >
                     <RedlineValue
                       value={item.standard_description || "No description provided."}
-                      diff={descriptionDiff}
-                      isRedlineView={isRedlineView}
+                      diff={getRedlineFieldDiff(
+                        item,
+                        "standard_description",
+                        item.standard_description,
+                      )}
                     />
                   </p>
                 </div>

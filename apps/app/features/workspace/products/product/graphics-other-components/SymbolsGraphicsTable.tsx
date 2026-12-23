@@ -39,7 +39,11 @@ import { WorkspaceListPagination } from "@/components/table/WorkspaceListPaginat
 import ShowOrHideTableColumnsDropdown from "@/features/workspace/common/ShowOrHideTableColumnsDropdown";
 import type { ListFilter, ListFilterColumn } from "@/lib/workspace-list-query";
 import { advancedFilterFn } from "@/lib/table-filters";
-import { ProductImageFrame } from "../ProductImageFrame";
+import {
+  ProductRedlineChips,
+  ProductRedlineImage,
+  REDLINE_IMAGE_COLUMN_WIDTH,
+} from "../ProductRedlineCells";
 import {
   ArrowDown01Icon,
   ArrowRight01Icon,
@@ -61,34 +65,23 @@ import {
   PRODUCT_TABLE_ROW_CLASS,
   PRODUCT_TABLE_TOOLBAR_CLASS,
   ProductCardEmptyState,
-  ProductChip,
 } from "../ProductTabPrimitives";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import type { DiffItem } from "@/utils/deepDiff";
 import { cn } from "@uprevit/ui/lib/utils";
-import { RedlineStatusBadge } from "@/components/common/RedlineBadge";
-import { RedlineCell } from "@/components/common/RedlineCell";
-import {
-  redlineCardAdded,
-  redlineCardModified,
-  redlineCardRemoved,
-  redlineChipAdded,
-  redlineChipRemoved,
-} from "@/utils/redlineStyles";
+import { RedlineValue } from "@/components/common/RedlineValue";
+import { getRedlineFieldDiff, type WithRedlineMeta } from "@/utils/redlineArray";
+import { getRedlineStatusClass } from "@/utils/redlineStyles";
 
 const THUMB_CLASS = "size-10 rounded-lg border-stroke-primary";
 const EMPTY_VALUE = <span className="text-[12.5px] text-faint-foreground">—</span>;
 
-export type SymbolsGraphicsTableItem = {
+export type SymbolsGraphicsTableItem = WithRedlineMeta<{
   id: string;
   componentName: string;
   componentImage: string;
   key?: string;
-  _redlineStatus?: "added" | "removed" | "modified" | "unchanged";
-  _redlineDiffs?: DiffItem[];
-  _redlineId?: string;
   _redlineBaseImage?: string;
-};
+}>;
 
 type RenderDialog<TItem> = (
   item: TItem,
@@ -98,93 +91,12 @@ type RenderDialog<TItem> = (
 
 type TableMeta = {
   isContentLocked?: boolean;
-  isRedlineView?: boolean;
-  getFieldDiff?: (
-    row: SymbolsGraphicsTableItem,
-    field: string,
-    value?: unknown,
-  ) => DiffItem | null;
-  getRowStatus?: (
-    row: SymbolsGraphicsTableItem,
-  ) => "added" | "removed" | "modified" | null;
   renderEditDialog?: RenderDialog<SymbolsGraphicsTableItem>;
   renderDeleteDialog?: RenderDialog<SymbolsGraphicsTableItem>;
 };
 
 export const getPersistentItemId = (item: SymbolsGraphicsTableItem): string =>
   item._redlineId || item.id || item.componentName;
-
-export const getRedlineImagePresentation = (
-  row: SymbolsGraphicsTableItem,
-  meta?: TableMeta,
-) => {
-  const image =
-    typeof row.componentImage === "string" ? row.componentImage.trim() : "";
-  const rowStatus = meta?.getRowStatus?.(row);
-  const diff = meta?.isRedlineView
-    ? (meta.getFieldDiff?.(row, "componentImage", row.componentImage) ??
-      row._redlineDiffs?.find((d) => d.path === "image") ??
-      null)
-    : null;
-  const oldImage =
-    row._redlineBaseImage ||
-    (typeof diff?.old_value === "string" ? diff.old_value.trim() : "");
-  const newImage =
-    typeof diff?.new_value === "string" ? diff.new_value.trim() : "";
-
-  if (rowStatus === "added") {
-    return {
-      src: image || newImage,
-      badge: "NEW" as const,
-      frameClassName: "border-diff-added/40",
-      imageClassName: undefined,
-    };
-  }
-
-  if (rowStatus === "removed") {
-    return {
-      src: image || oldImage,
-      badge: "DEL" as const,
-      frameClassName: "border-diff-removed/40",
-      imageClassName: "opacity-70",
-    };
-  }
-
-  if (diff?.status === "added") {
-    return {
-      src: image || newImage,
-      badge: "NEW" as const,
-      frameClassName: "border-diff-added/40",
-      imageClassName: undefined,
-    };
-  }
-
-  if (diff?.status === "removed") {
-    return {
-      src: oldImage,
-      badge: "DEL" as const,
-      frameClassName: "border-diff-removed/40",
-      imageClassName: "opacity-70",
-    };
-  }
-
-  if (diff?.status === "modified") {
-    const modifiedImage = image || newImage || oldImage;
-    const imageWasRemoved = !image && !newImage && Boolean(oldImage);
-    return {
-      src: modifiedImage,
-      badge: "MOD" as const,
-      frameClassName: "border-diff-previous/40",
-      imageClassName: imageWasRemoved ? "opacity-70" : undefined,
-    };
-  }
-
-  return {
-    src: image,
-    frameClassName: undefined as string | undefined,
-    imageClassName: undefined as string | undefined,
-  };
-};
 
 const getMeta = (table: { options: { meta?: unknown } }) =>
   table.options.meta as TableMeta | undefined;
@@ -200,44 +112,14 @@ export const graphicsImageColumn = <
       Image
     </div>
   ),
-  cell: ({ row, table }) => {
-    const imagePresentation = getRedlineImagePresentation(
-      row.original,
-      getMeta(table),
-    );
-
-    if (imagePresentation.badge && imagePresentation.src) {
-      return (
-        <div className="flex flex-col gap-1">
-          <span
-            className={`text-[9px] font-medium ${
-              imagePresentation.badge === "NEW"
-                ? "text-diff-added"
-                : imagePresentation.badge === "DEL"
-                  ? "text-diff-removed"
-                  : "text-diff-previous"
-            }`}
-          >
-            {imagePresentation.badge}
-          </span>
-          <ProductImageFrame
-            src={imagePresentation.src}
-            alt={row.original.componentName}
-            frameClassName={cn(THUMB_CLASS, imagePresentation.frameClassName)}
-            imageClassName={imagePresentation.imageClassName}
-          />
-        </div>
-      );
-    }
-
-    return (
-      <ProductImageFrame
-        src={imagePresentation.src || undefined}
-        alt={row.original.componentName}
-        frameClassName={THUMB_CLASS}
-      />
-    );
-  },
+  cell: ({ row }) => (
+    <ProductRedlineImage
+      item={row.original}
+      src={row.original.componentImage?.trim()}
+      alt={row.original.componentName}
+      frameClassName={THUMB_CLASS}
+    />
+  ),
   size: 76,
 });
 
@@ -252,32 +134,29 @@ export const graphicsNameColumn = <TItem extends SymbolsGraphicsTableItem>(
     enableSorting: true,
     meta: { label },
     header: ({ column }) => <WorkspaceSortableHeader column={column} title={label} />,
-    cell: ({ row, table }) => {
-      const meta = getMeta(table);
+    cell: ({ row }) => {
       const value = row.getValue(accessorKey);
-      const diff = meta?.isRedlineView
-        ? meta.getFieldDiff?.(row.original, diffField, value)
-        : null;
       const subtitle = getSubtitle?.(row.original);
       return (
         <div className="flex min-w-0 flex-col gap-px">
-          {diff ? (
-            <RedlineCell
-              value={value}
-              diff={diff}
-              formatFn={(v) => (
-                <span className="text-[13px] leading-4 font-medium">
-                  {typeof v === "string" ? v : String(v ?? "")}
-                </span>
-              )}
+          <span
+            className={cn(
+              "text-[13px] leading-4 font-medium text-foreground",
+              !row.original._redlineStatus && "truncate",
+            )}
+          >
+            <RedlineValue
+              value={value as ReactNode}
+              diff={getRedlineFieldDiff(row.original, diffField, value)}
             />
-          ) : (
-            <span className="truncate text-[13px] leading-4 font-medium text-foreground">
-              {value as ReactNode}
-            </span>
-          )}
+          </span>
           {subtitle ? (
-            <span className="truncate text-[11.5px] leading-[14px] text-muted-foreground">
+            <span
+              className={cn(
+                "truncate text-[11.5px] leading-[14px] text-muted-foreground",
+                getRedlineStatusClass(row.original._redlineStatus),
+              )}
+            >
               {subtitle}
             </span>
           ) : null}
@@ -298,25 +177,17 @@ export const graphicsDescriptionColumn = <
     enableSorting: true,
     meta: { label },
     header: ({ column }) => <WorkspaceSortableHeader column={column} title={label} />,
-    cell: ({ row, table }) => {
-      const meta = getMeta(table);
+    cell: ({ row }) => {
       const value = row.getValue(accessorKey);
-      const diff = meta?.isRedlineView
-        ? meta.getFieldDiff?.(row.original, diffField, value)
-        : null;
-      return diff ? (
-        <RedlineCell
-          value={value}
-          diff={diff}
-          formatFn={(v) => (
-            <div className="line-clamp-2 text-[12.5px] leading-[18px] whitespace-pre-line">
-              {typeof v === "string" ? v : v != null ? String(v) : "—"}
-            </div>
+      const diff = getRedlineFieldDiff(row.original, diffField, value);
+      return value || diff ? (
+        <div
+          className={cn(
+            "text-[12.5px] leading-[18px] whitespace-pre-line text-fg-secondary",
+            !row.original._redlineStatus && "line-clamp-2",
           )}
-        />
-      ) : value ? (
-        <div className="line-clamp-2 text-[12.5px] leading-[18px] whitespace-pre-line text-fg-secondary">
-          {value as ReactNode}
+        >
+          <RedlineValue value={value as ReactNode} diff={diff} />
         </div>
       ) : (
         EMPTY_VALUE
@@ -335,72 +206,16 @@ export const graphicsPresenceColumn = <
     enableSorting: true,
     meta: { label },
     header: ({ column }) => <WorkspaceSortableHeader column={column} title={label} />,
-    cell: ({ row, table }) => {
-      const meta = getMeta(table);
-      const labels = row.getValue(accessorKey) as string[];
-
-      let addedLabels: string[] = [];
-      let removedLabels: string[] = [];
-      if (meta?.isRedlineView) {
-        const rowStatus = row.original._redlineStatus;
-        const rowDiffs = row.original._redlineDiffs ?? [];
-        if (rowStatus === "added") {
-          addedLabels = labels;
-        } else if (rowStatus === "removed") {
-          removedLabels = labels;
-        } else {
-          const labelDiffs = rowDiffs.filter((d) =>
-            d.path.startsWith("label_presence"),
-          );
-          addedLabels = labelDiffs
-            .filter(
-              (d) =>
-                (d.status === "added" || d.status === "modified") &&
-                d.new_value,
-            )
-            .map((d) => d.new_value as string);
-          removedLabels = labelDiffs
-            .filter(
-              (d) =>
-                (d.status === "removed" || d.status === "modified") &&
-                d.old_value,
-            )
-            .map((d) => d.old_value as string);
-        }
-      }
-
-      const displayLabels = meta?.isRedlineView
-        ? [
-            ...labels,
-            ...addedLabels.filter((l) => !labels.includes(l)),
-            ...removedLabels.filter((l) => !labels.includes(l)),
-          ]
-        : labels;
-
-      return (
-        <div className="flex flex-wrap gap-[5px]">
-          {displayLabels && displayLabels.length > 0 ? (
-            displayLabels.map((label, index) => {
-              const isNewlyAdded = addedLabels.includes(label);
-              const isRemoved = removedLabels.includes(label);
-              return (
-                <ProductChip
-                  key={index}
-                  className={cn(
-                    isNewlyAdded && redlineChipAdded,
-                    isRemoved && redlineChipRemoved,
-                  )}
-                >
-                  {label}
-                </ProductChip>
-              );
-            })
-          ) : (
-            EMPTY_VALUE
-          )}
-        </div>
-      );
-    },
+    cell: ({ row }) => (
+      <div className="flex flex-wrap gap-[5px]">
+        <ProductRedlineChips
+          item={row.original}
+          field="label_presence"
+          values={row.getValue(accessorKey)}
+          emptyValue={EMPTY_VALUE}
+        />
+      </div>
+    ),
   }) as ColumnDef<TItem>;
 
 export const graphicsYesNoColumn = <TItem extends SymbolsGraphicsTableItem>(
@@ -413,32 +228,17 @@ export const graphicsYesNoColumn = <TItem extends SymbolsGraphicsTableItem>(
     enableSorting: true,
     meta: { label },
     header: ({ column }) => <WorkspaceSortableHeader column={column} title={label} />,
-    cell: ({ row, table }) => {
-      const meta = getMeta(table);
-      const value = row.getValue(accessorKey);
-      const diff = meta?.isRedlineView
-        ? meta.getFieldDiff?.(row.original, diffField, value)
-        : null;
-
-      if (diff) {
-        return (
-          <RedlineCell
-            value={value}
-            diff={diff}
-            formatFn={(v, state) => (
-              <YesNoChip
-                value={Boolean(v)}
-                className={cn(
-                  state === "new" && redlineChipAdded,
-                  state === "old" && redlineChipRemoved,
-                )}
-              />
-            )}
-          />
-        );
-      }
-
-      return <YesNoChip value={Boolean(value)} />;
+    cell: ({ row }) => {
+      const value = Boolean(row.getValue(accessorKey));
+      return (
+        <RedlineValue
+          value={<YesNoChip value={value} />}
+          diff={getRedlineFieldDiff(row.original, diffField, value)}
+          formatFn={(v, className) => (
+            <YesNoChip value={Boolean(v)} className={className} />
+          )}
+        />
+      );
     },
     size: 150,
   }) as ColumnDef<TItem>;
@@ -453,26 +253,15 @@ export const graphicsCountColumn = <TItem extends SymbolsGraphicsTableItem>(
     enableSorting: true,
     meta: { label },
     header: ({ column }) => <WorkspaceSortableHeader column={column} title={label} />,
-    cell: ({ row, table }) => {
-      const meta = getMeta(table);
-      const count = row.getValue(accessorKey) as number;
-      const diff = meta?.isRedlineView
-        ? meta.getFieldDiff?.(row.original, diffField, count)
-        : null;
-      const displayCount = count ?? 1;
-
-      return diff ? (
-        <RedlineCell
-          value={displayCount}
-          diff={diff}
-          formatFn={(v) => (
-            <span className="text-[13px] font-medium tabular-nums">
-              {typeof v === "string" ? v : String(v ?? "")}
-            </span>
-          )}
-        />
-      ) : (
-        <span className="text-[13px] font-medium tabular-nums">{displayCount}</span>
+    cell: ({ row }) => {
+      const count = (row.getValue(accessorKey) as number) ?? 1;
+      return (
+        <span className="text-[13px] font-medium tabular-nums">
+          <RedlineValue
+            value={count}
+            diff={getRedlineFieldDiff(row.original, diffField, count)}
+          />
+        </span>
       );
     },
     size: 100,
@@ -483,7 +272,7 @@ function YesNoChip({ value, className }: { value: boolean; className?: string })
     <span
       className={cn(
         "inline-flex h-[22px] items-center rounded-sm border px-[9px] text-label leading-4 font-medium",
-        value
+        value && !className
           ? "border-foreground bg-foreground text-background"
           : "border-stroke-primary bg-background text-foreground",
         className,
@@ -585,45 +374,8 @@ export default function SymbolsGraphicsTable<
     [columns, hasExpandableRows],
   );
 
-  const getRowStatus = (row: SymbolsGraphicsTableItem) => {
-    if (!isRedlineView) return null;
-    const status = row._redlineStatus;
-    if (!status || status === "unchanged") return null;
-    return status === "modified" ? "modified" : status;
-  };
-
-  const getFieldDiff = (
-    row: SymbolsGraphicsTableItem,
-    field: string,
-    value?: unknown,
-  ) => {
-    if (!isRedlineView) return null;
-    const status = row._redlineStatus;
-    const rawValue = value ?? (row as Record<string, unknown>)[field];
-    if (status === "added") {
-      return {
-        path: field,
-        status: "added",
-        old_value: null,
-        new_value: rawValue,
-      } as DiffItem;
-    }
-    if (status === "removed") {
-      return {
-        path: field,
-        status: "removed",
-        old_value: rawValue,
-        new_value: null,
-      } as DiffItem;
-    }
-    return row._redlineDiffs?.find((d) => d.path === field) ?? null;
-  };
-
   const meta: TableMeta = {
     isContentLocked,
-    isRedlineView,
-    getFieldDiff,
-    getRowStatus,
     renderEditDialog: renderEditDialog as RenderDialog<SymbolsGraphicsTableItem>,
     renderDeleteDialog:
       renderDeleteDialog as RenderDialog<SymbolsGraphicsTableItem>,
@@ -714,7 +466,9 @@ export default function SymbolsGraphicsTable<
                       width:
                         header.column.columnDef.size === undefined
                           ? undefined
-                          : header.getSize(),
+                          : header.id === "componentImage" && isRedlineView
+                            ? REDLINE_IMAGE_COLUMN_WIDTH
+                            : header.getSize(),
                     }}
                     className={PRODUCT_TABLE_HEAD_CLASS}
                   >
@@ -729,45 +483,30 @@ export default function SymbolsGraphicsTable<
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => {
-                const rowStatus = getRowStatus(row.original);
                 const itemId = getPersistentItemId(row.original);
-                const imagePresentation = row.getIsExpanded()
-                  ? getRedlineImagePresentation(row.original, meta)
-                  : null;
 
                 return (
                   <Fragment key={itemId}>
-                    <TableRow
-                      className={cn(
-                        PRODUCT_TABLE_ROW_CLASS,
-                        "h-[60px]",
-                        rowStatus === "added" && redlineCardAdded,
-                        rowStatus === "removed" && redlineCardRemoved,
-                        rowStatus === "modified" && redlineCardModified,
-                      )}
-                    >
-                      {row.getVisibleCells().map((cell, cellIdx) => (
+                    <TableRow className={cn(PRODUCT_TABLE_ROW_CLASS, "h-[60px]")}>
+                      {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id} className={PRODUCT_TABLE_CELL_CLASS}>
                           <div className="flex items-center gap-2">
-                            {cellIdx === 0 && (
-                              <RedlineStatusBadge status={rowStatus} inline className="rounded-full" />
-                            )}
                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                           </div>
                         </TableCell>
                       ))}
                     </TableRow>
 
-                    {imagePresentation && (
+                    {row.getIsExpanded() && (
                       <TableRow className="border-b border-separator bg-subtle hover:bg-subtle">
                         <TableCell colSpan={row.getVisibleCells().length}>
                           <div className="flex flex-col items-center py-2">
-                            <ProductImageFrame
-                              src={imagePresentation.src || undefined}
+                            <ProductRedlineImage
+                              item={row.original}
+                              src={row.original.componentImage?.trim()}
                               alt={row.original.componentName}
                               variant="preview"
-                              frameClassName={cn("border-stroke-primary bg-card", imagePresentation.frameClassName)}
-                              imageClassName={imagePresentation.imageClassName}
+                              frameClassName="w-[280px] border-stroke-primary bg-card"
                               priority
                             />
                           </div>

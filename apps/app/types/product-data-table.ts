@@ -67,12 +67,12 @@ export interface ProductSpecificationDataTableProps {
   isRedlineView?: boolean;
   isReadOnly?: boolean;
   isSavePending?: () => boolean;
-  redlineMode?: "inline" | "highlight";
   redlineBaseData?: {
     sheets?: WorkbookSheet[];
     headerData: Record<number, string>;
     columnTypeData: Record<number, DataType>;
     cellData: Record<string, string>;
+    cellFormats?: Record<string, CellFormat>;
     rowOrder?: number[];
     columnOrder?: string[];
   };

@@ -8,15 +8,15 @@ import { ComplianceStandardsSection } from "@/features/workspace/products/produc
 import { useGetProductDiffRedline } from "@/hooks/product/getProductDiffRedline";
 import { useGetProductTabData } from "@/hooks/product/useGetProductTabData";
 import { cn } from "@uprevit/ui/lib/utils";
-import { countChangedRedlineItems } from "@/utils/redlineCounts";
-import { buildRedlineArray, type WithRedlineMeta } from "@/utils/redlineArray";
+import { withRedlineMeta, type WithRedlineMeta } from "@/utils/redlineArray";
+import {
+  buildLanguagesRedline,
+  buildStandardsRedline,
+} from "@/utils/product/product-redline";
 import { Alert01Icon } from "@hugeicons/core-free-icons";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
-import {
-  ProductPageHeader,
-  ProductRedlineBanner,
-} from "@/features/workspace/products/product/ProductTabPrimitives";
+import { ProductPageHeader } from "@/features/workspace/products/product/ProductTabPrimitives";
 import type { ProductStatus } from "@/types/product";
 import { useProductAccess } from "@/hooks/product/useProductAccess";
 
@@ -51,8 +51,11 @@ export default function Page() {
     productId,
     "all-tabs",
   );
-  const { data: diffRedlineData, isLoading: diffRedlineLoading } =
-    useGetProductDiffRedline(productId, compareVersionId);
+  const { data: diffRedlineData } = useGetProductDiffRedline(
+    productId,
+    compareVersionId,
+  );
+  const redline = isRedlineView ? diffRedlineData?.result : undefined;
   const { canEdit } = useProductAccess();
 
   const header = (
@@ -110,102 +113,24 @@ export default function Page() {
 
   const allTabsData = (data as { result?: { data?: ComplianceTabsData } })
     ?.result?.data;
-  const currentStandards = (allTabsData?.compliance_information?.data ??
-    []) as unknown as ComplianceItem[];
-  const currentLanguages = (allTabsData?.languages_information?.data ??
-    []) as unknown as LanguageItem[];
-  const hasDiffVersions = Boolean(
-    diffRedlineData?.result?.base_version &&
-    diffRedlineData?.result?.next_version,
-  );
-
-  const baseStandards = hasDiffVersions
-    ? ((diffRedlineData?.result?.base_version?.compliance_information?.data ??
-        []) as unknown as ComplianceItem[])
-    : [];
-  const nextStandards = hasDiffVersions
-    ? ((diffRedlineData?.result?.next_version?.compliance_information?.data ??
-        []) as unknown as ComplianceItem[])
-    : [];
-  const baseLanguages = hasDiffVersions
-    ? ((diffRedlineData?.result?.base_version?.languages_information?.data ??
-        []) as unknown as LanguageItem[])
-    : [];
-  const nextLanguages = hasDiffVersions
-    ? ((diffRedlineData?.result?.next_version?.languages_information?.data ??
-        []) as unknown as LanguageItem[])
-    : [];
-  const standardRedlineItems =
-    isRedlineView && hasDiffVersions
-      ? buildRedlineArray(baseStandards, nextStandards, {
-          getId: (item) => item._id,
-          getFallbackKey: (item) =>
-            `${item.standard}-${item.standard_description}`,
-        })
-      : [];
-  const languageRedlineItems =
-    isRedlineView && hasDiffVersions
-      ? buildRedlineArray(baseLanguages, nextLanguages, {
-          getId: (item) => item.code,
-          getFallbackKey: (item) =>
-            `${item.code}-${item.name}-${item.country || ""}`,
-        })
-      : [];
-  const complianceChangeCount =
-    countChangedRedlineItems(standardRedlineItems) +
-    countChangedRedlineItems(languageRedlineItems);
-
-  const standards = (() => {
-    if (!isRedlineView || !hasDiffVersions) {
-      return currentStandards as WithRedlineMeta<ComplianceItem>[];
-    }
-
-    return standardRedlineItems
-      .map((item) => {
-        const itemData = item.next ?? item.base;
-        if (!itemData) return null;
-
-        return {
-          ...(itemData as ComplianceItem),
-          _redlineStatus: item.status,
-          _redlineDiffs: item.diffs,
-          _redlineId: item.id,
-        };
-      })
-      .filter(Boolean) as WithRedlineMeta<ComplianceItem>[];
-  })();
-
-  const languages = (() => {
-    if (!isRedlineView || !hasDiffVersions) {
-      return currentLanguages as WithRedlineMeta<LanguageItem>[];
-    }
-
-    return languageRedlineItems
-      .map((item) => {
-        const itemData = item.next ?? item.base;
-        if (!itemData) return null;
-
-        return {
-          ...(itemData as LanguageItem),
-          _redlineStatus: item.status,
-          _redlineDiffs: item.diffs,
-          _redlineId: item.id,
-        };
-      })
-      .filter(Boolean) as WithRedlineMeta<LanguageItem>[];
-  })();
+  const currentLanguages = allTabsData?.languages_information?.data ?? [];
+  const standards = (
+    redline
+      ? withRedlineMeta(
+          buildStandardsRedline(redline.base_version, redline.next_version),
+        )
+      : (allTabsData?.compliance_information?.data ?? [])
+  ) as WithRedlineMeta<ComplianceItem>[];
+  const languages: WithRedlineMeta<LanguageItem>[] = redline
+    ? withRedlineMeta(
+        buildLanguagesRedline(redline.base_version, redline.next_version),
+      )
+    : currentLanguages;
 
   const isContentLocked = !canEdit;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      {isRedlineView && (
-        <ProductRedlineBanner
-          isLoading={diffRedlineLoading}
-          changeCount={complianceChangeCount}
-          section="Compliance Information"
-        />
-      )}
       {header}
       <div className="flex flex-col gap-4 px-5 pt-4 pb-6">
         <ComplianceStandardsSection
