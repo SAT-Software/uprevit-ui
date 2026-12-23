@@ -25,7 +25,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowDown01Icon,
-  ArrowRight01Icon,
   ArrowUp01Icon,
   Delete02Icon,
   Image01Icon,
@@ -57,16 +56,15 @@ import { useRegisterProductWorkbookGuard } from "@/lib/product-workbook-unsaved-
 import { useProductAccess } from "@/hooks/product/useProductAccess";
 import { LegendPanel } from "./LegendPanel";
 import { LegendItem } from "./legendTypes";
-import type { DiffItem } from "@/utils/deepDiff";
 import { annotationsMatchForComparison } from "@/utils/product/label-tag-annotation";
+import { RedlineValue } from "@/components/common/RedlineValue";
 import {
-  cnRedlineBadge,
-  redlineCardAdded,
-  redlineCardModified,
-  redlineCardRemoved,
-  redlineNewValue,
-  redlineOldValue,
-} from "@/utils/redlineStyles";
+  buildRedlineArray,
+  getRedlineFieldDiff,
+  withRedlineMeta,
+  type WithRedlineMeta,
+} from "@/utils/redlineArray";
+import { redlineNewValue, redlineOldValue } from "@/utils/redlineStyles";
 
 export const LABEL_TAGS_HEADER = {
   title: "Label Tags",
@@ -74,7 +72,7 @@ export const LABEL_TAGS_HEADER = {
     "Annotate label artwork zones and link fixed or variable data callouts to the legend.",
 };
 
-interface LabelTagItem {
+type LabelTagItem = WithRedlineMeta<{
   _id: string;
   name?: string;
   description?: string;
@@ -85,12 +83,7 @@ interface LabelTagItem {
   tagged_image_key?: string;
   annotation_state?: AnnotationState;
   legend_items?: LegendItem[];
-  _redlineStatus?: "added" | "removed" | "modified" | "unchanged";
-  _redlineDiffs?: DiffItem[];
-  _redlineId?: string;
-  _redlineBaseImage?: string;
-  _redlineNextImage?: string;
-}
+}>;
 
 interface LabelTagsTabsProps {
   labelTagsData: LabelTagItem[];
@@ -128,6 +121,64 @@ function dataUrlToBlob(dataUrl: string): Blob {
   }
 
   return new Blob([decodeURIComponent(payload)], { type: mimeType });
+}
+
+const artworkSrc = (item?: LabelTagItem | null) =>
+  item?.tagged_image || item?.image;
+
+const showsRedlineArtwork = (item: LabelTagItem) =>
+  item._redlineStatus === "added" ||
+  item._redlineStatus === "removed" ||
+  Boolean(
+    item._redlineDiffs?.some((diff) =>
+      /^(image|key|tagged_image|annotation_state)/.test(diff.path),
+    ),
+  );
+
+function RedlineArtwork({ item }: { item: LabelTagItem }) {
+  const isChanged = item._redlineStatus === "modified";
+  const images = [
+    ...(isChanged
+      ? [
+          {
+            label: "Old",
+            src: artworkSrc(item._redlineBase),
+            className: redlineOldValue,
+          },
+        ]
+      : []),
+    { label: "New", src: artworkSrc(item), className: redlineNewValue },
+  ];
+
+  return (
+    <div
+      className={cn(
+        "grid h-full content-start gap-5 overflow-y-auto p-5",
+        isChanged && "md:grid-cols-2",
+      )}
+    >
+      {images.map(({ label, src, className }) => (
+        <figure key={label} className="flex min-w-0 flex-col gap-1.5">
+          {isChanged && (
+            <figcaption className={cn("text-label", className)}>
+              {label}
+            </figcaption>
+          )}
+          {src ? (
+            <Image
+              src={src}
+              alt={`${isChanged ? `${label} artwork of ` : ""}${item.name || "label"}`}
+              width={1200}
+              height={900}
+              className="h-auto w-full max-w-[900px] rounded-lg border border-stroke-primary bg-card"
+            />
+          ) : (
+            <p className="text-label text-muted-foreground">No image</p>
+          )}
+        </figure>
+      ))}
+    </div>
+  );
 }
 
 export default function LabelTagsTabs({
@@ -349,60 +400,6 @@ export default function LabelTagsTabs({
         ?.filter((type): type is string => !!type),
     ),
   ];
-
-  const typeStatusMap = useMemo(() => {
-    const accumulator = new Map<
-      string,
-      {
-        hasAdded: boolean;
-        hasRemoved: boolean;
-        hasCurrent: boolean;
-        hasModified: boolean;
-        typeDiff?: DiffItem;
-      }
-    >();
-
-    labelTagsData.forEach((item) => {
-      const type = item.type;
-      if (!type) return;
-      const entry = accumulator.get(type) ?? {
-        hasAdded: false,
-        hasRemoved: false,
-        hasCurrent: false,
-        hasModified: false,
-      };
-      if (item._redlineStatus === "added") {
-        entry.hasAdded = true;
-      } else if (item._redlineStatus === "removed") {
-        entry.hasRemoved = true;
-      } else {
-        entry.hasCurrent = true;
-      }
-      if (item._redlineStatus === "modified") {
-        entry.hasModified = true;
-        entry.typeDiff = item._redlineDiffs?.find((d) => d.path === "type");
-      }
-      accumulator.set(type, entry);
-    });
-
-    const result: Record<
-      string,
-      { status: "added" | "removed" | "modified" | null; typeDiff?: DiffItem }
-    > = {};
-    accumulator.forEach((entry, type) => {
-      if (entry.hasAdded && !entry.hasCurrent && !entry.hasRemoved) {
-        result[type] = { status: "added" };
-      } else if (entry.hasRemoved && !entry.hasCurrent && !entry.hasAdded) {
-        result[type] = { status: "removed" };
-      } else if (entry.hasAdded || entry.hasRemoved || entry.hasModified) {
-        result[type] = { status: "modified", typeDiff: entry.typeDiff };
-      } else {
-        result[type] = { status: null };
-      }
-    });
-
-    return result;
-  }, [labelTagsData]);
 
   const effectiveActiveTab =
     (activeTab && filteredLabelTypesForTabs.includes(activeTab)
@@ -741,217 +738,6 @@ export default function LabelTagsTabs({
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [hasAnyDirtyItems]);
 
-  const getItemStatus = (
-    item: LabelTagItem,
-  ): "added" | "removed" | "modified" | null => {
-    const status = item._redlineStatus;
-    if (!status || status === "unchanged") return null;
-    return status;
-  };
-
-  const getFieldDiff = (
-    item: LabelTagItem,
-    field: "name" | "description" | "image" | "type",
-  ) => {
-    if (!isRedlineView) return undefined;
-    const status = item._redlineStatus;
-    const rawValue = item[field] ?? "";
-    if (status === "added") {
-      return {
-        path: field,
-        status: "added" as const,
-        old_value: null,
-        new_value: rawValue,
-      } as DiffItem;
-    }
-    if (status === "removed") {
-      return {
-        path: field,
-        status: "removed" as const,
-        old_value: rawValue,
-        new_value: null,
-      } as DiffItem;
-    }
-    return item._redlineDiffs?.find((d) => d.path === field);
-  };
-
-  const getImageDiff = (item: LabelTagItem) => {
-    const imageDiff = getFieldDiff(item, "image");
-    const keyDiff = item._redlineDiffs?.find((d) => d.path === "key");
-    const diff = imageDiff ?? keyDiff;
-
-    if (!diff) return undefined;
-    const resolvedOld =
-      item._redlineBaseImage ??
-      (typeof diff.old_value === "string" ? diff.old_value : null);
-    const resolvedNew =
-      item._redlineNextImage ??
-      item.image ??
-      (typeof diff.new_value === "string" ? diff.new_value : null);
-
-    if (
-      diff === keyDiff &&
-      resolvedOld &&
-      resolvedNew &&
-      resolvedOld === resolvedNew
-    ) {
-      return undefined;
-    }
-
-    return {
-      ...diff,
-      old_value: resolvedOld,
-      new_value: resolvedNew,
-    } as DiffItem;
-  };
-
-  const RedlineValue = ({
-    value,
-    diff,
-    formatFn,
-    isImage = false,
-    emptyLabel,
-  }: {
-    value: string;
-    diff: DiffItem | undefined;
-    formatFn?: (v: unknown) => string;
-    isImage?: boolean;
-    emptyLabel?: string;
-  }) => {
-    if (!isRedlineView || !diff) return <>{value}</>;
-
-    const format =
-      formatFn ||
-      ((v: unknown) =>
-        typeof v === "string" ? v : v != null ? String(v) : "");
-    const isRemoved = diff.status === "removed";
-    const isAdded = diff.status === "added";
-    const oldValue = typeof diff.old_value === "string" ? diff.old_value : "";
-    const newValue = typeof diff.new_value === "string" ? diff.new_value : "";
-
-    if (isImage) {
-      return (
-        <div className="flex flex-col gap-2">
-          {(oldValue || isRemoved) && (
-            <div className="relative">
-              <span
-                className={cn(
-                  "absolute top-2 left-2 z-10 rounded-full px-2 py-0.5 text-[10px]",
-                  cnRedlineBadge("removed"),
-                )}
-              >
-                OLD
-              </span>
-              {oldValue ? (
-                <div className="aspect-square relative overflow-hidden rounded-lg border-2 border-diff-removed/40 bg-diff-removed-soft/40 opacity-70">
-                  <Image
-                    src={oldValue}
-                    alt="Previous image"
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  />
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-diff-removed/40 bg-diff-removed-soft/40 p-6 text-muted-foreground opacity-70">
-                  <Icon
-                    icon={Image01Icon}
-                    size={32}
-                    strokeWidth={1.5}
-                    className="mb-2 opacity-50"
-                  />
-                  <p className="text-xs">No image</p>
-                </div>
-              )}
-            </div>
-          )}
-          {oldValue && newValue && !isRemoved && !isAdded && (
-            <div className="flex items-center justify-center">
-              <Icon
-                icon={ArrowRight01Icon}
-                size={14}
-                strokeWidth={2}
-                className="rotate-90 text-muted-foreground/50"
-              />
-            </div>
-          )}
-          {(newValue || isAdded) && !isRemoved && (
-            <div className="relative">
-              <span
-                className={cn(
-                  "absolute top-2 left-2 z-10 rounded-full px-2 py-0.5 text-[10px]",
-                  cnRedlineBadge("added"),
-                )}
-              >
-                NEW
-              </span>
-              {newValue ? (
-                <div className="aspect-square relative overflow-hidden rounded-lg border-2 border-diff-added/40 bg-diff-added-soft/40">
-                  <Image
-                    src={newValue}
-                    alt="New image"
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  />
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-diff-added/40 bg-diff-added-soft/40 p-6 text-muted-foreground">
-                  <Icon
-                    icon={Image01Icon}
-                    size={32}
-                    strokeWidth={1.5}
-                    className="mb-2 opacity-50"
-                  />
-                  <p className="text-xs">No image</p>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    return (
-      <span className="inline-flex flex-wrap items-center gap-2">
-        {(diff.old_value != null || isRemoved) && (
-          <span className="inline-flex items-center gap-1">
-            <span className={redlineOldValue}>
-              {format(diff.old_value) || ""}
-            </span>
-          </span>
-        )}
-
-        {diff.old_value != null &&
-          diff.new_value != null &&
-          !isRemoved &&
-          !isAdded && (
-            <Icon
-              icon={ArrowRight01Icon}
-              size={12}
-              strokeWidth={2}
-              className="text-muted-foreground/50"
-            />
-          )}
-
-        {(diff.new_value != null || isAdded) && !isRemoved && (
-          <span className="inline-flex items-center gap-1">
-            <span className={redlineNewValue}>
-              {format(diff.new_value) ||
-                (emptyLabel ? (
-                  <span className="text-muted-foreground/35 italic">
-                    {emptyLabel}
-                  </span>
-                ) : (
-                  ""
-                ))}
-            </span>
-          </span>
-        )}
-      </span>
-    );
-  };
-
   const header = (
     <ProductPageHeader
       {...LABEL_TAGS_HEADER}
@@ -985,18 +771,6 @@ export default function LabelTagsTabs({
   const dialogTargetLabel =
     labelTagsData.find((label) => label._id === dialogTargetId) ?? activeLabel;
 
-  const redlineBadge = (status: "added" | "removed" | "modified" | null) =>
-    isRedlineView && status ? (
-      <span
-        className={cn(
-          "rounded-sm px-1.5 py-0.5 text-[9px] font-medium",
-          cnRedlineBadge(status),
-        )}
-      >
-        {status === "added" ? "NEW" : status === "removed" ? "DEL" : "MOD"}
-      </span>
-    ) : null;
-
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
       {header}
@@ -1012,13 +786,19 @@ export default function LabelTagsTabs({
             className="flex h-full min-w-0 justify-start gap-[22px] overflow-x-auto bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-full"
           >
             {filteredLabelTypesForTabs?.map((type, i) => {
-              const typeStatus = isRedlineView
-                ? typeStatusMap[type]?.status
-                : undefined;
-              const typeDiff = typeStatusMap[type]?.typeDiff;
-              const tabCount = labelTagsData.filter(
+              const typeItems = labelTagsData.filter(
                 (item) => item.type === type,
-              ).length;
+              );
+              const typeDiffs = typeItems.map((item) =>
+                getRedlineFieldDiff(item, "type", item.type),
+              );
+              const typeDiff = typeDiffs.every(
+                (diff) =>
+                  diff?.status === typeDiffs[0]?.status &&
+                  diff?.old_value === typeDiffs[0]?.old_value,
+              )
+                ? typeDiffs[0]
+                : null;
               return (
                 <TabsTrigger
                   key={`${i}-${type}`}
@@ -1028,17 +808,14 @@ export default function LabelTagsTabs({
                     "h-full gap-1.5 group-data-[variant=line]/tabs-list:h-full group-data-[variant=line]/tabs-list:pb-0",
                   )}
                 >
-                  {typeStatus === "modified" && typeDiff ? (
+                  <ProductTabLabel>
                     <RedlineValue value={type} diff={typeDiff} />
-                  ) : (
-                    <ProductTabLabel>{type}</ProductTabLabel>
-                  )}
-                  {tabCount > 1 && (
+                  </ProductTabLabel>
+                  {typeItems.length > 1 && (
                     <span className="inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-sm bg-muted px-1 font-ui text-[10.5px] leading-none font-medium text-muted-foreground tabular-nums">
-                      {tabCount}
+                      {typeItems.length}
                     </span>
                   )}
-                  {redlineBadge(typeStatus ?? null)}
                 </TabsTrigger>
               );
             })}
@@ -1123,13 +900,14 @@ export default function LabelTagsTabs({
                 className="h-full overflow-y-auto scroll-smooth"
               >
                 {currentTabData.map((item, idx) => {
-                  const itemStatus = getItemStatus(item);
-                  const isRemoved = itemStatus === "removed";
-                  const isAdded = itemStatus === "added";
-                  const isModified = itemStatus === "modified";
-                  const nameDiff = getFieldDiff(item, "name");
-                  const descriptionDiff = getFieldDiff(item, "description");
-                  const imageDiff = getImageDiff(item);
+                  const isRemoved = item._redlineStatus === "removed";
+                  const typeDiff = getRedlineFieldDiff(item, "type", item.type);
+                  const nameDiff = getRedlineFieldDiff(item, "name", item.name);
+                  const descriptionDiff = getRedlineFieldDiff(
+                    item,
+                    "description",
+                    item.description,
+                  );
                   const itemDirty = isDirty(item._id);
                   const isItemSaving =
                     isPersisting && pendingSave?.itemId === item._id;
@@ -1149,40 +927,38 @@ export default function LabelTagsTabs({
                     <section
                       key={item._id}
                       data-label-index={idx}
-                      className={cn(
-                        "flex h-full min-h-[500px] flex-col border-b border-separator last:border-b-0",
-                        isRedlineView && isRemoved && redlineCardRemoved,
-                        isRedlineView && isAdded && redlineCardAdded,
-                        isRedlineView && isModified && redlineCardModified,
-                      )}
+                      className="flex h-full min-h-[500px] flex-col border-b border-separator last:border-b-0"
                     >
-                      <div className="flex h-[44px] shrink-0 items-center justify-between gap-3 border-b border-separator bg-subtle px-5">
-                        <div className="flex min-w-0 items-center gap-2">
+                      <div className="flex min-h-[44px] shrink-0 items-center justify-between gap-3 border-b border-separator bg-subtle px-5">
+                        <div
+                          className={cn(
+                            "flex min-w-0 items-center gap-2",
+                            isRedlineView && "flex-wrap py-2",
+                          )}
+                        >
                           {currentTabData.length > 1 && (
                             <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[4px] border border-stroke-primary bg-card px-1 font-ui text-[10.5px] font-medium text-muted-foreground tabular-nums dark:border-edge-2 dark:bg-surface-2">
                               {idx + 1}
                             </span>
                           )}
+                          {currentTabData.length > 1 &&
+                            typeDiff?.status === "modified" && (
+                              <span className="text-label">
+                                <RedlineValue value={item.type} diff={typeDiff} />
+                              </span>
+                            )}
                           <span
                             className={cn(
-                              "truncate text-[13px] leading-4 font-medium text-foreground",
-                              isRedlineView &&
-                                isRemoved &&
-                                "text-diff-removed line-through",
+                              "text-[13px] leading-4 font-medium text-foreground",
+                              !isRedlineView && "truncate",
                             )}
                           >
-                            {isRedlineView && nameDiff ? (
-                              <RedlineValue
-                                value={item.name || "Untitled Label"}
-                                diff={nameDiff}
-                              />
-                            ) : (
-                              item.name || "Untitled Label"
-                            )}
+                            <RedlineValue
+                              value={item.name || "Untitled Label"}
+                              diff={nameDiff}
+                            />
                           </span>
-                          {redlineBadge(itemStatus)}
-                          {(item.description ||
-                            (isRedlineView && descriptionDiff)) && (
+                          {(item.description || descriptionDiff) && (
                             <>
                               <span
                                 aria-hidden="true"
@@ -1190,16 +966,16 @@ export default function LabelTagsTabs({
                               >
                                 ·
                               </span>
-                              <span className="truncate text-label text-muted-foreground">
-                                {isRedlineView && descriptionDiff ? (
-                                  <RedlineValue
-                                    value={item.description || ""}
-                                    diff={descriptionDiff}
-                                    emptyLabel="Blank"
-                                  />
-                                ) : (
-                                  item.description
+                              <span
+                                className={cn(
+                                  "text-label text-muted-foreground",
+                                  !isRedlineView && "truncate",
                                 )}
+                              >
+                                <RedlineValue
+                                  value={item.description}
+                                  diff={descriptionDiff}
+                                />
                               </span>
                             </>
                           )}
@@ -1334,16 +1110,8 @@ export default function LabelTagsTabs({
 
                       <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
                         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                          {isRedlineView && imageDiff ? (
-                            <div className="relative h-full w-full overflow-y-auto p-5">
-                              <div className="max-w-md">
-                                <RedlineValue
-                                  value={item.image || ""}
-                                  diff={imageDiff}
-                                  isImage={true}
-                                />
-                              </div>
-                            </div>
+                          {showsRedlineArtwork(item) ? (
+                            <RedlineArtwork item={item} />
                           ) : item.image ? (
                             <Editor
                               key={`${item._id}:${artworkId(item)}`}
@@ -1375,7 +1143,17 @@ export default function LabelTagsTabs({
                           <LegendPanel
                             productId={productId}
                             labelTagId={item._id}
-                            legendItems={item.legend_items ?? []}
+                            legendItems={
+                              item._redlineStatus
+                                ? withRedlineMeta(
+                                    buildRedlineArray(
+                                      item._redlineBase?.legend_items ?? [],
+                                      isRemoved ? [] : (item.legend_items ?? []),
+                                      { getId: (legend) => legend.id },
+                                    ),
+                                  )
+                                : (item.legend_items ?? [])
+                            }
                             isEditable={!isContentLocked && !isRedlineView}
                             overlayEnabled={!!legendOverlayById[item._id]}
                             onOverlayToggle={(value) =>

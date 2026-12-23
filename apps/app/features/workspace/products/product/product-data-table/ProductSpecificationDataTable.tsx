@@ -45,13 +45,10 @@ import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { Input } from "@uprevit/ui/components/ui/input";
 import { Label } from "@uprevit/ui/components/ui/label";
 import { WorkbookTextFormatToolbar } from "./WorkbookTextFormatToolbar";
-import {
-  getRedlineHighlightInsetShadow,
-  redlineHighlightBorder,
-  redlineHighlightRing,
-  redlineOldValueCompact,
-  redlineNewValueCompact,
-} from "@/utils/redlineStyles";
+import type { DiffItem } from "@/utils/deepDiff";
+import { getSheetDiffs } from "@/utils/product/product-redline";
+import { createRedlineLineCounter } from "@/utils/product/workbook-redline-lines";
+import { RedlineValue } from "@/components/common/RedlineValue";
 import {
   getWorkbookFillPalette,
   getWorkbookSelectionFillState,
@@ -63,7 +60,6 @@ import {
   NO_FILL_COLOR,
   resolveWorkbookFillColor,
   resolveWorkbookTextColor,
-  type WorkbookTheme,
 } from "@/utils/product/workbook-cell-colors";
 import {
   closestCenter,
@@ -235,7 +231,6 @@ const ROW_COUNT = 5000;
 const COL_WIDTH = 150;
 const HEADER_ROW_HEIGHT = 34;
 const SUBHEADER_ROW_HEIGHT = 26;
-const TOTAL_HEADER_HEIGHT = HEADER_ROW_HEIGHT + SUBHEADER_ROW_HEIGHT;
 const ROW_HEIGHT = 38;
 const ROW_NUMBER_WIDTH = 48;
 const MIN_COL_WIDTH = 50;
@@ -244,51 +239,19 @@ const MAX_COL_WIDTH = 500;
 // Row data type for the table
 type RowData = { rowIndex: number };
 
-type RedlineDiff<T extends string> = {
-  status: "added" | "removed" | "modified";
-  oldValue: T;
-  newValue: T;
-};
-
 // Table meta interface for type-safe access to custom table metadata
 interface TableMeta {
   headerData: Record<number, string>;
   setHeaderData: React.Dispatch<React.SetStateAction<Record<number, string>>>;
   cellData: Record<string, string>;
-  isRedlineView?: boolean;
-  redlineMode?: "inline" | "highlight";
-  headerDiffs: Record<number, RedlineDiff<string>>;
+  headerDiffs?: Record<string, DiffItem>;
   columnFilters: Record<number, ColumnFilter>;
   setColumnFilters: React.Dispatch<
     React.SetStateAction<Record<number, ColumnFilter>>
   >;
   isReadOnly?: boolean;
-  workbookTheme: WorkbookTheme;
   onColumnInsert: (column: number, after: boolean) => void;
   onColumnDelete: (column: number) => void;
-}
-
-function DiffValueDisplay<T extends string>({
-  diff,
-  formatValue,
-}: {
-  diff: RedlineDiff<T>;
-  formatValue: (value: T) => string;
-}) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      {diff.status !== "added" && (
-        <span className={cn("truncate", redlineOldValueCompact)}>
-          {formatValue(diff.oldValue)}
-        </span>
-      )}
-      {diff.status !== "removed" && (
-        <span className={cn("truncate font-semibold", redlineNewValueCompact)}>
-          {formatValue(diff.newValue)}
-        </span>
-      )}
-    </div>
-  );
 }
 
 const EditableHeaderContent = ({
@@ -300,21 +263,13 @@ const EditableHeaderContent = ({
 }) => {
   const colIndex = parseInt(column.id.split("-")[1]);
   const meta = table.options.meta as TableMeta;
-  const [isFocused, setIsFocused] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
 
   const dataType = useMemo(
     () => detectColumnDataType(meta.cellData, colIndex, ROW_COUNT),
     [meta.cellData, colIndex],
   );
-  const diff = meta.isRedlineView ? meta.headerDiffs[colIndex] : undefined;
-  const showInlineDiff =
-    meta.isRedlineView &&
-    meta.redlineMode === "inline" &&
-    diff &&
-    !(isFocused && !meta.isReadOnly);
-  const showHighlightDiff =
-    meta.isRedlineView && meta.redlineMode === "highlight" && diff;
+  const diff = meta.headerDiffs?.[colIndex];
 
   const visibleColNumber =
     table.getVisibleLeafColumns().findIndex((item) => item.id === column.id) +
@@ -322,54 +277,26 @@ const EditableHeaderContent = ({
   const headerName = meta.headerData[colIndex] ?? "";
   const sortState = column.getIsSorted();
 
-  const headerInput = (
-    <div className="relative flex-1 min-w-0 h-full">
-      <input
-        className={cn(
-          "h-full w-full bg-transparent outline-none text-label font-medium text-muted-foreground transition-colors focus:text-foreground placeholder:text-faint-foreground",
-          showHighlightDiff && redlineHighlightRing,
-          showInlineDiff && "caret-transparent",
-        )}
-        style={{
-          boxShadow: showHighlightDiff
-            ? getRedlineHighlightInsetShadow(meta.workbookTheme)
-            : undefined,
-          color: showInlineDiff ? "transparent" : undefined,
-          caretColor: showInlineDiff ? "transparent" : undefined,
-        }}
-        value={headerName}
-        readOnly={meta.isReadOnly}
-        onChange={(e) => {
-          if (meta.isReadOnly) return;
-          meta.setHeaderData((d) => ({ ...d, [colIndex]: e.target.value }));
-        }}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        placeholder={`Column ${visibleColNumber}`}
-        aria-label={`Column ${visibleColNumber} name`}
-      />
-      {showInlineDiff && diff && (
-        <div className="absolute inset-0 pointer-events-none px-1 py-0.5 flex flex-col justify-center text-[10px] leading-tight">
-          <DiffValueDisplay diff={diff} formatValue={(value) => value || "—"} />
-        </div>
-      )}
-    </div>
-  );
-
   return (
     <>
-      {showHighlightDiff && diff ? (
-        <Tooltip>
-          <TooltipTrigger asChild>{headerInput}</TooltipTrigger>
-          <TooltipContent side="top" className="text-xs">
-            <DiffValueDisplay
-              diff={diff}
-              formatValue={(value) => value || "—"}
-            />
-          </TooltipContent>
-        </Tooltip>
+      {diff ? (
+        <div className="min-w-0 flex-1 text-label font-medium">
+          <RedlineValue value={headerName} diff={diff} />
+        </div>
       ) : (
-        headerInput
+        <div className="relative flex-1 min-w-0 h-full">
+          <input
+            className="h-full w-full bg-transparent outline-none text-label font-medium text-muted-foreground transition-colors focus:text-foreground placeholder:text-faint-foreground"
+            value={headerName}
+            readOnly={meta.isReadOnly}
+            onChange={(e) => {
+              if (meta.isReadOnly) return;
+              meta.setHeaderData((d) => ({ ...d, [colIndex]: e.target.value }));
+            }}
+            placeholder={`Column ${visibleColNumber}`}
+            aria-label={`Column ${visibleColNumber} name`}
+          />
+        </div>
       )}
       <div className="flex shrink-0 items-center gap-0.5">
         {sortState && (
@@ -448,13 +375,11 @@ const DraggableHeader = ({
   header,
   virtualCol,
   colIndex,
-  showChangeIndicator = false,
   isReadOnly = false,
 }: {
   header: Header<RowData, unknown>;
   virtualCol: { start: number; size: number };
   colIndex: number;
-  showChangeIndicator?: boolean;
   isReadOnly?: boolean;
 }) => {
   const {
@@ -473,7 +398,7 @@ const DraggableHeader = ({
     position: "absolute",
     left: virtualCol.start,
     width: virtualCol.size,
-    height: HEADER_ROW_HEIGHT,
+    height: "100%",
     opacity: isDragging ? 0.92 : 1,
     transform: CSS.Translate.toString(transform),
     transition,
@@ -492,9 +417,6 @@ const DraggableHeader = ({
       )}
       style={style}
     >
-      {showChangeIndicator && (
-        <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-warning" />
-      )}
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
@@ -568,6 +490,18 @@ const DATA_TYPE_LABELS = DATA_TYPE_OPTIONS.reduce(
   {} as Record<DataType, string>,
 );
 
+const formatColumnType = (value: string) =>
+  DATA_TYPE_LABELS[value as DataType] ?? value;
+
+// Rounding can make two different numbers look the same, so show those in full
+const getCellFormatter = (diff?: DiffItem, format?: CellFormat) => {
+  const show = (value: unknown) => formatWorkbookValue(String(value), format);
+  return diff?.status === "modified" &&
+    show(diff.old_value) === show(diff.new_value)
+    ? String
+    : show;
+};
+
 const DataTypeSelect = ({
   colIndex,
   visibleIndex,
@@ -619,7 +553,6 @@ export function WorkbookSheetGrid({
   isRedlineView = false,
   isReadOnly = false,
   isSavePending,
-  redlineMode = "inline",
   redlineBaseData,
   onWorkbookImport,
   hasOtherSheets = false,
@@ -763,111 +696,93 @@ export function WorkbookSheetGrid({
   const cellDraftRef = useRef<Record<string, string>>({});
   const cellInitialValueRef = useRef<Record<string, string>>({});
 
-  const redlineDiffs = useMemo(() => {
-    if (!isRedlineView || !redlineBaseData) {
-      return {
-        cellDiffs: {},
-        headerDiffs: {},
-        columnTypeDiffs: {},
-        changedRows: new Set<number>(),
-        changedCols: new Set<number>(),
-      };
+  const redlineDiffs = useMemo(
+    () =>
+      isRedlineView && redlineBaseData
+        ? getSheetDiffs(redlineBaseData, { cellData, headerData, columnTypeData })
+        : null,
+    [isRedlineView, redlineBaseData, cellData, headerData, columnTypeData],
+  );
+
+  const displayColumnSizing = useMemo(() => {
+    if (!redlineDiffs) return columnSizing;
+    const sizing = { ...columnSizing };
+    for (const column of Object.keys(redlineDiffs.headers)) {
+      sizing[`col-${column}`] = Math.max(sizing[`col-${column}`] ?? 0, COL_WIDTH);
     }
+    return sizing;
+  }, [redlineDiffs, columnSizing]);
 
-    const cellDiffs: Record<
-      string,
-      {
-        status: "added" | "removed" | "modified";
-        oldValue: string;
-        newValue: string;
-      }
-    > = {};
-    const headerDiffs: Record<
-      number,
-      {
-        status: "added" | "removed" | "modified";
-        oldValue: string;
-        newValue: string;
-      }
-    > = {};
-    const columnTypeDiffs: Record<
-      number,
-      {
-        status: "added" | "removed" | "modified";
-        oldValue: DataType;
-        newValue: DataType;
-      }
-    > = {};
-    const changedRows = new Set<number>();
-    const changedCols = new Set<number>();
+  const redlineLayout = useMemo(() => {
+    if (!redlineDiffs) return null;
+    const countLines = createRedlineLineCounter();
+    const columnWidth = (column: string) =>
+      Math.min(
+        MAX_COL_WIDTH,
+        Math.max(
+          MIN_COL_WIDTH,
+          displayColumnSizing[`col-${column}`] ?? COL_WIDTH,
+        ),
+      );
 
-    const baseCells = redlineBaseData.cellData ?? {};
-    const nextCells = cellData ?? {};
+    const heights = { ...rowHeights };
     const cellKeys = new Set([
-      ...Object.keys(baseCells),
-      ...Object.keys(nextCells),
+      ...Object.keys(cellData),
+      ...Object.keys(redlineDiffs.cells),
     ]);
-    cellKeys.forEach((key) => {
-      const oldValue = baseCells[key] ?? "";
-      const newValue = nextCells[key] ?? "";
-      if (oldValue === newValue) return;
-      const status =
-        oldValue === "" ? "added" : newValue === "" ? "removed" : "modified";
-      cellDiffs[key] = { status, oldValue, newValue };
-
-      const [rowStr, colStr] = key.split(",");
-      const rowIndex = Number.parseInt(rowStr, 10);
-      const colIndex = Number.parseInt(colStr, 10);
-      if (!Number.isNaN(rowIndex)) changedRows.add(rowIndex);
-      if (!Number.isNaN(colIndex)) changedCols.add(colIndex);
-    });
-
-    const baseHeaders = redlineBaseData.headerData ?? {};
-    const headerKeys = new Set([
-      ...Object.keys(baseHeaders),
-      ...Object.keys(headerData),
-    ]);
-    headerKeys.forEach((key) => {
-      const colIndex = Number.parseInt(key, 10);
-      if (Number.isNaN(colIndex)) return;
-      const oldValue = baseHeaders[colIndex] ?? "";
-      const newValue = headerData[colIndex] ?? "";
-      if (oldValue === newValue) return;
-      const status =
-        oldValue === "" ? "added" : newValue === "" ? "removed" : "modified";
-      headerDiffs[colIndex] = { status, oldValue, newValue };
-      changedCols.add(colIndex);
-    });
-
-    const baseTypes = redlineBaseData.columnTypeData ?? {};
-    const typeKeys = new Set([
-      ...Object.keys(baseTypes),
-      ...Object.keys(columnTypeData),
-    ]);
-    typeKeys.forEach((key) => {
-      const colIndex = Number.parseInt(key, 10);
-      if (Number.isNaN(colIndex)) return;
-      const oldValue = baseTypes[colIndex] ?? "blank";
-      const newValue = columnTypeData[colIndex] ?? "blank";
-      if (oldValue === newValue) return;
-      const status =
-        oldValue === "blank"
-          ? "added"
-          : newValue === "blank"
-            ? "removed"
-            : "modified";
-      columnTypeDiffs[colIndex] = { status, oldValue, newValue };
-      changedCols.add(colIndex);
-    });
-
+    for (const key of cellKeys) {
+      const [row, column] = key.split(",");
+      const diff = redlineDiffs.cells[key];
+      const format = resolveCellFormat(key, cellData[key] ?? "", cellFormats[key]);
+      const fontSize = format.fontSize ?? 12.5;
+      const lines = countLines(
+        diff ? [diff.old_value, diff.new_value] : [cellData[key]],
+        columnWidth(column) - 26,
+        `${format.italic ? "italic " : ""}${format.bold ? "bold " : ""}${fontSize}px`,
+        getCellFormatter(diff, format),
+      );
+      heights[Number(row)] = Math.max(
+        heights[Number(row)] ?? ROW_HEIGHT,
+        Math.ceil(lines * fontSize * 1.45) + 10,
+      );
+    }
+    const headerLines = Object.entries(redlineDiffs.headers).map(
+      ([column, diff]) =>
+        countLines(
+          [diff.old_value, diff.new_value],
+          columnWidth(column) - 88,
+          "500 12px",
+        ),
+    );
+    const typeLines = Object.entries(redlineDiffs.columnTypes).map(
+      ([column, diff]) =>
+        countLines(
+          [diff.old_value, diff.new_value],
+          columnWidth(column) - 26,
+          "11px",
+          formatColumnType,
+        ),
+    );
     return {
-      cellDiffs,
-      headerDiffs,
-      columnTypeDiffs,
-      changedRows,
-      changedCols,
+      rowHeights: heights,
+      header: Math.max(HEADER_ROW_HEIGHT, Math.max(0, ...headerLines) * 16 + 10),
+      subheader: Math.max(
+        SUBHEADER_ROW_HEIGHT,
+        Math.max(0, ...typeLines) * 14 + 8,
+      ),
     };
-  }, [isRedlineView, redlineBaseData, cellData, headerData, columnTypeData]);
+  }, [
+    redlineDiffs,
+    displayColumnSizing,
+    rowHeights,
+    cellData,
+    cellFormats,
+    resolveCellFormat,
+  ]);
+  const gridRowHeights = redlineLayout?.rowHeights ?? rowHeights;
+  const headerRowHeight = redlineLayout?.header ?? HEADER_ROW_HEIGHT;
+  const subheaderRowHeight = redlineLayout?.subheader ?? SUBHEADER_ROW_HEIGHT;
+  const totalHeaderHeight = headerRowHeight + subheaderRowHeight;
 
   const redlineOrders = useMemo(() => {
     if (!isRedlineView || !redlineBaseData) return null;
@@ -923,15 +838,6 @@ export function WorkbookSheetGrid({
   ]);
   const displayRowOrder = redlineOrders?.rowOrder ?? rowOrder;
   const displayColumnOrder = redlineOrders?.columnOrder ?? columnOrder;
-
-  const formatDiffValue = (value: string) => {
-    if (!value) return "—";
-    return value;
-  };
-
-  const formatColumnTypeDiffValue = (value: DataType) => {
-    return DATA_TYPE_LABELS[value] ?? value;
-  };
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchQuery), 300);
@@ -1573,20 +1479,17 @@ export function WorkbookSheetGrid({
       headerData,
       setHeaderData: setHeaderDataWithRecord,
       cellData,
-      isRedlineView,
-      redlineMode,
-      headerDiffs: redlineDiffs.headerDiffs,
+      headerDiffs: redlineDiffs?.headers,
       columnFilters,
       setColumnFilters,
       isReadOnly,
-      workbookTheme,
       onColumnInsert: (column: number, after: boolean) =>
         changeStructure("column", column, after),
       onColumnDelete: (column: number) =>
         changeStructure("column", column, null),
     },
     state: {
-      columnSizing,
+      columnSizing: displayColumnSizing,
       sorting,
       columnOrder: displayColumnOrder,
       globalFilter: globalFilterValue,
@@ -1796,7 +1699,7 @@ export function WorkbookSheetGrid({
     getScrollElement: () => parentRef.current,
     getItemKey: (index) => tableRows[index].original.rowIndex,
     estimateSize: (index) =>
-      rowHeights[tableRows[index].original.rowIndex] ?? ROW_HEIGHT,
+      gridRowHeights[tableRows[index].original.rowIndex] ?? ROW_HEIGHT,
     overscan: 5,
   });
 
@@ -1812,7 +1715,7 @@ export function WorkbookSheetGrid({
 
   useEffect(() => {
     colVirtualizer.measure();
-  }, [columnSizing, displayColumnOrder, colVirtualizer]);
+  }, [displayColumnSizing, displayColumnOrder, colVirtualizer]);
 
   const headerGroup = table.getHeaderGroups()[0];
   const totalColumnWidth = columnSizes.reduce((sum, size) => sum + size, 0);
@@ -1829,10 +1732,10 @@ export function WorkbookSheetGrid({
     for (const row of tableRows)
       offsets.push(
         offsets[offsets.length - 1] +
-          (rowHeights[row.original.rowIndex] ?? ROW_HEIGHT),
+          (gridRowHeights[row.original.rowIndex] ?? ROW_HEIGHT),
       );
     return offsets;
-  }, [tableRows, rowHeights]);
+  }, [tableRows, gridRowHeights]);
 
   useLayoutEffect(() => {
     rowVirtualizer.measure();
@@ -1920,10 +1823,10 @@ export function WorkbookSheetGrid({
       const x = pointer.x - rect.left,
         y = pointer.y - rect.top;
       if (y > rect.height - 28) viewport.scrollTop += 18;
-      else if (y < TOTAL_HEADER_HEIGHT + 20) viewport.scrollTop -= 18;
+      else if (y < totalHeaderHeight + 20) viewport.scrollTop -= 18;
       if (x > rect.width - 28) viewport.scrollLeft += 18;
       else if (x < ROW_NUMBER_WIDTH + 20) viewport.scrollLeft -= 18;
-      const r = rowAtOffset(y + viewport.scrollTop - TOTAL_HEADER_HEIGHT);
+      const r = rowAtOffset(y + viewport.scrollTop - totalHeaderHeight);
       let offset = ROW_NUMBER_WIDTH;
       let c = columnSizes.findIndex((width) => {
         offset += width;
@@ -2033,11 +1936,11 @@ export function WorkbookSheetGrid({
     pendingFocusRef.current = key;
     const viewport = parentRef.current;
     if (viewport) {
-      const top = rowOffsets[row] + TOTAL_HEADER_HEIGHT;
+      const top = rowOffsets[row] + totalHeaderHeight;
       const height = rowOffsets[row + 1] - rowOffsets[row];
       const left = columnOffsets[col] + ROW_NUMBER_WIDTH;
-      if (top < viewport.scrollTop + TOTAL_HEADER_HEIGHT)
-        viewport.scrollTop = top - TOTAL_HEADER_HEIGHT;
+      if (top < viewport.scrollTop + totalHeaderHeight)
+        viewport.scrollTop = top - totalHeaderHeight;
       else if (top + height > viewport.scrollTop + viewport.clientHeight)
         viewport.scrollTop = top + height - viewport.clientHeight;
       if (left < viewport.scrollLeft + ROW_NUMBER_WIDTH)
@@ -2204,7 +2107,7 @@ export function WorkbookSheetGrid({
       const x = pointer.x - rect.left;
       const y = pointer.y - rect.top;
       if (y > rect.height - 28) viewport.scrollTop += 18;
-      else if (y < TOTAL_HEADER_HEIGHT + 20) viewport.scrollTop -= 18;
+      else if (y < totalHeaderHeight + 20) viewport.scrollTop -= 18;
       if (x > rect.width - 28) viewport.scrollLeft += 18;
       else if (x < ROW_NUMBER_WIDTH + 20) viewport.scrollLeft -= 18;
       const row = Math.max(
@@ -2212,7 +2115,7 @@ export function WorkbookSheetGrid({
         Math.min(
           context.rows.length - 1,
           rowAtOffset(
-            y + viewport.scrollTop - TOTAL_HEADER_HEIGHT,
+            y + viewport.scrollTop - totalHeaderHeight,
             context.offsets,
           ),
         ),
@@ -2342,7 +2245,7 @@ export function WorkbookSheetGrid({
     const insetTop = selectionBounds.top === 0 ? 0 : 1;
     return {
       left: ROW_NUMBER_WIDTH + columnOffsets[selectionBounds.left] - insetLeft,
-      top: TOTAL_HEADER_HEIGHT + rowOffsets[selectionBounds.top] - insetTop,
+      top: totalHeaderHeight + rowOffsets[selectionBounds.top] - insetTop,
       width:
         columnOffsets[selectionBounds.right + 1] -
         columnOffsets[selectionBounds.left] +
@@ -2359,6 +2262,7 @@ export function WorkbookSheetGrid({
     selectionBounds,
     columnOffsets,
     rowOffsets,
+    totalHeaderHeight,
     tableRows.length,
     visibleColumns.length,
   ]);
@@ -2377,7 +2281,7 @@ export function WorkbookSheetGrid({
     const insetTop = fillPreview.top === 0 ? 0 : 1;
     return {
       left: ROW_NUMBER_WIDTH + columnOffsets[fillPreview.left] - insetLeft,
-      top: TOTAL_HEADER_HEIGHT + rowOffsets[fillPreview.top] - insetTop,
+      top: totalHeaderHeight + rowOffsets[fillPreview.top] - insetTop,
       width:
         columnOffsets[fillPreview.right + 1] -
         columnOffsets[fillPreview.left] +
@@ -2391,6 +2295,7 @@ export function WorkbookSheetGrid({
     fillPreview,
     columnOffsets,
     rowOffsets,
+    totalHeaderHeight,
     tableRows.length,
     visibleColumns.length,
   ]);
@@ -2652,7 +2557,7 @@ export function WorkbookSheetGrid({
             aria-rowcount={tableRows.length + 2}
             aria-colcount={visibleColumns.length + 1}
             style={{
-              height: rowVirtualizer.getTotalSize() + TOTAL_HEADER_HEIGHT,
+              height: rowVirtualizer.getTotalSize() + totalHeaderHeight,
               width: totalColumnWidth + ROW_NUMBER_WIDTH,
               position: "relative",
             }}
@@ -2660,13 +2565,13 @@ export function WorkbookSheetGrid({
             <div
               role="rowgroup"
               className="sticky top-0 z-30 bg-muted dark:bg-surface-1"
-              style={{ height: TOTAL_HEADER_HEIGHT }}
+              style={{ height: totalHeaderHeight }}
             >
               <div
                 role="row"
                 aria-rowindex={1}
                 className="flex"
-                style={{ height: HEADER_ROW_HEIGHT }}
+                style={{ height: headerRowHeight }}
               >
                 <div
                   role="rowheader"
@@ -2674,7 +2579,7 @@ export function WorkbookSheetGrid({
                   className="sticky left-0 z-40 bg-muted dark:bg-surface-1 border-r border-b border-separator flex items-center justify-center font-ui tabular-nums text-[11px] text-faint-foreground select-none"
                   style={{
                     width: ROW_NUMBER_WIDTH,
-                    height: HEADER_ROW_HEIGHT,
+                    height: headerRowHeight,
                     minWidth: ROW_NUMBER_WIDTH,
                   }}
                 >
@@ -2686,18 +2591,11 @@ export function WorkbookSheetGrid({
                 >
                   <div
                     className="relative"
-                    style={{ width: totalColumnWidth, height: HEADER_ROW_HEIGHT }}
+                    style={{ width: totalColumnWidth, height: headerRowHeight }}
                   >
                     {colVirtualizer.getVirtualItems().map((virtualCol) => {
                       const header = headerGroup?.headers[virtualCol.index];
                       if (!header) return null;
-
-                      const originalColIndex = parseInt(
-                        header.column.id.split("-")[1],
-                      );
-                      const showChangeIndicator =
-                        isRedlineView &&
-                        redlineDiffs.changedCols.has(originalColIndex);
 
                       return (
                         <DraggableHeader
@@ -2708,7 +2606,6 @@ export function WorkbookSheetGrid({
                             size: virtualCol.size,
                           }}
                           colIndex={virtualCol.index + 2}
-                          showChangeIndicator={showChangeIndicator}
                           isReadOnly={isReadOnly}
                         />
                       );
@@ -2721,7 +2618,7 @@ export function WorkbookSheetGrid({
                 role="row"
                 aria-rowindex={2}
                 className="flex bg-subtle"
-                style={{ height: SUBHEADER_ROW_HEIGHT }}
+                style={{ height: subheaderRowHeight }}
               >
                 <div
                   role="rowheader"
@@ -2729,7 +2626,7 @@ export function WorkbookSheetGrid({
                   className="sticky left-0 z-40 bg-subtle border-r border-b border-separator"
                   style={{
                     width: ROW_NUMBER_WIDTH,
-                    height: SUBHEADER_ROW_HEIGHT,
+                    height: subheaderRowHeight,
                     minWidth: ROW_NUMBER_WIDTH,
                   }}
                 />
@@ -2737,7 +2634,7 @@ export function WorkbookSheetGrid({
                   className="relative"
                   style={{
                     width: totalColumnWidth,
-                    height: SUBHEADER_ROW_HEIGHT,
+                    height: subheaderRowHeight,
                   }}
                 >
                   {colVirtualizer.getVirtualItems().map((virtualCol) => {
@@ -2745,79 +2642,55 @@ export function WorkbookSheetGrid({
                     const originalColIndex = parseInt(
                       column.id.split("-")[1],
                     );
-                    const diff = isRedlineView
-                      ? redlineDiffs.columnTypeDiffs[originalColIndex]
-                      : undefined;
-                    const showInlineDiff =
-                      isRedlineView && redlineMode === "inline" && diff;
-                    const showHighlightDiff =
-                      isRedlineView && redlineMode === "highlight" && diff;
+                    const diff = redlineDiffs?.columnTypes[originalColIndex];
 
-                    const select = (
+                    return (
                       <div
                         key={`type-${column.id}`}
                         role="gridcell"
                         aria-colindex={virtualCol.index + 2}
-                        className={cn(
-                          "border-r border-b border-separator flex items-center bg-subtle",
-                          showHighlightDiff && redlineHighlightRing,
-                        )}
+                        className="border-r border-b border-separator flex items-center bg-subtle"
                         style={{
                           position: "absolute",
                           left: virtualCol.start,
                           width: virtualCol.size,
-                          height: SUBHEADER_ROW_HEIGHT,
-                          boxShadow: showHighlightDiff
-                            ? getRedlineHighlightInsetShadow(workbookTheme)
-                            : undefined,
+                          height: subheaderRowHeight,
                         }}
                       >
-                        <DataTypeSelect
-                          visibleIndex={virtualCol.index}
-                          colIndex={originalColIndex}
-                          value={
-                            columnTypeData[originalColIndex] !== "blank"
-                              ? columnTypeData[originalColIndex]
-                              : undefined
-                          }
-                          isReadOnly={isReadOnly}
-                          onChange={(col, val) => {
-                            if (isReadOnly) return;
-                            const prev = columnTypeData[col];
-                            setColumnTypeData((d) => ({ ...d, [col]: val }));
-                            if (prev !== val) {
-                              record({
-                                type: "columnType",
-                                colIndex: col,
-                                prev,
-                                next: val,
-                              });
-                            }
-                          }}
-                        />
-                        {showInlineDiff && diff && (
-                          <div className="absolute inset-0 pointer-events-none bg-subtle px-2 py-0.5 flex flex-col justify-center text-[10px] leading-tight">
-                            <DiffValueDisplay
+                        {diff ? (
+                          <div className="min-w-0 px-3 text-[11px] leading-[14px]">
+                            <RedlineValue
+                              value=""
                               diff={diff}
-                              formatValue={formatColumnTypeDiffValue}
+                              formatFn={(value) => formatColumnType(String(value))}
                             />
                           </div>
+                        ) : (
+                          <DataTypeSelect
+                            visibleIndex={virtualCol.index}
+                            colIndex={originalColIndex}
+                            value={
+                              columnTypeData[originalColIndex] !== "blank"
+                                ? columnTypeData[originalColIndex]
+                                : undefined
+                            }
+                            isReadOnly={isReadOnly}
+                            onChange={(col, val) => {
+                              if (isReadOnly) return;
+                              const prev = columnTypeData[col];
+                              setColumnTypeData((d) => ({ ...d, [col]: val }));
+                              if (prev !== val) {
+                                record({
+                                  type: "columnType",
+                                  colIndex: col,
+                                  prev,
+                                  next: val,
+                                });
+                              }
+                            }}
+                          />
                         )}
                       </div>
-                    );
-
-                    return showHighlightDiff && diff ? (
-                      <Tooltip key={`type-${column.id}`}>
-                        <TooltipTrigger asChild>{select}</TooltipTrigger>
-                        <TooltipContent side="top" className="text-xs">
-                          <DiffValueDisplay
-                            diff={diff}
-                            formatValue={formatColumnTypeDiffValue}
-                          />
-                        </TooltipContent>
-                      </Tooltip>
-                    ) : (
-                      select
                     );
                   })}
                 </div>
@@ -2839,7 +2712,7 @@ export function WorkbookSheetGrid({
                   className="flex"
                   style={{
                     position: "absolute",
-                    top: virtualRow.start + TOTAL_HEADER_HEIGHT,
+                    top: virtualRow.start + totalHeaderHeight,
                     height: virtualRow.size,
                     width: totalColumnWidth + ROW_NUMBER_WIDTH,
                   }}
@@ -2854,10 +2727,6 @@ export function WorkbookSheetGrid({
                       height: virtualRow.size,
                     }}
                   >
-                    {isRedlineView &&
-                      redlineDiffs.changedRows.has(rowIndex) && (
-                        <span className="absolute left-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-warning" />
-                      )}
                     <span
                       className={cn(
                         "tabular-nums transition-opacity",
@@ -2927,19 +2796,7 @@ export function WorkbookSheetGrid({
                         cellFormats[cellKey],
                       );
                       const isSelected = selectedCells.has(cellKey);
-                      const diff = isRedlineView
-                        ? redlineDiffs.cellDiffs[cellKey]
-                        : undefined;
-                      const isActiveDiffCell =
-                        activeCell?.row === rowIndex &&
-                        activeCell?.col === originalColIndex;
-                      const showInlineDiff =
-                        isRedlineView &&
-                        redlineMode === "inline" &&
-                        diff &&
-                        !(isActiveDiffCell && !isReadOnly);
-                      const showHighlightDiff =
-                        isRedlineView && redlineMode === "highlight" && diff;
+                      const diff = redlineDiffs?.cells[cellKey];
 
                       const resolvedBg = resolveWorkbookFillColor(
                         format?.bgColor,
@@ -2971,7 +2828,6 @@ export function WorkbookSheetGrid({
                           }}
                           className={cn(
                             "w-full resize-none border-0 bg-transparent outline-none px-3 text-[12.5px] leading-[1.45]",
-                            showInlineDiff && "caret-transparent",
                             editingCell !== cellKey
                               ? "caret-transparent cursor-default select-none overflow-hidden"
                               : "cursor-text overflow-auto",
@@ -2991,12 +2847,10 @@ export function WorkbookSheetGrid({
                               : undefined,
                             fontSize: format?.fontSize,
                             textAlign: format?.alignment,
-                            color: showInlineDiff || editingCell !== cellKey
-                              ? "transparent"
-                              : resolvedText || "inherit",
-                            caretColor: showInlineDiff
-                              ? "transparent"
-                              : undefined,
+                            color:
+                              editingCell !== cellKey
+                                ? "transparent"
+                                : resolvedText || "inherit",
                           }}
                           value={cellValue}
                           onChange={(e) => {
@@ -3146,11 +3000,9 @@ export function WorkbookSheetGrid({
                             backgroundImage: searchMatchKeys.has(cellKey)
                               ? "linear-gradient(rgb(250 204 21 / 0.24), rgb(250 204 21 / 0.24))"
                               : undefined,
-                            boxShadow: showHighlightDiff
-                              ? getRedlineHighlightInsetShadow(workbookTheme)
-                              : isActiveSearchMatch
-                                ? "inset 0 0 0 1.5px var(--warning)"
-                                : undefined,
+                            boxShadow: isActiveSearchMatch
+                              ? "inset 0 0 0 1.5px var(--warning)"
+                              : undefined,
                             justifyContent:
                               format.verticalAlignment === "top"
                                 ? "flex-start"
@@ -3164,7 +3016,6 @@ export function WorkbookSheetGrid({
                             editingCell === cellKey
                               ? "touch-auto"
                               : "touch-none",
-                            showHighlightDiff && redlineHighlightBorder,
                             !selectionBounds &&
                               isSelected &&
                               "after:pointer-events-none after:absolute after:-top-px after:-left-px after:right-0 after:bottom-0 after:z-[5] after:border-[1.5px] after:border-foreground after:bg-foreground/[0.04]",
@@ -3178,21 +3029,9 @@ export function WorkbookSheetGrid({
                           }
                           onDoubleClick={() => startEdit(cellKey)}
                         >
-                          {showHighlightDiff ? (
-                            <Tooltip>
-                              <TooltipTrigger asChild>{input}</TooltipTrigger>
-                              <TooltipContent side="top" className="text-xs">
-                                <DiffValueDisplay
-                                  diff={diff}
-                                  formatValue={formatDiffValue}
-                                />
-                              </TooltipContent>
-                            </Tooltip>
-                          ) : (
-                            input
-                          )}
+                          {input}
 
-                          {editingCell !== cellKey && !showInlineDiff && (
+                          {editingCell !== cellKey && !redlineDiffs && (
                             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 inset-y-0.5 flex flex-col overflow-hidden px-3 text-[12.5px] leading-[1.45]"
                               style={{ color: resolvedText || "inherit", fontSize: format.fontSize, fontWeight: format.bold ? "bold" : undefined, fontStyle: format.italic ? "italic" : undefined,
                                 justifyContent: format.verticalAlignment === "top" ? "flex-start" : format.verticalAlignment === "bottom" ? "safe flex-end" : "safe center" }}>
@@ -3204,11 +3043,40 @@ export function WorkbookSheetGrid({
                             </div>
                           )}
 
-                          {showInlineDiff && diff && (
-                            <div className="absolute inset-0 pointer-events-none px-3 py-1 flex flex-col justify-center gap-0.5 text-[10px]">
-                              <DiffValueDisplay
+                          {redlineDiffs && (
+                            <div
+                              className="pointer-events-none absolute inset-0 flex flex-col px-3 text-[12.5px] leading-[1.45]"
+                              style={{
+                                color: resolvedText,
+                                fontSize: format.fontSize,
+                                fontWeight: format.bold ? "bold" : undefined,
+                                fontStyle: format.italic ? "italic" : undefined,
+                                textDecoration: format.underline
+                                  ? "underline"
+                                  : undefined,
+                                textAlign: format.alignment,
+                                alignItems:
+                                  format.alignment === "right"
+                                    ? "flex-end"
+                                    : format.alignment === "center"
+                                      ? "center"
+                                      : "flex-start",
+                                justifyContent:
+                                  format.verticalAlignment === "top"
+                                    ? "flex-start"
+                                    : format.verticalAlignment === "bottom"
+                                      ? "flex-end"
+                                      : "center",
+                              }}
+                            >
+                              <RedlineValue
+                                value={
+                                  <span className="max-w-full whitespace-pre-line wrap-anywhere">
+                                    {cellValue}
+                                  </span>
+                                }
                                 diff={diff}
-                                formatValue={formatDiffValue}
+                                formatFn={getCellFormatter(diff, format)}
                               />
                             </div>
                           )}

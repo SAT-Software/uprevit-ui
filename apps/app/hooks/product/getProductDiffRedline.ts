@@ -2,22 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { AuthContextProps, useAuth } from "react-oidc-context";
 import { deepDiff, DiffItem } from "@/utils/deepDiff";
 import type { AllTabsData } from "@/types/product";
-import type {
-  ProductDataTableSchema,
-  WorkbookSheet,
-} from "@/types/product-data-table";
 import { getResponseError } from "@/lib/api-error";
-import {
-  findBaseSheet,
-  normalizeWorkbookForComparison,
-  toWorkbookSheets,
-} from "@/utils/product/product-spec";
 
 interface ProductDiffResult {
   result: {
-    base_version: AllTabsData | null;
-    next_version: AllTabsData | null;
-    total_changes: number;
+    base_version: AllTabsData;
+    next_version: AllTabsData;
     diffs: DiffItem[];
   };
 }
@@ -52,21 +42,31 @@ async function fetchProductData(
   return data.result.data;
 }
 
-const imageTabs = ["symbols_graphics", "label_components", "label_tags"] as const;
+const rowTabs = [
+  "compliance_information",
+  "symbols_graphics",
+  "label_components",
+  "label_tags",
+] as const;
 
-async function resolveImageRowParents(
+const getRowLists = (version: AllTabsData) => [
+  version.product_information.custom_fields ?? [],
+  ...rowTabs.map((tab) => version[tab].data),
+];
+
+async function resolveRowParents(
   current: AllTabsData,
   base: AllTabsData,
   compareVersionId: string,
   signal: AbortSignal,
   auth: AuthContextProps,
 ): Promise<AllTabsData> {
-  if (imageTabs.every((tab) => current[tab].data.length === 0)) return current;
+  if (getRowLists(current).every((rows) => rows.length === 0)) return current;
 
   const parents = new Map<string, string>();
   const rememberParents = (version: AllTabsData) => {
-    for (const tab of imageTabs) {
-      for (const row of version[tab].data) {
+    for (const rows of getRowLists(version)) {
+      for (const row of rows) {
         const parentId = (row as { parent_id?: string }).parent_id;
         if (row._id && parentId) parents.set(row._id, parentId);
       }
@@ -84,10 +84,12 @@ async function resolveImageRowParents(
   }
   if (parentId !== compareVersionId) return current;
 
-  const result = { ...current };
-  for (const tab of imageTabs) {
-    const baseIds = new Set(base[tab].data.map((row) => row._id));
-    const data = current[tab].data.map((row) => {
+  const linkRows = <T extends { _id?: string }>(
+    rows: T[],
+    baseRows: { _id?: string }[],
+  ) => {
+    const baseIds = new Set(baseRows.map((row) => row._id));
+    return rows.map((row) => {
       let ancestor = row._id;
       const seen = new Set<string>();
       while (ancestor && !baseIds.has(ancestor) && !seen.has(ancestor)) {
@@ -96,61 +98,25 @@ async function resolveImageRowParents(
       }
       return ancestor && baseIds.has(ancestor) ? { ...row, parent_id: ancestor } : row;
     });
-    // Each tab retains its own row shape; only comparison ancestry changes.
-    Object.assign(result, { [tab]: { ...current[tab], data } });
-  }
-  return result;
-}
-
-const workbookTabs = ["product_data", "operational_parameters"] as const;
-
-function comparableSheets(
-  sheets: WorkbookSheet[],
-  keys: string[],
-  otherKeys: string[],
-) {
-  return {
-    order: keys.filter((key) => otherKeys.includes(key)).join("\n"),
-    sheets: Object.fromEntries(
-      sheets.map((sheet, index) => [
-        keys[index],
-        {
-          name: sheet.name,
-          data: {
-            ...JSON.parse(normalizeWorkbookForComparison(sheet.data)),
-            sheetLayout: undefined,
-          },
-        },
-      ]),
-    ),
   };
-}
 
-function withComparableWorkbooks(
-  base: AllTabsData,
-  next: AllTabsData,
-): [AllTabsData, AllTabsData] {
-  const result: [AllTabsData, AllTabsData] = [{ ...base }, { ...next }];
-  for (const tab of workbookTabs) {
-    const baseSheets = toWorkbookSheets(
-      base[tab].data.workbook_data as ProductDataTableSchema,
-    );
-    const nextSheets = toWorkbookSheets(
-      next[tab].data.workbook_data as ProductDataTableSchema,
-    );
-    const baseKeys = baseSheets.map((sheet) => sheet.id);
-    const nextKeys = nextSheets.map(
-      (sheet) => findBaseSheet(baseSheets, nextSheets, sheet.id)?.id ?? sheet.id,
-    );
-    const workbooks = [
-      comparableSheets(baseSheets, baseKeys, nextKeys),
-      comparableSheets(nextSheets, nextKeys, baseKeys),
-    ];
-    result.forEach((data, index) => {
-      data[tab] = {
-        ...data[tab],
-        data: { ...data[tab].data, workbook_data: workbooks[index] },
-      };
+  const result = {
+    ...current,
+    product_information: {
+      ...current.product_information,
+      custom_fields: linkRows(
+        current.product_information.custom_fields ?? [],
+        base.product_information.custom_fields ?? [],
+      ),
+    },
+  };
+  for (const tab of rowTabs) {
+    // Each tab retains its own row shape; only comparison ancestry changes.
+    Object.assign(result, {
+      [tab]: {
+        ...current[tab],
+        data: linkRows<{ _id?: string }>(current[tab].data, base[tab].data),
+      },
     });
   }
   return result;
@@ -176,14 +142,16 @@ async function getProductDiffRedline({
   // Compute diffs on the frontend
   // base_version = older version (compareVersion)
   // next_version = current/newer version
-  const nextData = await resolveImageRowParents(currentData, compareData, compareVersionId, signal, auth);
-  const diffs = deepDiff(...withComparableWorkbooks(compareData, nextData));
+  const nextData = await resolveRowParents(currentData, compareData, compareVersionId, signal, auth);
+  const diffs = deepDiff(
+    { product_information: compareData.product_information },
+    { product_information: nextData.product_information },
+  );
 
   return {
     result: {
       base_version: compareData,
       next_version: nextData,
-      total_changes: diffs.length,
       diffs,
     },
   };

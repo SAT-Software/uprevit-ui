@@ -1,4 +1,4 @@
-import { deepDiff, DiffItem } from "@/utils/deepDiff";
+import { createSyntheticDiff, deepDiff, DiffItem } from "@/utils/deepDiff";
 
 export type RedlineStatus = "added" | "removed" | "modified" | "unchanged";
 
@@ -129,4 +129,31 @@ export type WithRedlineMeta<T> = T & {
   _redlineStatus?: RedlineStatus;
   _redlineDiffs?: DiffItem[];
   _redlineId?: string;
+  _redlineBase?: T | null;
 };
+
+export const withRedlineMeta = <T>(
+  items: RedlineArrayItem<T>[],
+): WithRedlineMeta<T>[] =>
+  items.map((item) => ({
+    ...((item.next ?? item.base) as T),
+    _redlineStatus: item.status,
+    _redlineDiffs: item.diffs,
+    _redlineId: item.id,
+    _redlineBase: item.base,
+  }));
+
+/** In an added or removed item every filled field counts as added or removed. */
+export function getRedlineFieldDiff(
+  item: WithRedlineMeta<object>,
+  field: string,
+  value: unknown,
+): DiffItem | null {
+  const status = item._redlineStatus;
+  if (status === "added" || status === "removed") {
+    return value == null || value === ""
+      ? null
+      : createSyntheticDiff(field, status, value);
+  }
+  return item._redlineDiffs?.find((diff) => diff.path === field) ?? null;
+}

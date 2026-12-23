@@ -8,7 +8,6 @@ import SchematicsSymbolsTabs, {
 import {
   PRODUCT_TABS_LIST_CLASS,
   ProductPageHeader,
-  ProductRedlineBanner,
 } from "@/features/workspace/products/product/ProductTabPrimitives";
 import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
@@ -16,9 +15,11 @@ import { cn } from "@uprevit/ui/lib/utils";
 import { useParams, useSearchParams } from "next/navigation";
 import { useGetProductTabData } from "@/hooks/product/useGetProductTabData";
 import { useGetProductDiffRedline } from "@/hooks/product/getProductDiffRedline";
-import type { DiffItem } from "@/utils/deepDiff";
-import { countChangedRedlineItems } from "@/utils/redlineCounts";
-import { buildRedlineArray, type RedlineStatus } from "@/utils/redlineArray";
+import {
+  buildRedlineArray,
+  withRedlineMeta,
+  type WithRedlineMeta,
+} from "@/utils/redlineArray";
 import { useProductAccess } from "@/hooks/product/useProductAccess";
 
 interface SymbolGraphicItem {
@@ -33,10 +34,6 @@ interface SymbolGraphicItem {
   count?: number;
   standard_symbol_id?: string;
   standard_ref_number?: string;
-  _redlineStatus?: RedlineStatus;
-  _redlineDiffs?: DiffItem[];
-  _redlineId?: string;
-  _redlineBaseImage?: string;
 }
 
 export default function Page() {
@@ -50,10 +47,11 @@ export default function Page() {
     "all-tabs",
   );
 
-  const { data: diffData, isLoading: isLoadingDiff } = useGetProductDiffRedline(
+  const { data: diffData } = useGetProductDiffRedline(
     productId as string,
     compareVersionId,
   );
+  const redline = isRedlineView ? diffData?.result : undefined;
 
   const { canEdit } = useProductAccess();
   const isContentLocked = !canEdit;
@@ -105,55 +103,17 @@ export default function Page() {
     );
   }
 
-  const currentSymbolsGraphics =
-    (data?.result?.data?.symbols_graphics?.data as SymbolGraphicItem[]) || [];
-  const hasDiffVersions = Boolean(
-    diffData?.result?.base_version && diffData?.result?.next_version,
-  );
-  const baseSymbolsGraphics = (
-    hasDiffVersions
-      ? (diffData?.result?.base_version?.symbols_graphics?.data ?? [])
-      : []
-  ) as SymbolGraphicItem[];
-  const nextSymbolsGraphics = (
-    hasDiffVersions
-      ? (diffData?.result?.next_version?.symbols_graphics?.data ??
-        currentSymbolsGraphics)
-      : currentSymbolsGraphics
-  ) as SymbolGraphicItem[];
-  const symbolsGraphicsRedlineItems =
-    isRedlineView && hasDiffVersions
-      ? buildRedlineArray(baseSymbolsGraphics, nextSymbolsGraphics, {
-          getId: (item) => item._id,
-          getParentId: (item) => {
-            const parentId = (item as { parent_id?: string | null }).parent_id;
-            return parentId ? String(parentId) : undefined;
-          },
-        })
-      : [];
-  const symbolsGraphicsChangeCount = countChangedRedlineItems(
-    symbolsGraphicsRedlineItems,
-  );
+  const symbolsGraphics: WithRedlineMeta<SymbolGraphicItem>[] = redline
+    ? withRedlineMeta(
+        buildRedlineArray(
+          redline.base_version.symbols_graphics.data as SymbolGraphicItem[],
+          redline.next_version.symbols_graphics.data as SymbolGraphicItem[],
+        ),
+      )
+    : ((data?.result?.data?.symbols_graphics?.data as SymbolGraphicItem[]) ??
+      []);
 
-  const symbolsGraphics = (() => {
-    if (!isRedlineView || !hasDiffVersions) return currentSymbolsGraphics;
-
-    return symbolsGraphicsRedlineItems
-      .map((item) => {
-        const dataItem = item.next ?? item.base;
-        if (!dataItem) return null;
-        return {
-          ...dataItem,
-          _redlineStatus: item.status,
-          _redlineDiffs: item.diffs,
-          _redlineId: item.id,
-          _redlineBaseImage: item.base?.image,
-        };
-      })
-      .filter(Boolean) as SymbolGraphicItem[];
-  })();
-
-  const entityGroups: Record<string, SymbolGraphicItem[]> = {};
+  const entityGroups: Record<string, typeof symbolsGraphics> = {};
   symbolsGraphics.forEach((item) => {
     const key = item.entity.toLowerCase();
     if (!entityGroups[key]) {
@@ -172,7 +132,7 @@ export default function Page() {
     _redlineStatus: item._redlineStatus,
     _redlineDiffs: item._redlineDiffs,
     _redlineId: item._redlineId,
-    _redlineBaseImage: item._redlineBaseImage,
+    _redlineBaseImage: item._redlineBase?.image,
   }));
 
   const barcodesData = (entityGroups["barcodes"] || []).map((item) => ({
@@ -186,7 +146,7 @@ export default function Page() {
     _redlineStatus: item._redlineStatus,
     _redlineDiffs: item._redlineDiffs,
     _redlineId: item._redlineId,
-    _redlineBaseImage: item._redlineBaseImage,
+    _redlineBaseImage: item._redlineBase?.image,
   }));
 
   const otherComponentsData = (entityGroups["other components"] || []).map(
@@ -200,7 +160,7 @@ export default function Page() {
       _redlineStatus: item._redlineStatus,
       _redlineDiffs: item._redlineDiffs,
       _redlineId: item._redlineId,
-      _redlineBaseImage: item._redlineBaseImage,
+      _redlineBaseImage: item._redlineBase?.image,
     }),
   );
 
@@ -216,18 +176,11 @@ export default function Page() {
     _redlineStatus: item._redlineStatus,
     _redlineDiffs: item._redlineDiffs,
     _redlineId: item._redlineId,
-    _redlineBaseImage: item._redlineBaseImage,
+    _redlineBaseImage: item._redlineBase?.image,
   }));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      {isRedlineView && (
-        <ProductRedlineBanner
-          isLoading={isLoadingDiff}
-          changeCount={symbolsGraphicsChangeCount}
-          section="Symbols & Graphics"
-        />
-      )}
       <SchematicsSymbolsTabs
         schematicsData={schematicsData}
         barcodesData={barcodesData}

@@ -6,16 +6,11 @@ import ProductComponentDetailsTable from "@/features/workspace/products/product/
 import { useParams, useSearchParams } from "next/navigation";
 import { useGetProductTabData } from "@/hooks/product/useGetProductTabData";
 import { useGetProductDiffRedline } from "@/hooks/product/getProductDiffRedline";
-import type { DiffItem } from "@/utils/deepDiff";
-import { countChangedRedlineItems } from "@/utils/redlineCounts";
-import { buildRedlineArray, type RedlineStatus } from "@/utils/redlineArray";
+import { buildRedlineArray, withRedlineMeta } from "@/utils/redlineArray";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import AddComponentDialog from "@/features/workspace/products/product/component-details/AddComponentDialog";
-import {
-  ProductPageHeader,
-  ProductRedlineBanner,
-} from "@/features/workspace/products/product/ProductTabPrimitives";
+import { ProductPageHeader } from "@/features/workspace/products/product/ProductTabPrimitives";
 import { useProductAccess } from "@/hooks/product/useProductAccess";
 
 interface ComponentItem {
@@ -28,9 +23,6 @@ interface ComponentItem {
   dimensions: string;
   component_type: string;
   print_direction?: string;
-  _redlineStatus?: RedlineStatus;
-  _redlineDiffs?: DiffItem[];
-  _redlineId?: string;
 }
 
 interface LabelComponentItem {
@@ -70,10 +62,11 @@ export default function Page() {
     refetch,
   } = useGetProductTabData(productId as string, "label-components");
 
-  const { data: diffData, isLoading: isLoadingDiff } = useGetProductDiffRedline(
+  const { data: diffData } = useGetProductDiffRedline(
     productId as string,
     compareVersionId,
   );
+  const redline = isRedlineView ? diffData?.result : undefined;
 
   const { canEdit } = useProductAccess();
   const isContentLocked = !canEdit;
@@ -136,57 +129,21 @@ export default function Page() {
 
   const currentComponentsRaw = (componentsData?.result?.data?.data ??
     []) as LabelComponentItem[];
-  const currentComponents = currentComponentsRaw.map(mapComponentItem);
-  const hasDiffVersions = Boolean(
-    diffData?.result?.base_version && diffData?.result?.next_version,
-  );
-  const baseComponents = hasDiffVersions
-    ? ((diffData?.result?.base_version?.label_components?.data ??
-        []) as LabelComponentItem[])
-    : [];
-  const nextComponents = hasDiffVersions
-    ? ((diffData?.result?.next_version?.label_components?.data ??
-        []) as LabelComponentItem[])
-    : [];
-  const componentRedlineItems =
-    isRedlineView && hasDiffVersions
-      ? buildRedlineArray(baseComponents, nextComponents, {
-          getId: (item) => item._id,
-          getParentId: (item) => {
-            const parentId = (item as { parent_id?: string | null }).parent_id;
-            return parentId ? String(parentId) : undefined;
-          },
-        })
-      : [];
-  const labelComponentChangeCount =
-    countChangedRedlineItems(componentRedlineItems);
-
-  const components = (() => {
-    if (!isRedlineView || !hasDiffVersions) return currentComponents;
-
-    return componentRedlineItems
-      .map((item) => {
-        const data = item.next ?? item.base;
-        if (!data) return null;
-        return {
-          ...mapComponentItem(data as LabelComponentItem),
-          _redlineStatus: item.status,
-          _redlineDiffs: item.diffs,
-          _redlineId: item.id,
-        };
-      })
-      .filter(Boolean) as ComponentItem[];
-  })();
+  const components = redline
+    ? withRedlineMeta(
+        buildRedlineArray(
+          redline.base_version.label_components.data as LabelComponentItem[],
+          redline.next_version.label_components.data as LabelComponentItem[],
+        ),
+      ).map(({ _redlineBase, ...row }) => ({
+        ...row,
+        ...mapComponentItem(row),
+        _redlineBaseImage: _redlineBase?.image,
+      }))
+    : currentComponentsRaw.map(mapComponentItem);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      {isRedlineView && (
-        <ProductRedlineBanner
-          isLoading={isLoadingDiff}
-          changeCount={labelComponentChangeCount}
-          section="Label Components"
-        />
-      )}
       {header}
       <div className="px-5 pt-4 pb-6">
         <ProductComponentDetailsTable

@@ -41,6 +41,8 @@ import {
 } from "@/utils/product/product-lifecycle";
 import { useProductAccess } from "@/hooks/product/useProductAccess";
 import ProductTeamMenu from "./ProductTeamMenu";
+import { ProductRedlineLegend } from "./ProductRedlineLegend";
+import { getRedlineCounts } from "@/utils/product/product-redline";
 import { GuardedLink } from "@/components/common/GuardedLink";
 import { NotificationsBell } from "@/components/common/NotificationsBell";
 import { useParams, usePathname } from "next/navigation";
@@ -113,9 +115,6 @@ const SEGMENT_STATUS_CLASS =
 
 const INVERT_ACTION_CLASS =
   "flex h-7 cursor-pointer items-center gap-[5px] bg-invert bg-[linear-gradient(180deg,rgb(255_255_255/0.1),transparent)] px-2.5 text-label leading-4 font-medium whitespace-nowrap text-invert-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] outline-none transition-colors duration-150 ease-out hover:bg-invert/90 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none";
-
-const DIFF_PILL_CLASS =
-  "flex h-6 items-center rounded-sm border px-2 text-caption leading-[14px] whitespace-nowrap tabular-nums";
 
 const getVersionLifecycleNote = (version: ProductVersion) =>
   [
@@ -263,7 +262,10 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
   const searchParams = useSearchParams();
   const compareVersionId = searchParams.get("compareVersion");
   const isRedlineView = !!compareVersionId;
-  const { data: diffData } = useGetProductDiffRedline(productId, compareVersionId);
+  const { data: diffData, isLoading: isLoadingDiff } = useGetProductDiffRedline(
+    productId,
+    compareVersionId,
+  );
   const workbookGuard = useProductWorkbookUnsavedGuardOptional();
   const { canEdit, canManageTeam, capabilities, lockedMessage } =
     useProductAccess();
@@ -495,11 +497,11 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
     onLoadMore: loadOlderVersions,
   };
 
-  const diffCounts = useMemo(() => {
-    const counts = { added: 0, modified: 0, removed: 0 };
-    for (const diff of diffData?.result.diffs ?? []) counts[diff.status] += 1;
-    return counts;
-  }, [diffData]);
+  const redlineCounts = useMemo(() => {
+    if (!diffData) return undefined;
+    const { base_version, next_version, diffs } = diffData.result;
+    return getRedlineCounts(currentTab, base_version, next_version, diffs);
+  }, [currentTab, diffData]);
 
   const submitTooltip = !isSubmittable
     ? `This version is ${statusLabel.toLowerCase()}`
@@ -536,21 +538,7 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
   );
 
   const renderStatusControls = () => {
-    if (isRedlineView) {
-      return (
-        <div className="flex items-center gap-1.5">
-          <span className={cn(DIFF_PILL_CLASS, "border-diff-added/15 bg-diff-added-soft text-diff-added")}>
-            +{diffCounts.added} added
-          </span>
-          <span className={cn(DIFF_PILL_CLASS, "border-diff-updated/15 bg-diff-updated-soft text-diff-updated")}>
-            ~{diffCounts.modified} updated
-          </span>
-          <span className={cn(DIFF_PILL_CLASS, "border-diff-removed/15 bg-diff-removed-soft text-diff-removed")}>
-            -{diffCounts.removed} removed
-          </span>
-        </div>
-      );
-    }
+    if (isRedlineView) return null;
 
     if (activeWorkflow) {
       return (
@@ -810,19 +798,29 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
           </Popover>
 
           {isRedlineView ? (
-            <button
-              type="button"
-              onClick={() => handleRedlineVersionChange("clear")}
-              aria-label="Clear comparison"
-              className={cn(
-                SEGMENT_ITEM_CLASS,
-                "gap-1.5 bg-warning-soft text-warning-strong hover:bg-warning-soft/70",
-              )}
-            >
-              <Icon icon={GitCompareIcon} size={13} strokeWidth={1.9} />
-              vs v{selectedCompareVersion?.version ?? "…"}
-              <Icon icon={Cancel01Icon} size={11} strokeWidth={2.1} />
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => handleRedlineVersionChange("clear")}
+                aria-label="Clear comparison"
+                className={cn(SEGMENT_ITEM_CLASS, "gap-1.5")}
+              >
+                {isLoadingDiff ? (
+                  <Spinner className="size-[13px] text-icon" />
+                ) : (
+                  <Icon icon={GitCompareIcon} size={13} strokeWidth={1.9} className="text-icon" />
+                )}
+                vs v{selectedCompareVersion?.version ?? "…"}
+                <Icon icon={Cancel01Icon} size={11} strokeWidth={2.1} className="text-placeholder" />
+              </button>
+              <ProductRedlineLegend
+                className={cn(
+                  SEGMENT_ITEM_CLASS,
+                  "border-l border-stroke-primary data-[state=open]:bg-muted",
+                )}
+                counts={redlineCounts}
+              />
+            </>
           ) : (
             <Popover open={comparePopoverOpen} onOpenChange={setComparePopoverOpen}>
               <Tooltip>
