@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.4] - 2026-12-25
+
+### Updated
+
+- Updated monorepo package versions to `0.16.4`.
+- Stored the blog preview image fonts in the repository so the marketing build no longer downloads them for these images.
+
+### Fixed
+
+- Treated an empty label list as empty in the "is empty" and "is not empty" filters on Label Components and Symbols & Graphics.
+
 ## [0.16.3] - 2026-12-24
 
 ### Updated
