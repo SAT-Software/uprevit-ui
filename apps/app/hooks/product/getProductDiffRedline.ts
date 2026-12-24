@@ -59,7 +59,7 @@ type SymbolRow = AllTabsData["symbols_graphics"]["data"][number] & {
   parent_id?: string;
 };
 
-/** A library symbol that was deleted and added again has no parent, so its library ID links it. */
+/** A symbol that was deleted and added again has no parent, so its library ID links it, or its name if it is custom. */
 function linkReaddedSymbols(current: AllTabsData, base: AllTabsData): AllTabsData {
   const rows: SymbolRow[] = current.symbols_graphics.data;
   const baseRows: SymbolRow[] = base.symbols_graphics.data;
@@ -67,16 +67,22 @@ function linkReaddedSymbols(current: AllTabsData, base: AllTabsData): AllTabsDat
   const getBaseId = (row: SymbolRow) =>
     [row.parent_id, row._id].find((id) => id && baseIds.has(id));
   const linkedIds = new Set(rows.map(getBaseId));
+  const isCustom = (row: SymbolRow) =>
+    !row.standard_symbol_id && !row.standard_ref_number;
 
   const data = rows.map((row) => {
-    if (!row.standard_symbol_id || getBaseId(row)) return row;
+    if (getBaseId(row) || (isCustom(row) && !row.text)) return row;
     const isSameSymbol = (other: SymbolRow) =>
       other.entity === "Symbols" &&
-      other.standard_symbol_id === row.standard_symbol_id;
+      (isCustom(row)
+        ? other.text === row.text
+        : !!row.standard_symbol_id &&
+          other.standard_symbol_id === row.standard_symbol_id);
     const matches = baseRows.filter(isSameSymbol);
     const isOnlyMatch =
       row.entity === "Symbols" &&
       matches.length === 1 &&
+      isCustom(matches[0]) === isCustom(row) &&
       rows.filter(isSameSymbol).length === 1 &&
       !linkedIds.has(matches[0]._id);
     return isOnlyMatch ? { ...row, parent_id: matches[0]._id } : row;
