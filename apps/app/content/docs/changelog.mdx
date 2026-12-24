@@ -9,6 +9,21 @@ Every Uprevit release, newest first. Uprevit is in **Beta**, so features keep im
 
 <DocsChangelogRelease date="2026-12-24" latest>
 
+## 0.16.3 — Sheet and symbol comparison fixes
+
+<DocsChangelogGroup type="fixed">
+
+- Importing an exported workbook again without edits no longer shows its rows as changed. This applies to imports from this release on.
+- A deleted row or column and a new one are now shown as removed and added, not as one edit. This applies to edits from this release on. In rare cases, such as a nearly full sheet, they can still show as one edit.
+- Replacing the only sheet in a workbook now shows the old sheet as removed and the new one as added.
+- A custom symbol that was deleted and added again with the same name now shows as one symbol, with only its changes marked.
+
+</DocsChangelogGroup>
+
+</DocsChangelogRelease>
+
+<DocsChangelogRelease date="2026-12-24">
+
 ## 0.16.2 — Version comparison fixes
 
 <DocsChangelogGroup type="fixed">

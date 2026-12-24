@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.3] - 2026-12-24
+
+### Updated
+
+- Updated monorepo package versions to `0.16.3`.
+
+### Fixed
+
+- Stopped marking unchanged rows in the version comparison when an exported workbook is imported again without edits.
+- Showed a deleted row or column and a newly inserted one as removed and added instead of one edit, except in rare cases such as a nearly full sheet.
+- Showed a replaced sheet as removed and added when it was the only sheet in the workbook.
+- Matched custom symbols that were deleted and added again with exactly the same name.
+
 ## [0.16.2] - 2026-12-24
 
 ### Updated
