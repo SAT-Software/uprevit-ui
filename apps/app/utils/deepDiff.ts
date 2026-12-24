@@ -1,3 +1,5 @@
+import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
+
 export interface DiffItem {
   path: string;
   status: "added" | "removed" | "modified";
@@ -8,6 +10,7 @@ export interface DiffItem {
 // Fields to skip during comparison (internal/meta fields)
 const SKIP_FIELDS = ["_id", "parent_id", "auditLogs"];
 const ASSET_FIELD_NAMES = new Set(["image", "tagged_image", "key", "tagged_image_key"]);
+const DATE_FIELD_NAMES = new Set(["target_date", "actual_completion_date"]);
 
 /**
  * Check if a value looks like a MongoDB ObjectId string (24 hex characters)
@@ -18,15 +21,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isObjectIdString(value: unknown): value is string {
   return typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
-}
-
-/**
- * Check if a value looks like an ISO date string
- */
-function isDateString(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  const date = new Date(value);
-  return !isNaN(date.getTime()) && value.includes("T");
 }
 
 function decodeUriSafe(value: string): string {
@@ -125,22 +119,13 @@ export function deepDiff(
     return diffs;
   }
 
-  // Handle Date string comparison
-  if (isDateString(normalizedBase) || isDateString(normalizedNext)) {
-    const baseTime = isDateString(normalizedBase)
-      ? new Date(normalizedBase).getTime()
-      : null;
-    const nextTime = isDateString(normalizedNext)
-      ? new Date(normalizedNext).getTime()
-      : null;
-    if (baseTime !== nextTime) {
-      diffs.push({
-        path,
-        status: "modified",
-        old_value: normalizedBase,
-        new_value: normalizedNext,
-      });
-    }
+  // Dates are shown as a day, so a different time on the same day is not a change
+  if (
+    DATE_FIELD_NAMES.has(getLastPathSegment(path)) &&
+    typeof normalizedBase === "string" &&
+    typeof normalizedNext === "string" &&
+    formatToLocalDate(normalizedBase) === formatToLocalDate(normalizedNext)
+  ) {
     return diffs;
   }
 
