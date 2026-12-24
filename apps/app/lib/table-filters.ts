@@ -48,6 +48,10 @@ export const advancedFilterFn = <TData,>(): FilterFn<TData> => {
       typeof rowValue === "boolean" && typeof value === "string"
         ? ["true", "yes"].includes(value.trim().toLowerCase())
         : value;
+    const isEmpty =
+      rowValue == null ||
+      rowValue === "" ||
+      (Array.isArray(rowValue) && rowValue.length === 0);
 
     switch (operator) {
       case "eq":
@@ -79,9 +83,9 @@ export const advancedFilterFn = <TData,>(): FilterFn<TData> => {
       case "lte":
         return Number(rowValue) <= Number(normalizedValue);
       case "is_null":
-        return rowValue == null || rowValue === "";
+        return isEmpty;
       case "is_not_null":
-        return rowValue != null && rowValue !== "";
+        return !isEmpty;
       case "contained_by": {
         if (!Array.isArray(rowValue)) return false;
         const rowArray = normalizeArrayValue(rowValue);
