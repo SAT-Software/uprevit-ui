@@ -1,48 +1,24 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { ImageResponse } from "next/og";
 import { BrandMark, BrandWordmark } from "@uprevit/ui/components/common/BrandLogo";
 import { formatBlogDate, type BlogPost } from "@/lib/blog";
 
 const FONTS = [
-  { name: "Outfit", weight: 600 },
-  { name: "Geist", weight: 400 },
-  { name: "Geist", weight: 500 },
+  { name: "Outfit", weight: 600, file: "Outfit-SemiBold.ttf" },
+  { name: "Geist", weight: 400, file: "Geist-Regular.ttf" },
+  { name: "Geist", weight: 500, file: "Geist-Medium.ttf" },
 ] as const;
 
-type FontEntry = {
-  name: string;
-  weight: 400 | 500 | 600;
-  style: "normal";
-  data: ArrayBuffer;
-};
-
-let fontsPromise: Promise<FontEntry[]> | undefined;
-
-async function loadGoogleFont(name: string, weight: number) {
-  const cssRes = await fetch(
-    `https://fonts.googleapis.com/css2?family=${name.replaceAll(" ", "+")}:wght@${weight}`,
-  );
-  if (!cssRes.ok) throw new Error(`Font CSS ${name} ${weight} failed (${cssRes.status})`);
-  const css = await cssRes.text();
-  const url = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1];
-  if (!url) throw new Error(`Font ${name} ${weight} not found`);
-  const fontRes = await fetch(url);
-  if (!fontRes.ok) throw new Error(`Font ${name} ${weight} download failed (${fontRes.status})`);
-  return fontRes.arrayBuffer();
-}
-
 function loadFonts() {
-  fontsPromise ??= Promise.all(
-    FONTS.map(async ({ name, weight }) => ({
+  return Promise.all(
+    FONTS.map(async ({ name, weight, file }) => ({
       name,
       weight,
       style: "normal" as const,
-      data: await loadGoogleFont(name, weight),
+      data: await readFile(path.join(process.cwd(), "assets", "fonts", file)),
     })),
-  ).catch((err) => {
-    fontsPromise = undefined;
-    throw err;
-  });
-  return fontsPromise;
+  );
 }
 
 function truncateText(text: string, maxLength: number) {
