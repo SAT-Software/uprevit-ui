@@ -4,6 +4,7 @@ import { createSyntheticDiff, type DiffItem } from "@/utils/deepDiff";
 import { buildRedlineArray, type RedlineStatus } from "@/utils/redlineArray";
 import {
   findBaseSheet,
+  hasUniverSheets,
   parseProductSpecDataFromDatabase,
   toWorkbookSheets,
 } from "@/utils/product/product-spec";
@@ -106,12 +107,15 @@ const filledRows = (cells: Record<string, string>) =>
 function getWorkbookStatuses(base: object, next: object): RedlineStatus[] {
   const baseSheets = toWorkbookSheets(base as ProductDataTableSchema);
   const nextSheets = toWorkbookSheets(next as ProductDataTableSchema);
+  const canPairOnlySheets = [base, next].some((workbook) =>
+    hasUniverSheets(workbook as ProductDataTableSchema),
+  );
   const statuses: RedlineStatus[] = baseSheets
-    .filter((sheet) => !findBaseSheet(nextSheets, baseSheets, sheet.id))
+    .filter((sheet) => !findBaseSheet(nextSheets, baseSheets, sheet.id, canPairOnlySheets))
     .map(() => "removed");
 
   for (const sheet of nextSheets) {
-    const baseSheet = findBaseSheet(baseSheets, nextSheets, sheet.id);
+    const baseSheet = findBaseSheet(baseSheets, nextSheets, sheet.id, canPairOnlySheets);
     if (!baseSheet) {
       statuses.push("added");
       continue;

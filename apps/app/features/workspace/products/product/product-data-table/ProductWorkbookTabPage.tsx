@@ -30,7 +30,10 @@ import {
 } from "@/hooks/product/useProductWorkbookEditor";
 import { useRegisterProductWorkbookGuard } from "@/lib/product-workbook-unsaved-guard";
 import { type ProductDataTableSchema } from "@/types/product-data-table";
-import { parseProductSpecDataFromDatabase } from "@/utils/product/product-spec";
+import {
+  hasUniverSheets,
+  parseProductSpecDataFromDatabase,
+} from "@/utils/product/product-spec";
 import { useCallback, useMemo, useRef } from "react";
 import { Alert01Icon, Download04Icon, SaveIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
@@ -311,6 +314,10 @@ export function ProductWorkbookTabPage({
         redlineBaseData={isTabLoading ? undefined : redlineBaseData}
         onRegisterExport={registerInstantExport}
         exportFilename={instantExportFilename}
+        exportSheetName={title}
+        canPairOnlySheets={[baseVersionWorkbook, nextVersionWorkbook].some(
+          hasUniverSheets,
+        )}
       />
     </div>
   );

@@ -5,6 +5,7 @@ import {
   WorkbookMetadata,
   WorkbookSheet,
 } from "@/types/product-data-table";
+import { IMPORT_LIMITS } from "@/lib/import-validation";
 
 export function sparseProductSpecDataForDatabase(
   headerData: Record<number, string>,
@@ -127,6 +128,21 @@ function fromLegacyUniverSheets(
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
 
+/** Univer workbooks have sheet IDs that later formats did not keep. */
+export function hasUniverSheets(
+  schema: ProductDataTableSchema | undefined,
+): boolean {
+  const sheets: unknown = schema?.sheets;
+  return (
+    isRecord(sheets) &&
+    Object.keys(sheets).length > 0 &&
+    Object.values(sheets).every(
+      (sheet) =>
+        isRecord(sheet) && (sheet.cellData === undefined || isRecord(sheet.cellData)),
+    )
+  );
+}
+
 function toWorkbookSchema(
   schema: ProductDataTableSchema | undefined,
 ): ProductDataTableSchema | undefined {
@@ -134,16 +150,9 @@ function toWorkbookSchema(
   if (!schema || sheets === undefined || (Array.isArray(sheets) && sheets.length)) {
     return schema;
   }
-  const isLegacy =
-    isRecord(sheets) &&
-    Object.keys(sheets).length > 0 &&
-    Object.values(sheets).every(
-      (sheet) =>
-        isRecord(sheet) && (sheet.cellData === undefined || isRecord(sheet.cellData)),
-    );
   return {
     ...schema,
-    sheets: isLegacy
+    sheets: hasUniverSheets(schema)
       ? fromLegacyUniverSheets(
           sheets as Record<string, LegacyUniverSheet>,
           (schema as { sheetOrder?: unknown }).sheetOrder,
@@ -171,11 +180,61 @@ export function findBaseSheet(
   baseSheets: WorkbookSheet[],
   sheets: WorkbookSheet[],
   id: string,
+  canPairOnlySheets: boolean,
 ): WorkbookSheet | undefined {
   return (
     baseSheets.find((base) => base.id === id) ??
-    (baseSheets.length === 1 && sheets.length === 1 ? baseSheets[0] : undefined)
+    (canPairOnlySheets && baseSheets.length === 1 && sheets.length === 1
+      ? baseSheets[0]
+      : undefined)
   );
+}
+
+const completeOrder = (order: number[], size: number) => [
+  ...new Set([...order, ...Array.from({ length: size }, (_, id) => id)]),
+];
+
+/** Imported rows and columns are numbered from the top, so give them the IDs the sheet already uses there. */
+export function keepSheetIds(
+  imported: ProductDataTableSchema,
+  current: ProductDataTableSchema,
+): ProductDataTableSchema {
+  const rows = completeOrder(current.rowOrder ?? [], IMPORT_LIMITS.MAX_ROWS);
+  const columns = completeOrder(
+    (current.columnOrder ?? []).map((id) => Number(id.replace("col-", ""))),
+    IMPORT_LIMITS.MAX_COLUMNS,
+  );
+  const mapKeys = <T>(
+    record: Record<string, T> | undefined,
+    getKey: (row: number, column: number) => string | number,
+  ): Record<string, T> =>
+    Object.fromEntries(
+      Object.entries(record ?? {}).map(([key, value]) => {
+        const [first, second] = key.split(",").map(Number);
+        return [getKey(first, second), value];
+      }),
+    );
+  const cellKey = (row: number, column: number) => `${rows[row]},${columns[column]}`;
+  const columnKey = (column: number) => columns[column];
+
+  return {
+    ...imported,
+    rowOrder: current.rowOrder,
+    columnOrder: current.columnOrder,
+    cells: mapKeys(imported.cells, cellKey),
+    cellFormats: mapKeys(imported.cellFormats, cellKey),
+    rowHeights: mapKeys(imported.rowHeights, (row) => rows[row]),
+    headers: mapKeys(imported.headers, columnKey),
+    columnTypes: mapKeys(imported.columnTypes, columnKey),
+    columnWidths: mapKeys(imported.columnWidths, columnKey),
+    headerRows: imported.headerRows && {
+      ...imported.headerRows,
+      formats: mapKeys(
+        imported.headerRows.formats,
+        (row, column) => `${row},${columns[column]}`,
+      ),
+    },
+  };
 }
 
 export function normalizeWorkbookForComparison(

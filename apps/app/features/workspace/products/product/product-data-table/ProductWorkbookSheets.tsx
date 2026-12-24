@@ -9,6 +9,7 @@ import type {
 } from "@/types/product-data-table";
 import {
   findBaseSheet,
+  keepSheetIds,
   parseProductSpecDataFromDatabase,
   sparseProductSpecDataForDatabase,
 } from "@/utils/product/product-spec";
@@ -102,6 +103,8 @@ export function ProductWorkbookSheets(
   props: ProductSpecificationDataTableProps & {
     onRegisterExport?: (fn: (() => void) | null) => void;
     exportFilename?: string;
+    exportSheetName?: string;
+    canPairOnlySheets?: boolean;
   },
 ) {
   const [source, setSource] = useState(props.sourceRevision);
@@ -119,9 +122,16 @@ function WorkbookSheets(
   props: ProductSpecificationDataTableProps & {
     onRegisterExport?: (fn: (() => void) | null) => void;
     exportFilename?: string;
+    exportSheetName?: string;
+    canPairOnlySheets?: boolean;
   },
 ) {
-  const { onRegisterExport, exportFilename } = props;
+  const {
+    onRegisterExport,
+    exportFilename,
+    exportSheetName,
+    canPairOnlySheets = false,
+  } = props;
   const [sheets, setSheets] = useState(() => initialSheets(props.initialData));
   const sheetsRef = useRef(sheets);
   const handleInstantWorkbookExport = useCallback(async () => {
@@ -214,6 +224,7 @@ function WorkbookSheets(
     props.onDataChange?.(
       next.length === 1 &&
         !props.initialData?.sheets &&
+        next[0].id === "sheet-1" &&
         next[0].name === "Sheet1"
         ? next[0].data
         : { ...emptySheet(), sheets: next },
@@ -276,7 +287,7 @@ function WorkbookSheets(
     ? [
         ...sheets,
         ...baseSheets
-          .filter((base) => !findBaseSheet(sheets, baseSheets, base.id))
+          .filter((base) => !findBaseSheet(sheets, baseSheets, base.id, canPairOnlySheets))
           .map((base) => ({
             ...base,
             data: { ...emptySheet(), columnWidths: base.data.columnWidths },
@@ -288,7 +299,7 @@ function WorkbookSheets(
     if (!sheets.some((current) => current.id === sheet.id)) {
       return createSyntheticDiff("name", "removed", sheet.name);
     }
-    const base = findBaseSheet(baseSheets, sheets, sheet.id);
+    const base = findBaseSheet(baseSheets, sheets, sheet.id, canPairOnlySheets);
     if (!base) return createSyntheticDiff("name", "added", sheet.name);
     return base.name === sheet.name
       ? null
@@ -340,7 +351,8 @@ function WorkbookSheets(
             }
             redlineBaseSheet={
               redlineBaseData &&
-              (findBaseSheet(baseSheets, sheets, sheet.id)?.data ?? EMPTY_SHEET)
+              (findBaseSheet(baseSheets, sheets, sheet.id, canPairOnlySheets)?.data ??
+                EMPTY_SHEET)
             }
             onSaveSuccess={(clear) => clearers.current.set(sheet.id, clear)}
             onDataChange={(data) => {
@@ -378,15 +390,26 @@ function WorkbookSheets(
               );
             }}
             onWorkbookImport={(data) => {
-              const ids = new Map(
-                sheetsRef.current.map((item) => [item.name, item.id]),
-              );
-              const next = (
-                data.sheets ?? [{ id: "", name: "Sheet1", data }]
-              ).map((item) => ({
-                ...item,
-                id: ids.get(item.name) ?? crypto.randomUUID(),
-              }));
+              const current = sheetsRef.current;
+              const imported = data.sheets ?? [{ id: "", name: "Sheet1", data }];
+              const isSingleSheet = current.length === 1 && imported.length === 1;
+              const next = imported.map((item) => {
+                const match = isSingleSheet
+                  ? current[0]
+                  : current.find((sheet) => sheet.name === item.name);
+                if (!match) return { ...item, id: crypto.randomUUID() };
+                // Saved-version exports name a lone Sheet1 after the page
+                const isRenamedByExport =
+                  data.hasExportedName &&
+                  isSingleSheet &&
+                  match.name === "Sheet1" &&
+                  item.name === exportSheetName;
+                return {
+                  id: match.id,
+                  name: isRenamedByExport ? match.name : item.name,
+                  data: keepSheetIds(item.data, match.data),
+                };
+              });
               emit(next);
               setSheets(next);
               setActive(next[0].id);
