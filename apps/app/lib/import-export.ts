@@ -227,7 +227,7 @@ export function inspectWorkbookLayouts(file: ArrayBuffer) {
   });
 }
 
-export function parseWorkbookToTableData(file: ArrayBuffer, layouts: Record<string, number> = {}): ProductDataTableSchema {
+export function parseWorkbookToTableData(file: ArrayBuffer, layouts: Record<string, number> = {}): ProductDataTableSchema & { hasExportedName: boolean } {
   validateFileSize(file);
 
   const workbook = SheetJS.read(file, {
@@ -321,7 +321,7 @@ export function parseWorkbookToTableData(file: ArrayBuffer, layouts: Record<stri
     validateCellCount(totalCells);
     return { id: `import-${index}`, name, data: { headers, columnTypes, cells, cellFormats, rowHeights, columnWidths, sheetLayout: offset ? undefined : "cells", headerRows: offset ? headerRows : undefined } };
   });
-  return { headers: {}, columnTypes: {}, cells: {}, sheets } satisfies ProductDataTableSchema;
+  return { headers: {}, columnTypes: {}, cells: {}, sheets, hasExportedName: !!resolvedMeta?.payload.sheets[visibleSheetNames[0]] };
 }
 
 export function exportWorkbookSheets(sheets: WorkbookSheet[], filename: string) {

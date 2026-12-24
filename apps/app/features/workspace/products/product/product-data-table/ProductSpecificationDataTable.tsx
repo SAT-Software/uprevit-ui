@@ -565,7 +565,7 @@ export function WorkbookSheetGrid({
   getWorkbookRevision,
   onSelectionCountChange,
 }: ProductSpecificationDataTableProps & {
-  onWorkbookImport?: (data: import("@/types/product-data-table").ProductDataTableSchema) => void;
+  onWorkbookImport?: (data: import("@/types/product-data-table").ProductDataTableSchema & { hasExportedName: boolean }) => void;
   hasOtherSheets?: boolean;
   getWorkbookRevision?: () => string;
   onSelectionCountChange?: (count: number) => void;
@@ -1195,29 +1195,35 @@ export function WorkbookSheetGrid({
     const affected = (key: string, id: number) =>
       Number(key.split(",")[axis === "row" ? 0 : 1]) === id;
     if (after !== null) {
-      const spare = order[order.length - 1];
-      const occupied =
-        Object.entries(cellData).some(
-          ([key, value]) => value !== "" && affected(key, spare),
-        ) ||
-        Object.keys(cellFormats).some((key) => affected(key, spare)) ||
-        conditionalRules.some((rule) =>
-          (axis === "row" ? rule.rows : rule.columns).includes(spare),
-        ) ||
-        (axis === "row"
-          ? rowHeights[spare] !== undefined
-          : Boolean(
-              headerData[spare] ||
-                (columnTypeData[spare] && columnTypeData[spare] !== "blank") ||
-                columnSizing[`col-${spare}`] !== undefined,
-            ));
-      if (occupied || spare === target) {
+      const idOf = (key: string) => Number(key.split(",")[axis === "row" ? 0 : 1]);
+      const used = new Set([
+        ...Object.keys(cellData).filter((key) => cellData[key] !== "").map(idOf),
+        ...Object.keys(cellFormats).map(idOf),
+        ...conditionalRules.flatMap((rule) =>
+          axis === "row" ? rule.rows : rule.columns,
+        ),
+        ...(axis === "row"
+          ? Object.keys(rowHeights).map(Number)
+          : order.filter(
+              (id) =>
+                headerData[id] ||
+                (columnTypeData[id] && columnTypeData[id] !== "blank") ||
+                columnSizing[`col-${id}`] !== undefined,
+            )),
+      ]);
+      const firstBlank =
+        Math.max(at, order.findLastIndex((id) => used.has(id))) + 1;
+      if (firstBlank === order.length) {
         toast.error(
           `Cannot insert: the final ${axis} must be empty and have no formatting, sizing or rule targets. The grid limit is ${axis === "row" ? ROW_COUNT : COLUMN_COUNT} ${axis}s.`,
         );
         return;
       }
-      order.pop();
+      // Typing fills blanks from the start and deleted IDs wait at the end, so the middle keeps clear of both
+      const [spare] = order.splice(
+        Math.floor((firstBlank + order.length) / 2),
+        1,
+      );
       order.splice(at + (after ? 1 : 0), 0, spare);
       if (
         axis === "row" &&
