@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Matched a library symbol that was deleted and added again in a later version, so the comparison shows one updated symbol instead of one removed and one added.
+- Matched a library symbol that was deleted and added again in a later version, so the comparison shows one symbol with only its changes marked, instead of one removed and one added.
 
 ## [0.16.0] - 2026-12-24
 

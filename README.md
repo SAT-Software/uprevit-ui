@@ -4,7 +4,7 @@ Uprevit is a medical device labeling documentation platform. This repository con
 
 ## Current Release
 
-**0.16.1 (Beta)** fixes the version comparison for library symbols that were deleted and added again. They now show as one updated symbol.
+**0.16.1 (Beta)** fixes the version comparison for library symbols that were deleted and added again. They now show as one symbol, with only their changes marked.
 
 See [CHANGELOG.md](./CHANGELOG.md) for the full release notes. Use it with the matching `0.16.1` backend release.
 
