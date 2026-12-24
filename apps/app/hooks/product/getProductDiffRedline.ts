@@ -55,6 +55,35 @@ const rowTabs = [
   "label_tags",
 ] as const;
 
+type SymbolRow = AllTabsData["symbols_graphics"]["data"][number] & {
+  parent_id?: string;
+};
+
+/** A library symbol that was deleted and added again has no parent, so its library ID links it. */
+function linkReaddedSymbols(current: AllTabsData, base: AllTabsData): AllTabsData {
+  const rows: SymbolRow[] = current.symbols_graphics.data;
+  const baseRows: SymbolRow[] = base.symbols_graphics.data;
+  const baseIds = new Set(baseRows.map((row) => row._id));
+  const getBaseId = (row: SymbolRow) =>
+    [row.parent_id, row._id].find((id) => id && baseIds.has(id));
+  const linkedIds = new Set(rows.map(getBaseId));
+
+  const data = rows.map((row) => {
+    if (!row.standard_symbol_id || getBaseId(row)) return row;
+    const isSameSymbol = (other: SymbolRow) =>
+      other.entity === "Symbols" &&
+      other.standard_symbol_id === row.standard_symbol_id;
+    const matches = baseRows.filter(isSameSymbol);
+    const isOnlyMatch =
+      row.entity === "Symbols" &&
+      matches.length === 1 &&
+      rows.filter(isSameSymbol).length === 1 &&
+      !linkedIds.has(matches[0]._id);
+    return isOnlyMatch ? { ...row, parent_id: matches[0]._id } : row;
+  });
+  return { ...current, symbols_graphics: { ...current.symbols_graphics, data } };
+}
+
 const getRowLists = (version: AllTabsData) => [
   version.product_information.custom_fields ?? [],
   ...rowTabs.map((tab) => version[tab].data),
@@ -148,7 +177,10 @@ async function getProductDiffRedline({
   // Compute diffs on the frontend
   // base_version = older version (compareVersion)
   // next_version = current/newer version
-  const nextData = await resolveRowParents(currentData, compareData, compareVersionId, signal, auth);
+  const nextData = linkReaddedSymbols(
+    await resolveRowParents(currentData, compareData, compareVersionId, signal, auth),
+    compareData,
+  );
   const diffs = deepDiff(
     { product_information: compareData.product_information },
     { product_information: nextData.product_information },
