@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.2] - 2026-12-24
+
+### Updated
+
+- Updated monorepo package versions to `0.16.2`.
+
+### Fixed
+
+- Marked text edits that the version comparison missed, such as "ISO/TR 24971" changed to "ISO/TS 24971", because the text was read as a date.
+- Stopped marking a completion date as changed when both versions show the same day.
+- Stopped pairing two different compliance standards whose names and descriptions look the same when joined.
+
 ## [0.16.1] - 2026-12-24
 
 ### Updated

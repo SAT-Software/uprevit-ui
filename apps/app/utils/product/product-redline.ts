@@ -45,7 +45,8 @@ export const buildStandardsRedline = (base: AllTabsData, next: AllTabsData) =>
     base.compliance_information.data ?? [],
     next.compliance_information.data ?? [],
     {
-      getFallbackKey: (item) => `${item.standard}-${item.standard_description}`,
+      getFallbackKey: (item) =>
+        JSON.stringify([item.standard, item.standard_description]),
     },
   );
 
