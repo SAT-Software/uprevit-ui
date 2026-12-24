@@ -4,9 +4,9 @@ Uprevit is a medical device labeling documentation platform. This repository con
 
 ## Current Release
 
-**0.16.1 (Beta)** fixes the version comparison for library symbols that were deleted and added again. They now show as one symbol, with only their changes marked.
+**0.16.2 (Beta)** fixes the version comparison so it marks some text edits it missed, and no longer marks a completion date that shows the same day.
 
-See [CHANGELOG.md](./CHANGELOG.md) for the full release notes. Use it with the matching `0.16.1` backend release.
+See [CHANGELOG.md](./CHANGELOG.md) for the full release notes. Use it with the matching `0.16.2` backend release.
 
 ## Monorepo Structure
 
@@ -191,7 +191,7 @@ Typical flow:
 5. Tag the deployed `main` commit as `vx.y.z`.
 6. Merge `main` back into `develop` after the release.
 
-Keep release versions aligned with `../uprevit-backend`. Merge and verify the backend release before the UI release. For this release, use `hotfix/match-readded-rows` and create the `v0.16.1` tag after production verification.
+Keep release versions aligned with `../uprevit-backend`. Merge and verify the backend release before the UI release. For this release, use `hotfix/mark-missed-text-edits` and create the `v0.16.2` tag after production verification.
 
 After `main` deploys, fast-forward `demo` to the same `main` commit so both environments run the same SHA.
 
