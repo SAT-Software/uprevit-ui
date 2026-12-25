@@ -20,7 +20,7 @@ const PRICING_FAQS: FAQItem[] = [
     id: "what-counts-as-seat",
     question: "What counts as a seat?",
     answer:
-      "Admins and Users who create and edit products take a full seat. Approvers, who review products and act on their assigned workflows, use a half-price Approver seat. Billing-only Managers are free.",
+      "Admins and Users who create and edit products take a full seat. Approvers, who review products and act on their assigned workflows, use a half-price Approver seat. Manager-only members, who handle billing and can view products, are free.",
   },
   {
     id: "what-counts-as-export",

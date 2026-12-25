@@ -15,7 +15,7 @@ const ROLES = [
 const CAPABILITIES: { label: string; roles: boolean[] }[] = [
   { label: "Create and edit products", roles: [true, true, false, false] },
   { label: "Start review workflows", roles: [true, true, false, false] },
-  { label: "View products and history", roles: [true, true, true, false] },
+  { label: "View products and history", roles: [true, true, true, true] },
   { label: "Approve in assigned workflows", roles: [true, true, true, false] },
   { label: "Manage the workspace and members", roles: [true, false, false, false] },
   { label: "View usage", roles: [true, false, false, true] },
