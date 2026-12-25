@@ -6,7 +6,7 @@ export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
       title: docsNavTitle(),
-      url: "/docs",
+      url: "/dashboard",
       component: <DocsHeader />,
     },
   };
