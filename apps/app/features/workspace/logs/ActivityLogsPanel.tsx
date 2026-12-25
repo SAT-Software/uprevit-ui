@@ -355,6 +355,7 @@ function ActivityLogRow({ log }: { log: AuditLogV2 }) {
   const changes = getVisibleAuditChanges(log.changes ?? []);
   const action = ACTIONS[log.action];
   const actorName = log.actor?.name || "Unknown";
+  const actorEmail = log.actor?.email === actorName ? undefined : log.actor?.email;
   const entityLabel = log.entity ? ENTITY_LABELS[log.entity.type] : undefined;
 
   return (
@@ -379,8 +380,18 @@ function ActivityLogRow({ log }: { log: AuditLogV2 }) {
               {getInitials(actorName)}
             </AvatarFallback>
           </Avatar>
-          <span className="truncate text-body-s font-medium text-foreground">
-            {actorName}
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="truncate text-body-s leading-4 font-medium text-foreground">
+              {actorName}
+            </span>
+            {actorEmail ? (
+              <span
+                className="truncate text-caption leading-4 text-muted-foreground"
+                title={actorEmail}
+              >
+                {actorEmail}
+              </span>
+            ) : null}
           </span>
         </span>
         <span>
