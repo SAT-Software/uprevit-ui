@@ -256,6 +256,7 @@ function ActivityLogRow({
   const hasChanges = visibleChanges.length > 0;
   const [expanded, setExpanded] = useState(defaultExpanded && hasChanges);
   const actorName = log.actor?.name || "Unknown";
+  const actorEmail = log.actor?.email === actorName ? undefined : log.actor?.email;
 
   const changePreview = hasChanges
     ? `${visibleChanges.length} ${visibleChanges.length === 1 ? "change" : "changes"} — ${visibleChanges
@@ -316,6 +317,14 @@ function ActivityLogRow({
               ) : null}
             </div>
           </div>
+          {actorEmail ? (
+            <p
+              className="truncate text-label leading-4 text-muted-foreground"
+              title={actorEmail}
+            >
+              {actorEmail}
+            </p>
+          ) : null}
           {changePreview ? (
             <p className="truncate text-label leading-4 text-muted-foreground">
               {changePreview}
