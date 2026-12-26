@@ -1,6 +1,8 @@
 "use client";
 
+import { RedlineTag } from "@/components/common/RedlineTag";
 import { RedlineValue } from "@/components/common/RedlineValue";
+import { getRedlineMark, REDLINE_TINT_CLASS } from "@/utils/redlineStyles";
 import AddStandardDialog from "@/features/workspace/products/product/compliance-information/AddStandardDialog";
 import { ComplianceStandardActions } from "./ComplianceStandardActions";
 import { getRedlineFieldDiff, type WithRedlineMeta } from "@/utils/redlineArray";
@@ -88,7 +90,9 @@ export function ComplianceStandardsSection({
             return (
               <div
                 key={item._redlineId ?? item._id}
+                data-redline={getRedlineMark(item._redlineStatus)}
                 className={cn(
+                  REDLINE_TINT_CLASS,
                   "relative flex gap-3 p-4",
                   !isLastItem && "border-b border-separator",
                   isInLastDesktopRow && "lg:border-b-0",
@@ -97,6 +101,7 @@ export function ComplianceStandardsSection({
                   "hover:bg-surface-hover",
                 )}
               >
+                <RedlineTag status={item._redlineStatus} />
                 <div className="flex size-[30px] shrink-0 items-center justify-center rounded-md border border-stroke-primary bg-muted">
                   <Icon
                     icon={TaskDone01Icon}

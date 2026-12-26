@@ -68,9 +68,14 @@ import {
 } from "../ProductTabPrimitives";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
+import { RedlineTag } from "@/components/common/RedlineTag";
 import { RedlineValue } from "@/components/common/RedlineValue";
 import { getRedlineFieldDiff, type WithRedlineMeta } from "@/utils/redlineArray";
-import { getRedlineStatusClass } from "@/utils/redlineStyles";
+import {
+  getRedlineMark,
+  getRedlineStatusClass,
+  REDLINE_TINT_CLASS,
+} from "@/utils/redlineStyles";
 
 const THUMB_CLASS = "size-10 rounded-lg border-stroke-primary";
 const EMPTY_VALUE = <span className="text-[12.5px] text-faint-foreground">—</span>;
@@ -487,9 +492,18 @@ export default function SymbolsGraphicsTable<
 
                 return (
                   <Fragment key={itemId}>
-                    <TableRow className={cn(PRODUCT_TABLE_ROW_CLASS, "h-[60px]")}>
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id} className={PRODUCT_TABLE_CELL_CLASS}>
+                    <TableRow
+                      data-redline={getRedlineMark(row.original._redlineStatus)}
+                      className={cn(PRODUCT_TABLE_ROW_CLASS, "h-[60px]", REDLINE_TINT_CLASS)}
+                    >
+                      {row.getVisibleCells().map((cell, index) => (
+                        <TableCell
+                          key={cell.id}
+                          className={cn(PRODUCT_TABLE_CELL_CLASS, "relative")}
+                        >
+                          {index === 0 && (
+                            <RedlineTag status={row.original._redlineStatus} />
+                          )}
                           <div className="flex items-center gap-2">
                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                           </div>

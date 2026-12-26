@@ -2,7 +2,9 @@
 
 import { ErrorState } from "@/components/common/ErrorState";
 import { InfoTooltip } from "@/components/common/InfoTooltip";
+import { RedlineTag } from "@/components/common/RedlineTag";
 import { RedlineValue } from "@/components/common/RedlineValue";
+import { getRedlineMark, REDLINE_TINT_CLASS } from "@/utils/redlineStyles";
 import ActivityLogsSheet from "@/features/workspace/common/ActivityLogsSheet";
 import ProductInformationCustomFieldEditDialog from "@/features/workspace/products/product/product-information/ProductInfoCustomFieldEditDialog";
 import ProductInfoEditMetadataDialog from "@/features/workspace/products/product/product-information/ProductInfoEditMetadataDialog";
@@ -302,12 +304,18 @@ export default function Page() {
     const labelDiff =
       customField &&
       getRedlineFieldDiff(customField, "label", customField.label);
+    const fieldStatus = customField ? customField._redlineStatus : valueDiff?.status;
 
     return (
       <div
         key={fieldKey}
-        className="relative flex min-w-0 flex-1 basis-0 gap-3 px-5 py-[18px]"
+        data-redline={getRedlineMark(fieldStatus)}
+        className={cn(
+          "relative flex min-w-0 flex-1 basis-0 gap-3 px-5 py-[18px]",
+          REDLINE_TINT_CLASS,
+        )}
       >
+        <RedlineTag status={fieldStatus} />
         <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-stroke-primary bg-muted">
           <Icon
             icon={field.icon}
@@ -346,7 +354,7 @@ export default function Page() {
     return rows.map((row, rowIdx) => (
       <div
         key={`${keyPrefix}-${rowIdx}`}
-        className="flex flex-col border-b border-separator last:border-b-0 md:flex-row md:divide-x md:divide-separator"
+        className="flex flex-col border-b border-separator last:border-b-0 md:flex-row md:divide-x md:divide-separator dark:has-data-redline:border-edge-3"
       >
         {row.map((field, colIdx) =>
           renderProductInfoField(field, `${keyPrefix}-${field.label}-${rowIdx}-${colIdx}`),

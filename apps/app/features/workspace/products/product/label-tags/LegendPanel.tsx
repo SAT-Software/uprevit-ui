@@ -24,7 +24,9 @@ import { useState } from "react";
 import { LegendDialog } from "./LegendDialog";
 import { LegendSwatch } from "./LegendSwatch";
 import { LegendFormValues, LegendItem } from "./legendTypes";
+import { RedlineTag } from "@/components/common/RedlineTag";
 import { RedlineValue } from "@/components/common/RedlineValue";
+import { getRedlineMark, REDLINE_TINT_CLASS } from "@/utils/redlineStyles";
 import { getRedlineFieldDiff, type WithRedlineMeta } from "@/utils/redlineArray";
 
 type LegendPanelProps = {
@@ -156,8 +158,13 @@ export function LegendPanel({
               {legendItems.map((item) => (
                 <div
                   key={item.id}
-                  className="group flex min-h-[46px] items-center gap-2.5 rounded-lg border border-separator bg-card px-2.5 py-1.5 transition-colors duration-150 ease-out hover:bg-surface-hover"
+                  data-redline={getRedlineMark(item._redlineStatus)}
+                  className={cn(
+                    "group relative flex min-h-[46px] items-center gap-2.5 rounded-lg border border-separator bg-card px-2.5 py-1.5 transition-colors duration-150 ease-out hover:bg-surface-hover data-redline:overflow-hidden data-redline:pt-3.5",
+                    REDLINE_TINT_CLASS,
+                  )}
                 >
+                  <RedlineTag status={item._redlineStatus} />
                   <span className="flex h-6 w-8 shrink-0 items-center justify-center rounded-sm border border-stroke-primary bg-muted">
                     <LegendSwatch item={item} size={16} />
                   </span>

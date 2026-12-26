@@ -14,7 +14,9 @@ import {
   sparseProductSpecDataForDatabase,
 } from "@/utils/product/product-spec";
 import { createSyntheticDiff, type DiffItem } from "@/utils/deepDiff";
+import { RedlineTag } from "@/components/common/RedlineTag";
 import { RedlineValue } from "@/components/common/RedlineValue";
+import { REDLINE_TINT_CLASS } from "@/utils/redlineStyles";
 import { WorkbookSheetGrid } from "./ProductSpecificationDataTable";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Input } from "@uprevit/ui/components/ui/input";
@@ -700,6 +702,7 @@ function WorkbookSheetTab({
       <ContextMenuTrigger asChild disabled={disabled}>
         <div
           ref={setNodeRef}
+          data-redline={nameDiff?.status}
           style={{
             transform: CSS.Transform.toString(transform),
             transition,
@@ -710,8 +713,11 @@ function WorkbookSheetTab({
             active
               ? "border-stroke-primary bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.05)] dark:border-edge-2 dark:bg-surface-3 dark:shadow-[0_1px_2px_rgb(0_0_0/0.35)]"
               : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+            nameDiff && "relative h-8 overflow-hidden border-separator pt-2.5",
+            REDLINE_TINT_CLASS,
           )}
         >
+          <RedlineTag status={nameDiff?.status} />
           <button
             type="button"
             className={cn(
