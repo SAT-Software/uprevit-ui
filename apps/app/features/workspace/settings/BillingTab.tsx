@@ -16,8 +16,10 @@ import { cn } from "@uprevit/ui/lib/utils";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { BillingInvoicesTable } from "@/features/billing/BillingInvoicesTable";
+import { WorkspaceCancellationCard } from "@/features/billing/WorkspaceCancellationCard";
 import { DueInvoiceBanner } from "@/features/billing/DueInvoiceBanner";
 import { useGetBillingChargebee } from "@/hooks/billing/useGetBillingChargebee";
+import { useGetWorkspaceCancellation } from "@/hooks/billing/useWorkspaceCancellation";
 import { getDueInvoicesSummary } from "@/utils/billingFormat";
 import { formatSubscriptionStatusLabel } from "@/utils/billingStatusDisplay";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
@@ -50,6 +52,7 @@ function BillingTab() {
   const [now] = useState(() => Date.now());
   const { data, isLoading, isError, isFetching, refetch } =
     useGetBillingChargebee();
+  const { data: cancellationData } = useGetWorkspaceCancellation();
 
   if (isLoading) return <BillingSkeleton />;
 
@@ -286,6 +289,14 @@ function BillingTab() {
         )}
         </SettingsCard>
       </div>
+
+      {cancellationData?.canManage ? (
+        <WorkspaceCancellationCard
+          cancellation={cancellationData.cancellation}
+          subscription={subscription}
+          canManage
+        />
+      ) : null}
     </div>
   );
 }

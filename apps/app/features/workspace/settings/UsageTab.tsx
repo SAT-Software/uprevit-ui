@@ -19,7 +19,9 @@ import { ErrorState } from "@/components/common/ErrorState";
 import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { useGetBillingSummary } from "@/hooks/billing/useGetBillingSummary";
 import { useGetWorkspacePause } from "@/hooks/billing/useWorkspacePause";
+import { WorkspaceCancellationCard } from "@/features/billing/WorkspaceCancellationCard";
 import { WorkspacePauseCard } from "@/features/billing/WorkspacePauseCard";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { useUpdateBillingPreferences } from "@/hooks/billing/useUpdateBillingPreferences";
 import type {
   EnforcementMode,
@@ -452,6 +454,7 @@ function UsageTab() {
   const { data, isPending, isError, error, refetch } = useGetBillingSummary();
   const pauseQuery = useGetWorkspacePause();
   const pauseData = pauseQuery.data;
+  const { isManager } = useWorkspaceAccess();
   const [formKey, setFormKey] = useState(0);
 
   if (isPending) {
@@ -520,6 +523,14 @@ function UsageTab() {
           key={pauseData.pause?.status ?? "active"}
           pause={pauseData.pause}
           canManage={pauseData.canManage && !!data.account.chargebee?.subscriptionId}
+          endsAt={data.freezes?.endedAt}
+        />
+      ) : null}
+      {pauseData?.canManage && !isManager ? (
+        <WorkspaceCancellationCard
+          cancellation={data.freezes?.cancellation ?? null}
+          subscription={data.account.chargebee}
+          canManage
         />
       ) : null}
     </div>

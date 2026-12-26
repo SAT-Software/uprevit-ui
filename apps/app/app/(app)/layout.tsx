@@ -9,6 +9,7 @@ import {
 } from "@uprevit/ui/components/ui/sidebar";
 import { AppSidebar } from "@/components/common/AppSidebar";
 import { ExportJobNotifier } from "@/components/common/ExportJobNotifier";
+import { SubscriptionEndingBanner } from "@/features/billing/SubscriptionEndingBanner";
 import { WorkspacePausedBanner } from "@/features/billing/WorkspacePausedBanner";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { GlobalSearchProvider } from "@/components/common/GlobalSearchProvider";
@@ -40,6 +41,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <ExportJobNotifier resource="audit-logs" enabled={isAdmin} />
           <MainContentWrapper>
             <WorkspacePausedBanner />
+            <SubscriptionEndingBanner />
             {children}
           </MainContentWrapper>
         </SidebarInset>

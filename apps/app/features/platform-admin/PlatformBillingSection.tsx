@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { DialogEditPlatformBillingAccount } from "@/features/platform-admin/DialogEditPlatformBillingAccount";
 import { DialogEditPlatformWorkspaceFreezes } from "@/features/platform-admin/DialogEditPlatformWorkspaceFreezes";
+import { WorkspaceCancellationCard } from "@/features/billing/WorkspaceCancellationCard";
 import { WorkspacePauseCard } from "@/features/billing/WorkspacePauseCard";
 import { DialogPlatformBillingOperations } from "@/features/platform-admin/DialogPlatformBillingOperations";
 import { PlatformBillingChip } from "@/features/platform-admin/PlatformAdminPrimitives";
@@ -383,6 +384,15 @@ export function PlatformBillingOverviewSection({
           pause={data.freezes.pause ?? null}
           canManage={!!data.account.chargebee?.subscriptionId}
           actionPath={`/api/platform-admin/workspaces/${workspaceId}/pause`}
+          endsAt={data.freezes.endedAt}
+        />
+      ) : null}
+      {data.account.chargebee?.subscriptionId ? (
+        <WorkspaceCancellationCard
+          cancellation={data.freezes.cancellation ?? null}
+          subscription={data.account.chargebee}
+          canManage
+          staffActionPath={`/api/platform-admin/workspaces/${workspaceId}/cancellation`}
         />
       ) : null}
     </div>

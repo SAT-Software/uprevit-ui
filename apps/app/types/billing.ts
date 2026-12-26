@@ -110,6 +110,12 @@ export type WorkspacePause = {
   startsAt: string;
 };
 
+/** When the subscription ends; `requestedBy` is null when the date was not set with Cancel subscription. */
+export type WorkspaceCancellation = {
+  endsAt: string;
+  requestedBy: "workspace_admin" | "platform_admin" | null;
+};
+
 export type WorkspacePauseAction = "request" | "cancel" | "preview" | "resume";
 
 export type WorkspaceResumePreview = {
@@ -127,6 +133,7 @@ export type WorkspaceFreezes = {
   accessFreeze: { enabled: boolean; updatedAt: string | null };
   endedAt: string | null;
   pause?: WorkspacePause | null;
+  cancellation?: WorkspaceCancellation | null;
 };
 
 export type WorkspaceFreezesInput = {
