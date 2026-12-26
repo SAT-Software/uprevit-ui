@@ -42,7 +42,7 @@ const CAPABILITY_ROWS: {
   },
   {
     capability: "View products and history",
-    values: ["check", "check", "check", "check"],
+    values: ["check", "check", "check", "dash"],
   },
   {
     capability: "Approve in assigned workflows",
@@ -76,7 +76,7 @@ export default function PricingRolesSection() {
           mutedTitle="At a glance."
         >
           Seats follow roles. People who build products take a full seat,
-          reviewers a lower-priced Approver seat, and Manager-only members are
+          reviewers a lower-priced Approver seat, and billing-only members are
           free.
         </SectionHeader>
 

@@ -31,7 +31,7 @@ const USAGE_CARDS = [
     eyebrow: "Role-based seats",
     tag: "Per role",
     description:
-      "Not everyone needs a full seat. Approvers cost half a User seat; Manager-only members are free.",
+      "Not everyone needs a full seat. Approvers cost half a User seat; billing-only Managers are free.",
     rows: [
       { label: "Approver", value: "Half price" },
       { label: "Manager", value: "Free" },
