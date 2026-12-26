@@ -889,7 +889,11 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
               onClick={() => setShowExportPDFDialog(true)}
               disabled={isExportLocked}
             />
-            <ExportJobsSheet resource="products" showTrigger />
+            <ExportJobsSheet
+              resource="products"
+              showTrigger
+              triggerClassName="h-7 rounded-sm px-2.5 text-label leading-4 [&_svg]:size-[13px]"
+            />
           </>
         ) : null}
 

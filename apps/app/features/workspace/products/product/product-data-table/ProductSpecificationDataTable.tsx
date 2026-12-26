@@ -46,9 +46,11 @@ import { Input } from "@uprevit/ui/components/ui/input";
 import { Label } from "@uprevit/ui/components/ui/label";
 import { WorkbookTextFormatToolbar } from "./WorkbookTextFormatToolbar";
 import type { DiffItem } from "@/utils/deepDiff";
-import { getSheetDiffs } from "@/utils/product/product-redline";
+import { filledRows, getSheetDiffs } from "@/utils/product/product-redline";
 import { createRedlineLineCounter } from "@/utils/product/workbook-redline-lines";
+import { RedlineTag } from "@/components/common/RedlineTag";
 import { RedlineValue } from "@/components/common/RedlineValue";
+import { REDLINE_TINT_CLASS } from "@/utils/redlineStyles";
 import {
   getWorkbookFillPalette,
   getWorkbookSelectionFillState,
@@ -233,6 +235,7 @@ const HEADER_ROW_HEIGHT = 34;
 const SUBHEADER_ROW_HEIGHT = 26;
 const ROW_HEIGHT = 38;
 const ROW_NUMBER_WIDTH = 48;
+const REDLINE_TAG_HEIGHT = 12;
 const MIN_COL_WIDTH = 50;
 const MAX_COL_WIDTH = 500;
 
@@ -394,6 +397,10 @@ const DraggableHeader = ({
     disabled: isReadOnly,
   });
 
+  const { headerDiffs } = header.getContext().table.options
+    .meta as TableMeta;
+  const status = headerDiffs?.[header.column.id.split("-")[1]]?.status;
+
   const style: React.CSSProperties = {
     position: "absolute",
     left: virtualCol.start,
@@ -410,13 +417,16 @@ const DraggableHeader = ({
       ref={setNodeRef}
       role="columnheader"
       aria-colindex={colIndex}
+      data-redline={status}
       className={cn(
         "border-r border-b border-separator flex items-center gap-1 pl-2 pr-1.5 text-label font-medium text-muted-foreground bg-muted dark:bg-surface-1 hover:bg-surface-hover dark:hover:bg-surface-2 transition-colors group select-none relative",
+        REDLINE_TINT_CLASS,
         isDragging &&
           "border border-dashed border-foreground bg-foreground/[0.04] shadow-[0_8px_20px_rgb(0_0_0/0.08)]",
       )}
       style={style}
     >
+      <RedlineTag status={status} />
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
@@ -731,6 +741,21 @@ export function WorkbookSheetGrid({
     cellFormats,
   ]);
 
+  // A row filled on one side only counts as one change, so it has one tag. Other changes are per cell.
+  const redlineRows = useMemo(() => {
+    const statuses = new Map<number, "added" | "removed">();
+    if (!isRedlineView || !redlineBaseData) return statuses;
+    const baseRows = filledRows(redlineBaseData.cellData);
+    const nextRows = filledRows(cellData);
+    for (const row of nextRows) {
+      if (!baseRows.has(row)) statuses.set(Number(row), "added");
+    }
+    for (const row of baseRows) {
+      if (!nextRows.has(row)) statuses.set(Number(row), "removed");
+    }
+    return statuses;
+  }, [isRedlineView, redlineBaseData, cellData]);
+
   const displayColumnSizing = useMemo(() => {
     if (!redlineDiffs) return columnSizing;
     const sizing = { ...columnSizing };
@@ -771,7 +796,8 @@ export function WorkbookSheetGrid({
       );
       heights[Number(row)] = Math.max(
         heights[Number(row)] ?? ROW_HEIGHT,
-        Math.ceil(lines * fontSize * 1.45) + 10,
+        Math.ceil(lines * fontSize * 1.45) +
+          (diff && !redlineRows.has(Number(row)) ? REDLINE_TAG_HEIGHT * 2 : 10),
       );
     }
     const headerLines = Object.entries(redlineDiffs.headers).map(
@@ -796,11 +822,12 @@ export function WorkbookSheetGrid({
       header: Math.max(HEADER_ROW_HEIGHT, Math.max(0, ...headerLines) * 16 + 10),
       subheader: Math.max(
         SUBHEADER_ROW_HEIGHT,
-        Math.max(0, ...typeLines) * 14 + 8,
+        Math.max(0, ...typeLines) * 14 + 8 + (typeLines.length ? REDLINE_TAG_HEIGHT : 0),
       ),
     };
   }, [
     redlineDiffs,
+    redlineRows,
     displayColumnSizing,
     rowHeights,
     cellData,
@@ -2683,7 +2710,12 @@ export function WorkbookSheetGrid({
                         key={`type-${column.id}`}
                         role="gridcell"
                         aria-colindex={virtualCol.index + 2}
-                        className="border-r border-b border-separator flex items-center bg-subtle"
+                        data-redline={diff?.status}
+                        className={cn(
+                          "border-r border-b border-separator flex items-center bg-subtle",
+                          diff && "pt-2",
+                          REDLINE_TINT_CLASS,
+                        )}
                         style={{
                           position: "absolute",
                           left: virtualCol.start,
@@ -2691,6 +2723,7 @@ export function WorkbookSheetGrid({
                           height: subheaderRowHeight,
                         }}
                       >
+                        <RedlineTag status={diff?.status} />
                         {diff ? (
                           <div className="min-w-0 px-3 text-[11px] leading-[14px]">
                             <RedlineValue
@@ -2737,13 +2770,15 @@ export function WorkbookSheetGrid({
               const rowIndex = row.original.rowIndex;
               const currentRowHeight = rowHeights[rowIndex] ?? ROW_HEIGHT;
               const isCustomRowHeight = rowHeights[rowIndex] !== undefined;
+              const rowStatus = redlineRows.get(rowIndex);
 
               return (
                 <div
                   key={row.id}
                   role="row"
                   aria-rowindex={virtualRow.index + 3}
-                  className="flex"
+                  data-redline={rowStatus}
+                  className={cn("flex", REDLINE_TINT_CLASS)}
                   style={{
                     position: "absolute",
                     top: virtualRow.start + totalHeaderHeight,
@@ -2754,13 +2789,21 @@ export function WorkbookSheetGrid({
                   <div
                     role="rowheader"
                     aria-colindex={1}
-                    className="group/row-gutter sticky left-0 z-20 bg-background hover:bg-surface-hover border-r border-b border-separator flex items-center justify-center font-ui tabular-nums text-[11px] text-faint-foreground transition-colors select-none"
+                    className="group/row-gutter sticky left-0 z-20 bg-background hover:bg-surface-hover border-r border-b border-separator flex items-center justify-center font-ui tabular-nums text-[11px] text-faint-foreground transition-colors select-none in-data-redline:pt-2 in-data-redline:hover:bg-background"
                     style={{
                       width: ROW_NUMBER_WIDTH,
                       minWidth: ROW_NUMBER_WIDTH,
                       height: virtualRow.size,
                     }}
                   >
+                    {/* The cell stays opaque while the sheet scrolls under it, so the tint is a layer */}
+                    {rowStatus && (
+                      <span
+                        data-redline={rowStatus}
+                        className={cn("absolute inset-0 -z-10", REDLINE_TINT_CLASS)}
+                      />
+                    )}
+                    <RedlineTag status={rowStatus} />
                     <span
                       className={cn(
                         "tabular-nums transition-opacity",
@@ -2831,15 +2874,15 @@ export function WorkbookSheetGrid({
                       );
                       const isSelected = selectedCells.has(cellKey);
                       const diff = redlineDiffs?.cells[cellKey];
+                      const cellStatus = rowStatus ? undefined : diff?.status;
 
-                      const resolvedBg = resolveWorkbookFillColor(
-                        format?.bgColor,
-                        workbookTheme,
-                      );
-                      const resolvedText = resolveWorkbookTextColor(
-                        format?.textColor,
-                        workbookTheme,
-                      );
+                      // Redline view leaves out the sheet's own colors, so only changes stand out
+                      const resolvedBg = isRedlineView
+                        ? undefined
+                        : resolveWorkbookFillColor(format?.bgColor, workbookTheme);
+                      const resolvedText = isRedlineView
+                        ? undefined
+                        : resolveWorkbookTextColor(format?.textColor, workbookTheme);
 
                       const cellValue =
                         editingCell === cellKey
@@ -3024,13 +3067,15 @@ export function WorkbookSheetGrid({
                           key={`${rowIndex}-${column.id}`}
                           role="gridcell"
                           aria-colindex={virtualCol.index + 2}
+                          data-redline={cellStatus}
                           style={{
                             position: "absolute",
                             left: virtualCol.start,
                             width: virtualCol.size,
                             height: virtualRow.size,
-                            backgroundColor:
-                              resolvedBg || "var(--background)",
+                            backgroundColor: rowStatus || cellStatus
+                              ? undefined
+                              : resolvedBg || "var(--background)",
                             backgroundImage: searchMatchKeys.has(cellKey)
                               ? "linear-gradient(rgb(250 204 21 / 0.24), rgb(250 204 21 / 0.24))"
                               : undefined,
@@ -3046,7 +3091,8 @@ export function WorkbookSheetGrid({
                             paddingBlock: 2,
                           }}
                           className={cn(
-                            "relative flex flex-col border-r border-b border-separator cursor-default",
+                            "relative flex flex-col border-r border-b border-separator cursor-default dark:in-data-redline:border-edge-3",
+                            REDLINE_TINT_CLASS,
                             editingCell === cellKey
                               ? "touch-auto"
                               : "touch-none",
@@ -3064,6 +3110,7 @@ export function WorkbookSheetGrid({
                           onDoubleClick={() => startEdit(cellKey)}
                         >
                           {input}
+                          <RedlineTag status={cellStatus} />
 
                           {editingCell !== cellKey && !redlineDiffs && (
                             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 inset-y-0.5 flex flex-col overflow-hidden px-3 text-[12.5px] leading-[1.45]"
@@ -3082,6 +3129,10 @@ export function WorkbookSheetGrid({
                               className="pointer-events-none absolute inset-0 flex flex-col px-3 text-[12.5px] leading-[1.45]"
                               style={{
                                 color: resolvedText,
+                                paddingTop:
+                                  cellStatus && format.verticalAlignment === "top"
+                                    ? REDLINE_TAG_HEIGHT
+                                    : undefined,
                                 fontSize: format.fontSize,
                                 fontWeight: format.bold ? "bold" : undefined,
                                 fontStyle: format.italic ? "italic" : undefined,

@@ -28,7 +28,9 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 
+import { RedlineTag } from "@/components/common/RedlineTag";
 import { RedlineValue } from "@/components/common/RedlineValue";
+import { getRedlineMark, REDLINE_TINT_CLASS } from "@/utils/redlineStyles";
 import { WorkspaceListControls } from "@/components/table/WorkspaceListControls";
 import { WorkspaceListPagination } from "@/components/table/WorkspaceListPagination";
 import ShowOrHideTableColumnsDropdown from "@/features/workspace/common/ShowOrHideTableColumnsDropdown";
@@ -421,9 +423,18 @@ export default function ProductComponentDetailsTable({
 
                 return (
                   <Fragment key={componentId}>
-                    <TableRow className={PRODUCT_TABLE_ROW_CLASS}>
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id} className={PRODUCT_TABLE_CELL_CLASS}>
+                    <TableRow
+                      data-redline={getRedlineMark(row.original._redlineStatus)}
+                      className={cn(PRODUCT_TABLE_ROW_CLASS, REDLINE_TINT_CLASS)}
+                    >
+                      {row.getVisibleCells().map((cell, index) => (
+                        <TableCell
+                          key={cell.id}
+                          className={cn(PRODUCT_TABLE_CELL_CLASS, "relative")}
+                        >
+                          {index === 0 && (
+                            <RedlineTag status={row.original._redlineStatus} />
+                          )}
                           <div className="flex items-center gap-2">
                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                           </div>
