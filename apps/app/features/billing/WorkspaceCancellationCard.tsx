@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarRemove01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Dialog } from "@uprevit/ui/components/ui/dialog";
@@ -19,6 +19,8 @@ import {
 const EXPORT_NOTE =
   "For 45 days after the end date, a data export can be requested from contact@uprevit.com. All workspace data is deleted within 90 days of the end date.";
 
+const KEEP_CUTOFF_MS = 60_000;
+
 export function WorkspaceCancellationCard({
   cancellation,
   subscription,
@@ -32,20 +34,35 @@ export function WorkspaceCancellationCard({
 }) {
   const action = useWorkspaceCancellationAction(staffActionPath);
   const [confirming, setConfirming] = useState(false);
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!cancellation) return;
+    const timer = setInterval(() => setNow(Date.now()), 10_000);
+    return () => clearInterval(timer);
+  }, [cancellation]);
 
   const termEnd =
     subscription?.subscriptionStatus === "active" ? subscription.currentTermEnd : null;
-  if (!cancellation && !termEnd) return null;
-
-  const ended = cancellation !== null && new Date(cancellation.endsAt).getTime() <= now;
-  const canKeep =
-    canManage &&
-    !ended &&
-    (staffActionPath
-      ? Boolean(cancellation?.requestedBy)
-      : cancellation?.requestedBy === "workspace_admin");
   const canCancel = canManage && !cancellation && termEnd;
+  if (!cancellation && !canCancel) return null;
+
+  const timeLeft = cancellation ? new Date(cancellation.endsAt).getTime() - now : 0;
+  const ended = cancellation !== null && timeLeft <= 0;
+  const undoable = staffActionPath
+    ? Boolean(cancellation?.requestedBy)
+    : cancellation?.requestedBy === "workspace_admin";
+  const beforeCutoff = timeLeft > KEEP_CUTOFF_MS;
+  const canKeep = canManage && undoable && beforeCutoff;
+  const changeNote = undoable
+    ? !beforeCutoff
+      ? " It can no longer be kept."
+      : canManage || staffActionPath
+        ? ""
+        : " A workspace admin can still keep the subscription."
+    : staffActionPath
+      ? " This date was not set with Cancel subscription, so change it in Chargebee or in Edit freezes."
+      : " Contact Uprevit support to change the end date.";
 
   return (
     <SettingsCard>
@@ -63,13 +80,7 @@ export function WorkspaceCancellationCard({
         {cancellation
           ? ended
             ? `Access stopped on ${formatToLocalDateTime(cancellation.endsAt)}. ${EXPORT_NOTE}`
-            : `Access stops on ${formatToLocalDateTime(cancellation.endsAt)}. ${EXPORT_NOTE}${
-                canKeep
-                  ? ""
-                  : staffActionPath
-                    ? " This date was not set with Cancel subscription, so change it in Chargebee or in Edit freezes."
-                    : " Contact Uprevit support to change the end date."
-              }`
+            : `Access stops on ${formatToLocalDateTime(cancellation.endsAt)}. ${EXPORT_NOTE}${changeNote}`
           : "End the subscription after the current paid month. Everything keeps working until then, and you can change your mind before that day."}
       </p>
       {canCancel || canKeep ? (

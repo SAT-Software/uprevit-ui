@@ -290,11 +290,11 @@ function BillingTab() {
         </SettingsCard>
       </div>
 
-      {cancellationData?.canManage ? (
+      {cancellationData ? (
         <WorkspaceCancellationCard
           cancellation={cancellationData.cancellation}
           subscription={subscription}
-          canManage
+          canManage={cancellationData.canManage}
         />
       ) : null}
     </div>

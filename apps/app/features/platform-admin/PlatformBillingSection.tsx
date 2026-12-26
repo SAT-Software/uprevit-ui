@@ -32,6 +32,7 @@ import {
 import { BillingCycleCard } from "@/features/workspace/settings/UsageTab";
 import { useCreatePlatformBillingAccount } from "@/hooks/platform-admin/useCreatePlatformBillingAccount";
 import { useGetPlatformBillingAccount } from "@/hooks/platform-admin/useGetPlatformBillingAccount";
+import { usePlatformAdminSession } from "@/hooks/platform-admin/usePlatformAdminSession";
 import { usePlatformBillingActions } from "@/hooks/platform-admin/usePlatformBillingActions";
 import { useUpdatePlatformBillingAccount } from "@/hooks/platform-admin/useUpdatePlatformBillingAccount";
 import { getErrorMessage } from "@/lib/api-error";
@@ -338,6 +339,7 @@ export function PlatformBillingOverviewSection({
     usePlatformBillingSectionState(workspaceId, billingStatus);
   const updateAccount = useUpdatePlatformBillingAccount(workspaceId);
   const { updateFreezes } = usePlatformBillingActions(workspaceId);
+  const role = usePlatformAdminSession().data?.role;
   const { data, error, refetch } = query;
 
   if (!hasAccount) {
@@ -391,7 +393,7 @@ export function PlatformBillingOverviewSection({
         <WorkspaceCancellationCard
           cancellation={data.freezes.cancellation ?? null}
           subscription={data.account.chargebee}
-          canManage
+          canManage={role === "owner" || role === "operator"}
           staffActionPath={`/api/platform-admin/workspaces/${workspaceId}/cancellation`}
         />
       ) : null}
