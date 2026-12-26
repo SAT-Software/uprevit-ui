@@ -121,9 +121,11 @@ export function WorkspacePauseCard({
   pause,
   canManage,
   actionPath,
+  endsAt,
   className,
 }: {
   pause: WorkspacePause | null;
+  endsAt?: string | null;
   canManage: boolean;
   actionPath?: string;
   className?: string;
@@ -147,6 +149,7 @@ export function WorkspacePauseCard({
   };
 
   const status = pause?.status ?? null;
+  if (endsAt && !status) return null;
   const confirming = status === "scheduled" && pause?.pendingConfirmation;
   const description =
     status === "scheduled"
@@ -170,12 +173,18 @@ export function WorkspacePauseCard({
         }
       />
       <p className="px-5 py-4 text-body-s text-muted-foreground">
-        {confirming ? "Billing hasn’t confirmed the pause yet. Check again in a few minutes." : description}
+        {endsAt && status !== "resuming"
+          ? `Workspace access ends on ${formatToLocalDate(endsAt)}. ${
+              status === "scheduled"
+                ? "The scheduled pause starts only if the subscription is kept."
+                : "The workspace stays paused until then, and can be resumed only if the subscription is kept."
+            }`
+          : confirming ? "Billing hasn’t confirmed the pause yet. Check again in a few minutes." : description}
       </p>
       {status && status !== "resuming" ? (
         <p className="px-5 pb-4 text-body-s text-muted-foreground">{PAUSED_CHARGES}</p>
       ) : null}
-      {canManage && status !== "resuming" ? (
+      {canManage && status !== "resuming" && !endsAt ? (
         <SettingsCardFooter className="justify-end border-t border-separator">
           {status === null ? (
             <Button variant="outline" className={SETTINGS_BUTTON_CLASS} onClick={() => setDialog("pause")}>

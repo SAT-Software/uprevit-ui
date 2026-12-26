@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { DialogEditPlatformBillingAccount } from "@/features/platform-admin/DialogEditPlatformBillingAccount";
 import { DialogEditPlatformWorkspaceFreezes } from "@/features/platform-admin/DialogEditPlatformWorkspaceFreezes";
+import { WorkspaceCancellationCard } from "@/features/billing/WorkspaceCancellationCard";
 import { WorkspacePauseCard } from "@/features/billing/WorkspacePauseCard";
 import { DialogPlatformBillingOperations } from "@/features/platform-admin/DialogPlatformBillingOperations";
 import { PlatformBillingChip } from "@/features/platform-admin/PlatformAdminPrimitives";
@@ -31,6 +32,7 @@ import {
 import { BillingCycleCard } from "@/features/workspace/settings/UsageTab";
 import { useCreatePlatformBillingAccount } from "@/hooks/platform-admin/useCreatePlatformBillingAccount";
 import { useGetPlatformBillingAccount } from "@/hooks/platform-admin/useGetPlatformBillingAccount";
+import { usePlatformAdminSession } from "@/hooks/platform-admin/usePlatformAdminSession";
 import { usePlatformBillingActions } from "@/hooks/platform-admin/usePlatformBillingActions";
 import { useUpdatePlatformBillingAccount } from "@/hooks/platform-admin/useUpdatePlatformBillingAccount";
 import { getErrorMessage } from "@/lib/api-error";
@@ -337,6 +339,7 @@ export function PlatformBillingOverviewSection({
     usePlatformBillingSectionState(workspaceId, billingStatus);
   const updateAccount = useUpdatePlatformBillingAccount(workspaceId);
   const { updateFreezes } = usePlatformBillingActions(workspaceId);
+  const role = usePlatformAdminSession().data?.role;
   const { data, error, refetch } = query;
 
   if (!hasAccount) {
@@ -383,6 +386,15 @@ export function PlatformBillingOverviewSection({
           pause={data.freezes.pause ?? null}
           canManage={!!data.account.chargebee?.subscriptionId}
           actionPath={`/api/platform-admin/workspaces/${workspaceId}/pause`}
+          endsAt={data.freezes.endedAt}
+        />
+      ) : null}
+      {data.account.chargebee?.subscriptionId ? (
+        <WorkspaceCancellationCard
+          cancellation={data.freezes.cancellation ?? null}
+          subscription={data.account.chargebee}
+          canManage={role === "owner" || role === "operator"}
+          staffActionPath={`/api/platform-admin/workspaces/${workspaceId}/cancellation`}
         />
       ) : null}
     </div>
