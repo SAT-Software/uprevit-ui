@@ -5,6 +5,7 @@ import { Download04Icon, FolderZipIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
+import { cn } from "@uprevit/ui/lib/utils";
 import { toast } from "sonner";
 import { isActiveExportJob } from "@/hooks/exports/useExportJobs";
 import {
@@ -193,7 +194,7 @@ export function WorkspaceExportCard() {
             <p role="alert" className="text-body-s text-destructive-strong">
               {getErrorMessage(query.error, "Could not load the export status.")}
             </p>
-            <Button variant="outline" size="sm" onClick={() => query.refetch()}>
+            <Button variant="outline" className={cn(SETTINGS_BUTTON_CLASS, "self-end")} onClick={() => query.refetch()}>
               Try again
             </Button>
           </>

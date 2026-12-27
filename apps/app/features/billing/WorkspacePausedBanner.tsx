@@ -38,7 +38,7 @@ export function WorkspacePausedBanner() {
           : "This workspace is paused. You can view everything, but changes, uploads, downloads, invites and exports are off until an admin resumes it."}
       </span>
       {data?.canManage && status === "paused" ? (
-        <Link href="/settings?tab=usage" className="font-medium underline underline-offset-2">
+        <Link href="/settings?tab=advanced" className="font-medium underline underline-offset-2">
           Resume workspace
         </Link>
       ) : null}
