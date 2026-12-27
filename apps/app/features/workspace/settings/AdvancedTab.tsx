@@ -7,9 +7,11 @@ import { WorkspaceCancellationCard } from "@/features/billing/WorkspaceCancellat
 import { WorkspacePauseCard } from "@/features/billing/WorkspacePauseCard";
 import { useGetBillingSummary } from "@/hooks/billing/useGetBillingSummary";
 import { useGetWorkspacePause } from "@/hooks/billing/useWorkspacePause";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { WorkspaceExportCard } from "./WorkspaceExportCard";
 
 function AdvancedTab() {
+  const { canManageWorkspace } = useWorkspaceAccess();
   const summaryQuery = useGetBillingSummary();
   const pauseQuery = useGetWorkspacePause();
   const summary = summaryQuery.data;
@@ -18,7 +20,7 @@ function AdvancedTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <WorkspaceExportCard />
+      {canManageWorkspace && <WorkspaceExportCard />}
       {summaryQuery.isPending || pauseQuery.isPending ? (
         <Skeleton className="h-40 rounded-xl" />
       ) : summaryQuery.isError || pauseQuery.isError || !summary || !pauseData ? (
