@@ -35,8 +35,8 @@ export function AnalyticsPipelineChart({
 
   return (
     <AnalyticsPanel
-      title="Products by stage"
-      info="How many products are in each stage right now. Click a stage to see its products."
+      title="Products by status"
+      info="How many products are in each status right now. Click a status to see its products."
       aside={
         isLoading ? (
           <Skeleton className="h-3.5 w-24" />

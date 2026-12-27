@@ -20,6 +20,8 @@ export interface ProductTeam {
   contributors?: ProductTeamMember[];
 }
 
+export type ProductStageRef = { id: string; name: string };
+
 export interface Product extends ProductTeam {
   _id?: string;
   workspace_id?: string;
@@ -29,6 +31,7 @@ export interface Product extends ProductTeam {
   department_id: string;
   project_id: string;
   status?: ProductStatus;
+  stage?: ProductStageRef | null;
   target_date?: string | null;
   actual_completion_date?: string | null;
   complete_count?: number;
@@ -214,6 +217,7 @@ export interface ProductDataContent extends ProductTeam {
   target_date: string | null;
   actual_completion_date: string | null;
   status: ProductStatus;
+  stage?: ProductStageRef | null;
   complete_count?: number;
   version?: number;
   is_archived?: boolean;
@@ -232,6 +236,7 @@ export interface ProductCapabilities {
   canMarkTabIncomplete: boolean;
   canArchive: boolean;
   canCreateVersion: boolean;
+  canSetStage?: boolean;
   lockedReason: string | null;
 }
 

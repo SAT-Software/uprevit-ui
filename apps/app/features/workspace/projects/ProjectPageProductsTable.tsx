@@ -30,6 +30,8 @@ import {
   ProductStatusCell,
   ProductVersionCell,
 } from "@/features/workspace/products/ProductLifecycleCells";
+import { ProductStageBadge } from "@/components/common/ProductStageBadge";
+import { PRODUCT_STAGE_HINT } from "@/utils/product/product-stage";
 import { ProductOwnerCell } from "@/features/workspace/products/ProductMemberAvatar";
 import { useGetAllProducts } from "@/hooks/product/useGetAllProducts";
 import {
@@ -41,6 +43,7 @@ import type {
   AuditLog,
   ProductActiveWorkflow,
   ProductReleasedVersion,
+  ProductStageRef,
   ProductStatus,
   ProductTeam,
 } from "@/types/product";
@@ -104,6 +107,7 @@ export type Item = ProductTeam & {
   product_plan_number: string;
   project_id: string;
   status: ProductStatus;
+  stage?: ProductStageRef | null;
   active_workflow?: ProductActiveWorkflow | null;
   released_version?: ProductReleasedVersion | null;
   department: Array<{
@@ -123,6 +127,7 @@ const PROJECT_PRODUCT_FILTER_COLUMNS: ListFilterColumn[] = [
   { name: "department_name", label: "Department", type: "text" },
   { name: "owner_name", label: "Owner", type: "text" },
   { name: "status", label: "Status", type: "text" },
+  { name: "stage", label: "Stage", type: "text" },
   { name: "version", label: "Version", type: "number" },
   { name: "complete_count", label: "Progress", type: "number" },
   { name: "createdBy", label: "Created By", type: "text" },
@@ -323,6 +328,17 @@ export default function ProjectPageProductsTable({
             activeWorkflow={row.original.active_workflow}
           />
         ),
+      },
+      {
+        id: "stage",
+        accessorFn: (row) => row.stage?.name ?? "",
+        meta: { label: "Stage" },
+        size: 150,
+        enableSorting: false,
+        header: ({ column }) => (
+          <WorkspaceSortableHeader column={column} title="Stage" tooltip={PRODUCT_STAGE_HINT} />
+        ),
+        cell: ({ row }) => <ProductStageBadge stage={row.original.stage} className="max-w-full" showEmpty />,
       },
       {
         accessorKey: "version",
@@ -616,7 +632,7 @@ export default function ProjectPageProductsTable({
               />
             </div>
           ) : (
-            <Table className="w-full table-fixed">
+            <Table className="w-full min-w-[1240px] table-fixed">
               <TableHeader className="border-y border-separator bg-muted/50">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow

@@ -10,6 +10,7 @@ import { AnalyticsDepartmentsChart } from "@/features/workspace/analytics/Analyt
 import { AnalyticsDueCalendarChart } from "@/features/workspace/analytics/AnalyticsDueCalendarChart";
 import { AnalyticsFilterBar } from "@/features/workspace/analytics/AnalyticsFilterBar";
 import { AnalyticsPipelineChart } from "@/features/workspace/analytics/AnalyticsPipelineChart";
+import { AnalyticsStagesChart } from "@/features/workspace/analytics/AnalyticsStagesChart";
 import { PanelState } from "@/components/common/PanelState";
 import { AnalyticsStatsGrid } from "@/features/workspace/analytics/AnalyticsStatsGrid";
 import {
@@ -103,6 +104,9 @@ export default function AnalyticsPage() {
               isLoading={isLoading}
             />
           </div>
+          {(data?.stages?.length ?? 0) > 1 ? (
+            <AnalyticsStagesChart data={data?.stages} filters={filters} isLoading={isLoading} />
+          ) : null}
           <AnalyticsDepartmentsChart
             data={data?.departments}
             isLoading={isLoading}

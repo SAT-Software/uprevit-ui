@@ -38,7 +38,8 @@ export const TAB_COLORS: Record<CompletionTab, string> = {
 };
 
 export const ANALYTICS_METRIC_TITLES: Record<string, string> = {
-  status: "Products by stage",
+  status: "Products by status",
+  stage: "Products by stage",
   in_progress: "Products in progress",
   overdue: "Overdue products",
   due: "Products due",

@@ -73,6 +73,8 @@ import type { AnalyticsFilters, AnalyticsProduct } from "@/types/analytics";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 import { pluralize } from "@/utils/pluralize";
 import { PRODUCT_STATUS_LABELS } from "@/utils/product/product-lifecycle";
+import { ProductStageBadge } from "@/components/common/ProductStageBadge";
+import { useProductStages } from "@/hooks/workspace/useProductStages";
 
 const FILTER_COLUMNS: ListFilterColumn[] = [
   { name: "product_name", label: "Product Name", type: "text" },
@@ -80,6 +82,7 @@ const FILTER_COLUMNS: ListFilterColumn[] = [
   { name: "project_name", label: "Project", type: "text" },
   { name: "department_name", label: "Department", type: "text" },
   { name: "status", label: "Status", type: "text" },
+  { name: "stage", label: "Stage", type: "text" },
   { name: "version", label: "Version", type: "number" },
   { name: "target_date", label: "Target Date", type: "date" },
   { name: "released_at", label: "Released On", type: "date" },
@@ -99,6 +102,7 @@ const EXPORT_COLUMNS: ExportColumn[] = [
   { id: "project_name", label: "Project", value: (p) => p.project_name ?? "" },
   { id: "department_name", label: "Department", value: (p) => p.department_name ?? "" },
   { id: "status", label: "Status", value: (p) => PRODUCT_STATUS_LABELS[p.status] },
+  { id: "stage", label: "Stage", value: (p) => p.stage?.name ?? "" },
   { id: "version", label: "Version", value: (p) => `v${p.version}` },
   { id: "target_date", label: "Target Date", value: (p) => formatToLocalDate(p.target_date) },
   { id: "released_at", label: "Released On", value: (p) => formatToLocalDate(p.released_at) },
@@ -148,6 +152,7 @@ export default function AnalyticsDrillDownPage() {
     projectId: searchParams.get("projectId") ?? undefined,
   };
   const showReleased = metric === "released";
+  const { stages } = useProductStages();
 
   const debouncedSearch = searchParams.get("q") ?? "";
   const [searchInput, setSearchInput] = useState(debouncedSearch);
@@ -274,6 +279,14 @@ export default function AnalyticsDrillDownPage() {
         cell: ({ row }) => <ProductStatusBadge status={row.original.status} />,
       },
       {
+        id: "stage",
+        accessorFn: (row) => row.stage?.name ?? "",
+        meta: { label: "Stage" },
+        size: 150,
+        header: ({ column }) => <WorkspaceSortableHeader column={column} title="Stage" />,
+        cell: ({ row }) => <ProductStageBadge stage={row.original.stage} className="max-w-full" showEmpty />,
+      },
+      {
         accessorKey: "version",
         meta: { label: "Version" },
         size: 96,
@@ -323,7 +336,12 @@ export default function AnalyticsDrillDownPage() {
   const visibleColumns = table.getVisibleLeafColumns();
   const { canEdit: canExport } = useWorkspaceAccess();
   const title = ANALYTICS_METRIC_TITLES[metric] ?? "Products";
-  const subtitle = valueLabel(metric, value);
+  const subtitle =
+    metric === "stage"
+      ? value === "none"
+        ? "No stage"
+        : (stages.find((stage) => stage.id === value)?.name ?? null)
+      : valueLabel(metric, value);
   const backQuery = analyticsSearchParams(analyticsFilters).toString();
   const badges = [isError ? null : pluralize(totalCount, "product"), subtitle].filter(
     (badge): badge is string => Boolean(badge),
@@ -463,7 +481,7 @@ export default function AnalyticsDrillDownPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <Table className="w-full min-w-[1040px] table-fixed">
+            <Table className="w-full min-w-[1300px] table-fixed">
               <TableHeader className="border-y border-separator bg-muted/50">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id} className="border-b-0 hover:bg-transparent">

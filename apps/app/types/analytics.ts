@@ -1,5 +1,5 @@
 import type { ProductTabField } from "@/lib/product-tabs";
-import type { ProductStatus } from "@/types/product";
+import type { ProductStageRef, ProductStatus } from "@/types/product";
 
 export type AnalyticsFilters = {
   from?: string;
@@ -41,6 +41,7 @@ export type AnalyticsData = {
     name: string;
     total: number;
   } & Record<PipelineStatus, number>)[];
+  stages?: { stage_id: string; name: string; color: string | null; count: number }[];
 };
 
 export type AnalyticsProduct = {
@@ -48,6 +49,7 @@ export type AnalyticsProduct = {
   product_name: string;
   product_plan_number?: string;
   status: ProductStatus;
+  stage?: ProductStageRef | null;
   version: number;
   is_latest: boolean;
   target_date?: string | null;
