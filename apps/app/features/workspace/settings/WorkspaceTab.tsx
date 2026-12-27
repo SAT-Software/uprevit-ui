@@ -37,6 +37,7 @@ import {
   SettingsFieldRow,
   getInitials,
 } from "./SettingsPrimitives";
+import { ProductStagesCard } from "./ProductStagesCard";
 import { SupportSettingsCard } from "./SupportSettingsCard";
 import {
   SETTINGS_IMAGE_ACCEPT,
@@ -321,6 +322,7 @@ function WorkspaceTab() {
       <WorkspaceForm key={workspace._id} workspace={workspace} readOnly={!canManageWorkspace} />
       <fieldset disabled={!canManageWorkspace} className="flex w-full min-w-0 shrink-0 flex-col gap-4 lg:w-98">
         <WorkflowSettingsCard workspace={workspace} readOnly={!canManageWorkspace} />
+        <ProductStagesCard key={workspace.productStagesRevision ?? 0} workspace={workspace} readOnly={!canManageWorkspace} />
         <SupportSettingsCard workspace={workspace} />
       </fieldset>
     </div>

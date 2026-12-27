@@ -38,8 +38,8 @@ export function AnalyticsDepartmentsChart({
 
   return (
     <AnalyticsPanel
-      title="Departments by stage"
-      info="Products in each department, split by stage. Click a department to open it."
+      title="Departments by status"
+      info="Products in each department, split by status. Click a department to open it."
       aside={PIPELINE_STATUSES.map((status) => (
         <AnalyticsLegendItem
           key={status}

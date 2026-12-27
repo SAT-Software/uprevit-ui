@@ -336,6 +336,7 @@ export const FILTER_ENTITY_GROUPS: FilterEntityGroup[] = [
                 type: "select",
                 options: STATUS_OPTIONS,
               },
+              { key: "stage", label: "Stage", type: "text" },
               { key: "version", label: "Version", type: "number" },
               { key: "is_latest", label: "Latest Version", type: "boolean" },
               { key: "is_archived", label: "Archived", type: "boolean" },

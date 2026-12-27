@@ -3,6 +3,7 @@ import type {
   ProductActiveWorkflow,
   ProductCapabilities,
   ProductReleasedVersion,
+  ProductStageRef,
   ProductStatus,
   ProductTeam,
 } from "@/types/product";
@@ -22,6 +23,7 @@ export type ProductListItem = ProductTeam &
   product_plan_number: string;
   project_id: string;
   status: ProductStatus;
+  stage?: ProductStageRef | null;
   is_latest?: boolean;
   is_archived?: boolean;
   parent_id?: string | null;

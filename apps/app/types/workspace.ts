@@ -1,5 +1,7 @@
 import type { WorkflowCompletionMode } from "@/types/workflow";
 
+export type ProductStage = { id?: string; name: string; color: string };
+
 export interface Workspace {
   _id?: string;
   workspaceName: string;
@@ -21,4 +23,6 @@ export interface Workspace {
   workflowPrefix?: string;
   defaultWorkflowCompletionMode?: WorkflowCompletionMode;
   supportReplayEnabled?: boolean;
+  productStages?: ProductStage[];
+  productStagesRevision?: number;
 }

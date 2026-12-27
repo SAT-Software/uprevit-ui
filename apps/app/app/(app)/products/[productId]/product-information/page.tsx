@@ -16,10 +16,12 @@ import { useGetProductLinkedSourceFileFolders } from "@/hooks/source-files/useGe
 import { AuditLog } from "@/types/audit-log";
 import type {
   CustomField,
+  ProductDataContent,
   ProductMetadata,
   ProductStatus,
 } from "@/types/product";
 import { ProductStatusBadge } from "@/components/common/ProductStatusBadge";
+import { ProductStageMenu } from "@/features/workspace/products/product/ProductStageMenu";
 import {
   formatToLocalDate,
   formatToLocalDateTime,
@@ -112,6 +114,8 @@ type ProductCustomFieldView = WithRedlineMeta<
 
 type ProductMetadataView = Omit<ProductMetadata, "status"> & {
   status?: ProductStatus;
+  stage?: ProductDataContent["stage"];
+  capabilities?: ProductDataContent["capabilities"];
 };
 
 type ProductInformationTabPayload = {
@@ -538,6 +542,13 @@ export default function Page() {
               ) : (
                 <ProductStatusBadge status={productStatus} className="h-[26px] px-2.5" />
               )}
+              {productMetadata?._id ? (
+                <ProductStageMenu
+                  productId={productMetadata._id}
+                  stage={productMetadata.stage}
+                  canSetStage={!!productMetadata.capabilities?.canSetStage}
+                />
+              ) : null}
               {projectId ? (
                 <HoverCard openDelay={200} closeDelay={100}>
                   <HoverCardTrigger asChild>
