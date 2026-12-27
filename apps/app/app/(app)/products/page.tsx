@@ -866,7 +866,7 @@ export default function ProductsPage() {
               className={cn(
                 hasExtraColumns
                   ? "w-max min-w-full table-auto"
-                  : "w-full min-w-[1040px] table-fixed",
+                  : "w-full min-w-[1240px] table-fixed",
               )}
             >
               <TableHeader className="border-y border-separator bg-muted/50">

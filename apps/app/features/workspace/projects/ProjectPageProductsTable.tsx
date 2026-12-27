@@ -632,7 +632,7 @@ export default function ProjectPageProductsTable({
               />
             </div>
           ) : (
-            <Table className="w-full table-fixed">
+            <Table className="w-full min-w-[1240px] table-fixed">
               <TableHeader className="border-y border-separator bg-muted/50">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow

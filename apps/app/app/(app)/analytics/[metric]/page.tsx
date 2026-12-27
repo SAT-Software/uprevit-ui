@@ -481,7 +481,7 @@ export default function AnalyticsDrillDownPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <Table className="w-full min-w-[1040px] table-fixed">
+            <Table className="w-full min-w-[1300px] table-fixed">
               <TableHeader className="border-y border-separator bg-muted/50">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id} className="border-b-0 hover:bg-transparent">
