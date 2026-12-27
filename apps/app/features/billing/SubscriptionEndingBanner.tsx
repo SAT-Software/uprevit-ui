@@ -9,7 +9,7 @@ import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { formatToLocalDateTime } from "@/utils/formatDateAndTimeLocal";
 
 export function SubscriptionEndingBanner() {
-  const { canManageBilling, isManager } = useWorkspaceAccess();
+  const { canManageBilling, isAdmin } = useWorkspaceAccess();
   const onStaffPage = usePathname().startsWith("/platform-admin");
   const { data } = useGetWorkspaceCancellation({ enabled: canManageBilling && !onStaffPage });
   if (!data?.cancellation || onStaffPage) return null;
@@ -24,7 +24,7 @@ export function SubscriptionEndingBanner() {
         {data.cancellation.requestedBy ? "The subscription" : "Workspace access"} ends on {formatToLocalDateTime(data.cancellation.endsAt)}. After that, nobody can open this workspace.
       </span>
       <Link
-        href={`/settings?tab=${isManager ? "billing" : "usage"}`}
+        href={`/settings?tab=${isAdmin ? "advanced" : "billing"}`}
         className="font-medium underline underline-offset-2"
       >
         {data.canManage && data.cancellation.requestedBy === "workspace_admin"

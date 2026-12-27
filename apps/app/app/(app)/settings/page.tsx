@@ -9,6 +9,7 @@ import {
   CreditCardIcon,
   DashboardSquare01Icon,
   Moon02Icon,
+  Settings02Icon,
   Sun01Icon,
   Timer01Icon,
   UserGroupIcon,
@@ -36,6 +37,7 @@ import BillingTab from "@/features/workspace/settings/BillingTab";
 import AdminsTab from "@/features/workspace/settings/AdminsTab";
 import UsersTab from "@/features/workspace/settings/UsersTab";
 import ActivityTab from "@/features/workspace/settings/ActivityTab";
+import AdvancedTab from "@/features/workspace/settings/AdvancedTab";
 import { InviteMembersDialog } from "@/features/workspace/settings/InviteMembersDialog";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { useGetAllUsersByWorkspace } from "@/hooks/user/useGetAllUsersByWorkspace";
@@ -45,7 +47,7 @@ import { ADMIN_USER_TYPE_FILTER } from "@/lib/user-list-config";
 import { isInvoicePaymentDue } from "@/utils/billingFormat";
 
 const LIST_QUERY_PARAMS = ["page", "limit", "sort", "order", "filters"];
-const ADMIN_TABS = ["admins", "workspace", "activity"] as const;
+const ADMIN_TABS = ["admins", "workspace", "activity", "advanced"] as const;
 const USAGE_TABS = ["usage"] as const;
 const MANAGER_TABS = ["billing"] as const;
 const OPEN_TABS = ["profile", "users"] as const;
@@ -255,7 +257,7 @@ function SettingsPage() {
               <SettingsTab
                 value="users"
                 icon={UserGroupIcon}
-                label="Members"
+                label="Users"
                 count={membersCount}
               />
               {isAdmin ? (
@@ -285,6 +287,9 @@ function SettingsPage() {
                   attention={billingAttention}
                 />
               ) : null}
+              {isAdmin ? (
+                <SettingsTab value="advanced" icon={Settings02Icon} label="Advanced" />
+              ) : null}
             </TabsList>
           </div>
         </header>
@@ -310,6 +315,9 @@ function SettingsPage() {
           </TabsContent>
           <TabsContent value="billing" className="mt-0">
             {activeTab === "billing" && <BillingTab />}
+          </TabsContent>
+          <TabsContent value="advanced" className="mt-0">
+            {activeTab === "advanced" && <AdvancedTab />}
           </TabsContent>
         </div>
       </Tabs>

@@ -86,9 +86,9 @@ type MembersTableMode = "members" | "admins";
 type StatusView = "all" | "active" | "invited";
 
 const STATUS_VIEWS: { value: StatusView; label: string; icon: IconSvgElement }[] = [
-  { value: "all", label: "All members", icon: UserMultiple02Icon },
-  { value: "active", label: "Active members", icon: UserCheck01Icon },
-  { value: "invited", label: "Invited members", icon: Mail01Icon },
+  { value: "all", label: "All users", icon: UserMultiple02Icon },
+  { value: "active", label: "Active users", icon: UserCheck01Icon },
+  { value: "invited", label: "Invited users", icon: Mail01Icon },
 ];
 
 const STATUS_CHIPS: Record<
@@ -145,7 +145,7 @@ function MemberRowActions({ user }: { user: User }) {
                 onSelect={() => setDialog("remove")}
               >
                 <Icon icon={UserRemove01Icon} size={14} strokeWidth={1.8} />
-                Remove member
+                Remove user
               </DropdownMenuItem>
             </>
           )}
@@ -184,7 +184,7 @@ function getColumns({
       header: ({ column }) => (
         <WorkspaceSortableHeader
           column={column}
-          title={mode === "admins" ? "Administrator" : "Member"}
+          title={mode === "admins" ? "Administrator" : "User"}
         />
       ),
       cell: ({ row }) => {
@@ -375,7 +375,7 @@ export function MembersTable({ mode }: { mode: MembersTableMode }) {
     setStatusView("all");
     listState.clearFilters();
   };
-  const entityLabel = isAdminsMode ? "admin" : "member";
+  const entityLabel = isAdminsMode ? "admin" : "user";
 
   return (
     <section className={cn(WORKSPACE_PANEL_CLASS, "flex flex-col")}>
@@ -385,7 +385,7 @@ export function MembersTable({ mode }: { mode: MembersTableMode }) {
             <>
               <div
                 role="radiogroup"
-                aria-label="Member status"
+                aria-label="User status"
                 className="flex h-7 items-center gap-0.5 rounded-sm border border-stroke-primary bg-muted p-0.5 dark:border-edge-2 dark:bg-surface-2"
               >
                 {STATUS_VIEWS.map((view) => {
@@ -440,7 +440,7 @@ export function MembersTable({ mode }: { mode: MembersTableMode }) {
                 <button
                   type="button"
                   aria-pressed={includeInactive}
-                  aria-label="Show removed members"
+                  aria-label="Show removed users"
                   onClick={() => toggleIncludeInactive(!includeInactive)}
                   className={ICON_TOGGLE_CLASS}
                 >
@@ -448,7 +448,7 @@ export function MembersTable({ mode }: { mode: MembersTableMode }) {
                 </button>
               </TooltipTrigger>
               <TooltipContent>
-                {includeInactive ? "Hide removed members" : "Show removed members"}
+                {includeInactive ? "Hide removed users" : "Show removed users"}
               </TooltipContent>
             </Tooltip>
           ) : null}
@@ -562,7 +562,7 @@ export function MembersTable({ mode }: { mode: MembersTableMode }) {
               itemLabel={
                 isAdminsMode
                   ? { singular: "administrator", plural: "administrators" }
-                  : { singular: "member", plural: "members" }
+                  : { singular: "user", plural: "users" }
               }
             />
           )}

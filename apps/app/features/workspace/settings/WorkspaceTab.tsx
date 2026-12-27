@@ -43,7 +43,6 @@ import {
   useSettingsImageUpload,
 } from "./useSettingsImageUpload";
 import { WorkflowSettingsCard } from "./WorkflowSettingsCard";
-import { WorkspaceExportCard } from "./WorkspaceExportCard";
 
 const WORKSPACE_DESCRIPTION_MAX_LENGTH = 220;
 
@@ -323,7 +322,6 @@ function WorkspaceTab() {
       <fieldset disabled={!canManageWorkspace} className="flex w-full min-w-0 shrink-0 flex-col gap-4 lg:w-98">
         <WorkflowSettingsCard workspace={workspace} readOnly={!canManageWorkspace} />
         <SupportSettingsCard workspace={workspace} />
-        {canManageWorkspace && <WorkspaceExportCard />}
       </fieldset>
     </div>
   );

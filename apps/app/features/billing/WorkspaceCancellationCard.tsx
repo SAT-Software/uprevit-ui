@@ -26,11 +26,13 @@ export function WorkspaceCancellationCard({
   subscription,
   canManage,
   staffActionPath,
+  className,
 }: {
   cancellation: WorkspaceCancellation | null;
   subscription: BillingAccountChargebee | null;
   canManage: boolean;
   staffActionPath?: string;
+  className?: string;
 }) {
   const action = useWorkspaceCancellationAction(staffActionPath);
   const [confirming, setConfirming] = useState(false);
@@ -65,7 +67,7 @@ export function WorkspaceCancellationCard({
       : " Contact Uprevit support to change the end date.";
 
   return (
-    <SettingsCard>
+    <SettingsCard className={className}>
       <SettingsCardHeader
         title="Cancel subscription"
         aside={
