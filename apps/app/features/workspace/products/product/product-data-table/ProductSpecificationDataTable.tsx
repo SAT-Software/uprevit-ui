@@ -51,6 +51,7 @@ import { createRedlineLineCounter } from "@/utils/product/workbook-redline-lines
 import { RedlineTag } from "@/components/common/RedlineTag";
 import { RedlineValue } from "@/components/common/RedlineValue";
 import { REDLINE_TINT_CLASS } from "@/utils/redlineStyles";
+import { usesMacKeys } from "@/utils/usesMacKeys";
 import {
   getWorkbookFillPalette,
   getWorkbookSelectionFillState,
@@ -581,6 +582,7 @@ export function WorkbookSheetGrid({
   onSelectionCountChange?: (count: number) => void;
 }) {
   const { resolvedTheme } = useTheme();
+  const modifierKey = usesMacKeys() ? "Cmd" : "Ctrl";
   const parentRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hasLoadedData = useRef(false);
@@ -2462,7 +2464,7 @@ export function WorkbookSheetGrid({
                   <Icon icon={Undo02Icon} size={14} strokeWidth={1.9} />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="bottom">Undo (Cmd+Z)</TooltipContent>
+              <TooltipContent side="bottom">Undo ({modifierKey}+Z)</TooltipContent>
             </Tooltip>
 
             <Tooltip>
@@ -2478,7 +2480,7 @@ export function WorkbookSheetGrid({
                   <Icon icon={Redo02Icon} size={14} strokeWidth={1.9} />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="bottom">Redo (Cmd+Shift+Z)</TooltipContent>
+              <TooltipContent side="bottom">Redo ({modifierKey}+Shift+Z)</TooltipContent>
             </Tooltip>
           </div>
         </div>

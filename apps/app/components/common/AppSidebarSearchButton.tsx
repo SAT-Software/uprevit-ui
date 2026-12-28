@@ -1,8 +1,10 @@
 "use client";
 
-import { Search01Icon } from "@hugeicons/core-free-icons";
+import { CommandIcon, Search01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
+import { Kbd, KbdGroup } from "@uprevit/ui/components/ui/kbd";
 import { SidebarMenuButton, useSidebar } from "@uprevit/ui/components/ui/sidebar";
+import { usesMacKeys } from "@/utils/usesMacKeys";
 import { useOpenGlobalSearch } from "./GlobalSearchProvider";
 
 export function SidebarSearchButton() {
@@ -22,9 +24,12 @@ export function SidebarSearchButton() {
     >
       <Icon icon={Search01Icon} size={14} strokeWidth={2} />
       <span className="flex-1 text-body-s text-muted-foreground">Search</span>
-      <kbd className="inline-flex h-5 items-center rounded-[5px] border border-stroke-primary bg-muted px-1.5 font-ui text-[11px] font-medium text-muted-foreground dark:border-edge-2 dark:bg-surface-3 group-data-[collapsible=icon]:hidden">
-        ⌘K
-      </kbd>
+      <KbdGroup className="group-data-[collapsible=icon]:hidden">
+        <Kbd>
+          {usesMacKeys() ? <Icon icon={CommandIcon} className="size-2.5" /> : "Ctrl"}
+        </Kbd>
+        <Kbd>K</Kbd>
+      </KbdGroup>
     </SidebarMenuButton>
   );
 }
