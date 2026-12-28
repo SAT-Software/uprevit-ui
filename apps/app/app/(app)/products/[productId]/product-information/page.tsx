@@ -13,6 +13,7 @@ import { useGetProductDiffRedline } from "@/hooks/product/getProductDiffRedline"
 import { useGetProductTabData } from "@/hooks/product/useGetProductTabData";
 import { ProductWorkflowsSheet } from "@/features/workspace/products/product/ProductWorkflowsSheet";
 import { useGetProductLinkedSourceFileFolders } from "@/hooks/source-files/useGetProductLinkedSourceFileFolders";
+import { ApiError } from "@/lib/api-error";
 import { AuditLog } from "@/types/audit-log";
 import type {
   CustomField,
@@ -168,6 +169,7 @@ export default function Page() {
     data,
     isPending: isLoading,
     isError,
+    error,
     refetch,
   } = useGetProductTabData(productId, "product-information");
   const { data: projectData } = useGetProjectById(
@@ -416,6 +418,7 @@ export default function Page() {
   }
 
   if (isError && !productData) {
+    if (error instanceof ApiError && error.status === 404) notFound();
     return (
       <div className="flex flex-1 p-5">
         <ErrorState

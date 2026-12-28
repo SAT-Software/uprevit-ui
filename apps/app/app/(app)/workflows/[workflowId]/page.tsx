@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAuth } from "react-oidc-context";
 import {
+  notFound,
   useParams,
   usePathname,
   useRouter,
@@ -47,6 +48,7 @@ import { WorkflowProductsTab } from "@/features/workspace/workflows/WorkflowProd
 import { WorkflowStatusBadge } from "@/features/workspace/workflows/WorkflowStatusBadge";
 import { WorkflowSummaryTab } from "@/features/workspace/workflows/WorkflowSummaryTab";
 import { useWorkflow } from "@/hooks/workflow/useWorkflows";
+import { ApiError } from "@/lib/api-error";
 
 const WORKFLOW_TABS = [
   "summary",
@@ -142,6 +144,7 @@ function WorkflowDetail() {
   }
 
   if (!workflow) {
+    if (error instanceof ApiError && error.status === 404) notFound();
     return (
       <div className="p-5">
         <div className={WORKSPACE_PANEL_CLASS}>

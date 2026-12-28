@@ -125,7 +125,7 @@ export function NotificationsBell() {
               return (
                 <GuardedLink
                   key={notification._id}
-                  href="/notifications"
+                  href={notification.link ?? "/notifications"}
                   title={notification.title}
                   onClick={() => setOpen(false)}
                   onNavigateAccepted={() => markOpened(notification)}
