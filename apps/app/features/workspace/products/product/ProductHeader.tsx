@@ -32,7 +32,10 @@ import { useUpdateProduct } from "@/hooks/product/useUpdateProduct";
 import { useUpdateProductTabData } from "@/hooks/product/useUpdateProductTabData";
 import { cn } from "@uprevit/ui/lib/utils";
 import type { Product, ProductStatus } from "@/types/product";
-import { ProductStatusBadge } from "@/components/common/ProductStatusBadge";
+import {
+  PRODUCT_STATUS_STYLES,
+  ProductStatusBadge,
+} from "@/components/common/ProductStatusBadge";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 import {
   PRODUCT_STATUS_LABELS,
@@ -110,11 +113,20 @@ const SEGMENT_CLASS =
 const SEGMENT_ITEM_CLASS =
   "flex h-full cursor-pointer items-center gap-[5px] px-[9px] text-label leading-4 font-medium whitespace-nowrap text-foreground outline-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:bg-surface-hover disabled:pointer-events-none disabled:opacity-50";
 
-const SEGMENT_STATUS_CLASS =
-  "flex h-full items-center gap-1.5 px-2.5 text-label leading-4 font-medium whitespace-nowrap";
-
 const INVERT_ACTION_CLASS =
   "flex h-7 cursor-pointer items-center gap-[5px] bg-invert bg-[linear-gradient(180deg,rgb(255_255_255/0.1),transparent)] px-2.5 text-label leading-4 font-medium whitespace-nowrap text-invert-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] outline-none transition-colors duration-150 ease-out hover:bg-invert/90 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none";
+
+function StatusLabel({ status }: { status: ProductStatus }) {
+  return (
+    <span className="flex h-full items-center gap-1.5 px-2.5 text-label leading-4 font-medium whitespace-nowrap text-foreground">
+      <span
+        aria-hidden
+        className={cn("size-1.5 shrink-0 rounded-full", PRODUCT_STATUS_STYLES[status].dot)}
+      />
+      {PRODUCT_STATUS_LABELS[status]}
+    </span>
+  );
+}
 
 const getVersionLifecycleNote = (version: ProductVersion) =>
   [
@@ -546,23 +558,16 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
           <TooltipTrigger asChild>
             <GuardedLink
               href={`/workflows/${activeWorkflow.id}`}
-              className={cn(INVERT_ACTION_CLASS, "rounded-sm border border-invert")}
+              className={cn(
+                SEGMENT_CLASS,
+                "items-center pr-2.5 text-label leading-4 font-medium whitespace-nowrap outline-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring",
+              )}
             >
-              <span
-                aria-hidden
-                className="size-1.5 shrink-0 rounded-full bg-stage-review ring-2 ring-stage-review/25"
-              />
-              {statusLabel}
-              <span className="text-caption text-invert-foreground/30">·</span>
-              <span className="text-caption text-invert-foreground/80 tabular-nums">
+              <StatusLabel status={status} />
+              <span className="flex items-center gap-[5px] text-muted-foreground tabular-nums">
                 {activeWorkflow.numberLabel}
+                <Icon icon={ArrowUpRight01Icon} size={12} strokeWidth={2} />
               </span>
-              <Icon
-                icon={ArrowUpRight01Icon}
-                size={12}
-                strokeWidth={2}
-                className="text-invert-foreground/60"
-              />
             </GuardedLink>
           </TooltipTrigger>
           <TooltipContent side="bottom" align="end">
@@ -597,10 +602,7 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
                   : "Move this version back to Draft"}
             </TooltipContent>
           </Tooltip>
-          <span className={cn(SEGMENT_STATUS_CLASS, "bg-info-soft text-info-strong")}>
-            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-stage-submitted" />
-            {statusLabel}
-          </span>
+          <StatusLabel status={status} />
         </div>
       );
     }
@@ -608,10 +610,7 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
     if (status === "released") {
       return (
         <div className={SEGMENT_CLASS}>
-          <span className={cn(SEGMENT_STATUS_CLASS, "border-r border-success/15 bg-success-soft text-success-strong")}>
-            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-stage-released" />
-            {statusLabel}
-          </span>
+          <StatusLabel status={status} />
           {capabilities?.canCreateVersion ? (
             <button
               type="button"
@@ -628,7 +627,11 @@ export function ProductHeader({ isExportLocked = false }: ProductHeaderProps) {
     }
 
     if (status === "obsolete") {
-      return <ProductStatusBadge status={status} className="h-7" />;
+      return (
+        <div className={SEGMENT_CLASS}>
+          <StatusLabel status={status} />
+        </div>
+      );
     }
 
     return (
