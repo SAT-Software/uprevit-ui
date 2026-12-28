@@ -1,6 +1,9 @@
 "use client";
 
-import { ErrorState } from "@/components/common/ErrorState";
+import {
+  ErrorState,
+  TABLE_BODY_STATE_MIN_HEIGHT,
+} from "@/components/common/ErrorState";
 import { EmptyState } from "@/components/common/EmptyState";
 import { formatDistanceToNowStrict } from "date-fns";
 import { ArrowRight01Icon, BellIcon } from "@hugeicons/core-free-icons";
@@ -26,48 +29,47 @@ function NotificationsListItem({
   onOpen: (notification: AppNotification) => void;
 }) {
   const isUnread = !notification.readAt;
-  const className = cn(
-    "group flex w-full items-start gap-3 px-4 py-3.5 text-start transition-colors hover:bg-accent/40",
-    isUnread && "bg-accent/20",
-  );
+  const className =
+    "group flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-start outline-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
   const content = (
     <>
-      <NotificationTypeIcon type={notification.type} className="mt-0.5 size-8" />
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
+      <NotificationTypeIcon type={notification.type} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span
           className={cn(
-            "text-sm leading-snug",
-            isUnread ? "font-medium text-foreground" : "text-foreground/80",
+            "text-body-s leading-[18px] break-words",
+            isUnread ? "font-medium text-foreground" : "text-fg-secondary",
           )}
         >
           {notification.title}
         </span>
         {notification.body ? (
-          <span className="text-sm leading-snug text-muted-foreground">
+          <span className="text-label leading-4 break-words text-muted-foreground">
             {notification.body}
           </span>
         ) : null}
         <time
           dateTime={notification.createdAt}
           title={formatToLocalDateTime(notification.createdAt)}
-          className="text-xs text-muted-foreground/80"
+          className="text-label leading-4 text-muted-foreground"
         >
           {formatDistanceToNowStrict(new Date(notification.createdAt), {
             addSuffix: true,
           })}
         </time>
       </span>
-      <span className="flex h-8 shrink-0 items-center gap-2">
+      <span className="flex h-7 shrink-0 items-center gap-2">
         {isUnread ? (
-          <span className="size-2 rounded-full bg-primary">
+          <span className="size-1.5 rounded-full bg-primary">
             <span className="sr-only">Unread</span>
           </span>
         ) : null}
         {notification.link ? (
           <Icon
             icon={ArrowRight01Icon}
-            size={16}
-            className="text-muted-foreground/50 transition-colors group-hover:text-foreground"
+            size={14}
+            strokeWidth={1.8}
+            className="text-icon transition-colors duration-150 ease-out group-hover:text-foreground"
           />
         ) : null}
       </span>
@@ -129,11 +131,11 @@ export function NotificationsList({ unread }: { unread: boolean }) {
 
   if (isPending) {
     return (
-      <div className="divide-y overflow-hidden rounded-xl border bg-background">
+      <div className="divide-y divide-separator">
         {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="flex items-start gap-3 px-4 py-3.5">
-            <Skeleton className="size-8 shrink-0 rounded-md" />
-            <div className="flex flex-1 flex-col gap-2">
+          <div key={index} className="flex items-start gap-3 px-4 py-3">
+            <Skeleton className="size-7 shrink-0 rounded-md" />
+            <div className="flex flex-1 flex-col gap-1.5 pt-0.5">
               <Skeleton className="h-3.5 w-3/5" />
               <Skeleton className="h-3 w-2/5" />
               <Skeleton className="h-2.5 w-16" />
@@ -148,10 +150,11 @@ export function NotificationsList({ unread }: { unread: boolean }) {
     return (
       <ErrorState
         variant="panel"
+        embedded
         icon={BellIcon}
         title="Failed to load notifications"
         onRetry={() => refetch()}
-        className="min-h-[17.5rem]"
+        className={TABLE_BODY_STATE_MIN_HEIGHT}
       />
     );
   }
@@ -159,6 +162,7 @@ export function NotificationsList({ unread }: { unread: boolean }) {
   if (notifications.length === 0) {
     return (
       <EmptyState
+        embedded
         icon={BellIcon}
         title={unread ? "No unread notifications" : "No notifications yet"}
         description={
@@ -166,14 +170,14 @@ export function NotificationsList({ unread }: { unread: boolean }) {
             ? "You're all caught up"
             : "Product team changes and reviews will show up here"
         }
-        className="min-h-[17.5rem]"
+        className={TABLE_BODY_STATE_MIN_HEIGHT}
       />
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="divide-y overflow-hidden rounded-xl border bg-background">
+    <>
+      <div className="divide-y divide-separator">
         {notifications.map((notification) => (
           <NotificationsListItem
             key={notification._id}
@@ -183,7 +187,7 @@ export function NotificationsList({ unread }: { unread: boolean }) {
         ))}
       </div>
       {isFetchNextPageError || isRefetchError ? (
-        <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 border-t border-separator px-4 py-3 text-label text-muted-foreground">
           <span>
             {isFetchNextPageError
               ? "Couldn't load more notifications."
@@ -194,18 +198,19 @@ export function NotificationsList({ unread }: { unread: boolean }) {
           )}
         </div>
       ) : hasNextPage ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="self-center"
-          disabled={isFetchingNextPage}
-          onClick={() => fetchNextPage()}
-        >
-          {isFetchingNextPage ? <Spinner /> : null}
-          Load more
-        </Button>
+        <div className="flex justify-center border-t border-separator px-4 py-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isFetchingNextPage}
+            onClick={() => fetchNextPage()}
+          >
+            {isFetchingNextPage ? <Spinner /> : null}
+            Load more
+          </Button>
+        </div>
       ) : null}
-    </div>
+    </>
   );
 }
