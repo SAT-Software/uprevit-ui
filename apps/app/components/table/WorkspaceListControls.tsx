@@ -71,7 +71,20 @@ const DEFAULT_FILTER_COLUMN: ListFilterColumn = {
   type: "text",
 };
 
-const getOperatorsForType = (type: ListFilterColumn["type"]) => {
+const TEXT_ONLY_OPERATORS = [
+  { value: "contains", label: "contains" },
+  { value: "not_contains", label: "does not contain" },
+  { value: "starts_with", label: "starts with" },
+  { value: "ends_with", label: "ends with" },
+];
+
+const isTextOnlyOperator = (operator: string) =>
+  TEXT_ONLY_OPERATORS.some((item) => item.value === operator);
+
+const getOperators = (
+  type: ListFilterColumn["type"],
+  currentOperator: string,
+) => {
   if (type === "number" || type === "date") {
     return [
       { value: "eq", label: "equals" },
@@ -93,13 +106,20 @@ const getOperatorsForType = (type: ListFilterColumn["type"]) => {
     ];
   }
 
+  if (type === "select") {
+    return [
+      { value: "eq", label: "equals" },
+      { value: "neq", label: "not equals" },
+      ...TEXT_ONLY_OPERATORS.filter((item) => item.value === currentOperator),
+      { value: "is_null", label: "is empty" },
+      { value: "is_not_null", label: "is not empty" },
+    ];
+  }
+
   return [
     { value: "eq", label: "equals" },
     { value: "neq", label: "not equals" },
-    { value: "contains", label: "contains" },
-    { value: "not_contains", label: "does not contain" },
-    { value: "starts_with", label: "starts with" },
-    { value: "ends_with", label: "ends with" },
+    ...TEXT_ONLY_OPERATORS,
     { value: "is_null", label: "is empty" },
     { value: "is_not_null", label: "is not empty" },
   ];
@@ -168,6 +188,55 @@ function DateFilterInput({
   );
 }
 
+function SelectFilterInput({
+  label,
+  value,
+  options,
+  emptyMessage = "No options available",
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: NonNullable<ListFilterColumn["options"]>;
+  emptyMessage?: string;
+  onChange: (value: string) => void;
+}) {
+  const items =
+    !value || options.some((option) => option.value === value)
+      ? options
+      : [...options, { value, label: value }];
+
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger
+        aria-label={`${label} value`}
+        className="h-7 w-auto min-w-[150px] grow rounded-sm text-label"
+      >
+        <SelectValue placeholder="Select value" />
+      </SelectTrigger>
+      <SelectContent style={selectContentStyle}>
+        {items.map((option) => (
+          <SelectItem
+            className="text-label"
+            key={option.value}
+            value={option.value}
+          >
+            {option.label}
+          </SelectItem>
+        ))}
+        {options.length === 0 && (
+          <p
+            role="status"
+            className="px-2 py-1.5 text-label text-muted-foreground"
+          >
+            {emptyMessage}
+          </p>
+        )}
+      </SelectContent>
+    </Select>
+  );
+}
+
 export function WorkspaceListControls({
   filters,
   filterColumns,
@@ -186,6 +255,10 @@ export function WorkspaceListControls({
     setPreviousFilters(filters);
     setDraftFilters(toDraftFilters(filters));
   }
+
+  const getColumnByName = (name: string) =>
+    filterColumns.find((column) => column.name === name) ??
+    DEFAULT_FILTER_COLUMN;
 
   const handleAddFilter = () => {
     setDraftFilters((current) => [
@@ -208,6 +281,13 @@ export function WorkspaceListControls({
         if (filter.id !== id) return filter;
         if (field === "field") {
           return { ...filter, field: value, operator: "", value: "" };
+        }
+        if (
+          field === "operator" &&
+          getColumnByName(filter.field).type === "select" &&
+          isTextOnlyOperator(filter.operator)
+        ) {
+          return { ...filter, operator: value, value: "" };
         }
         return { ...filter, [field]: value };
       }),
@@ -249,10 +329,6 @@ export function WorkspaceListControls({
     setOpen(false);
   };
 
-  const getColumnByName = (name: string) =>
-    filterColumns.find((column) => column.name === name) ??
-    DEFAULT_FILTER_COLUMN;
-
   const hasActiveFilters = filters.length > 0;
   const hasDraftFilters = draftFilters.length > 0;
 
@@ -288,7 +364,7 @@ export function WorkspaceListControls({
           <TooltipContent>{tooltip}</TooltipContent>
         </Tooltip>
         <DropdownMenuContent
-          className="w-auto min-w-[340px] rounded-xl border border-border bg-popover p-0 shadow-lg"
+          className="w-auto max-w-[calc(100vw-1rem)] min-w-[min(340px,calc(100vw-1rem))] rounded-xl border border-border bg-popover p-0 shadow-lg"
           align={align}
         >
           {!hasDraftFilters ? (
@@ -304,7 +380,10 @@ export function WorkspaceListControls({
             <div className="space-y-2 p-3">
               {draftFilters.map((filter) => {
                 const selectedColumn = getColumnByName(filter.field);
-                const operators = getOperatorsForType(selectedColumn.type);
+                const operators = getOperators(
+                  selectedColumn.type,
+                  filter.operator,
+                );
                 const showValueInput = !["is_null", "is_not_null"].includes(
                   filter.operator,
                 );
@@ -312,7 +391,7 @@ export function WorkspaceListControls({
                 return (
                   <div
                     key={filter.id}
-                    className="flex items-center gap-1.5 text-label"
+                    className="flex items-center gap-1.5 text-label max-sm:flex-wrap"
                   >
                     <Select
                       value={filter.field}
@@ -342,7 +421,7 @@ export function WorkspaceListControls({
                         handleFilterChange(filter.id, "operator", value)
                       }
                     >
-                      <SelectTrigger className="h-7 min-w-[110px] rounded-sm text-label">
+                      <SelectTrigger className="h-7 min-w-[110px] rounded-sm text-label max-sm:w-auto max-sm:grow">
                         <SelectValue placeholder="Condition" />
                       </SelectTrigger>
                       <SelectContent style={selectContentStyle}>
@@ -365,6 +444,18 @@ export function WorkspaceListControls({
                           handleFilterChange(filter.id, "value", value)
                         }
                       />
+                    ) : showValueInput &&
+                      selectedColumn.type === "select" &&
+                      !isTextOnlyOperator(filter.operator) ? (
+                      <SelectFilterInput
+                        label={selectedColumn.label}
+                        value={filter.value}
+                        options={selectedColumn.options ?? []}
+                        emptyMessage={selectedColumn.emptyOptionsMessage}
+                        onChange={(value) =>
+                          handleFilterChange(filter.id, "value", value)
+                        }
+                      />
                     ) : showValueInput ? (
                       <Input
                         type={
@@ -379,7 +470,7 @@ export function WorkspaceListControls({
                             event.target.value,
                           )
                         }
-                        className="h-7 min-w-[130px] grow rounded-sm text-label"
+                        className="h-7 min-w-[130px] grow rounded-sm text-label max-sm:w-auto"
                       />
                     ) : null}
 

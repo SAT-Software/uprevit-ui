@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 
 export const WORKSPACE_LIST_LIMIT = 10;
 
@@ -43,7 +43,9 @@ export type ListQueryParams = {
 export type ListFilterColumn = {
   name: string;
   label: string;
-  type: "text" | "number" | "date" | "boolean";
+  type: "text" | "number" | "date" | "boolean" | "select";
+  options?: { value: string; label: ReactNode }[];
+  emptyOptionsMessage?: string;
 };
 
 type UseWorkspaceListQueryOptions = {
