@@ -33,17 +33,24 @@ import {
 import { ProductOwnerCell } from "@/features/workspace/products/ProductMemberAvatar";
 import type { ProductListItem } from "@/features/workspace/products/productListItem";
 import UpdateProductDialog from "@/features/workspace/products/UpdateProductDialog";
-import { ProductStageBadge } from "@/components/common/ProductStageBadge";
+import {
+  ProductStageBadge,
+  ProductStageMark,
+} from "@/components/common/ProductStageBadge";
+import { ProductStatusBadge } from "@/components/common/ProductStatusBadge";
 import { PRODUCT_STAGE_HINT, PRODUCT_STATUS_HINT } from "@/utils/product/product-stage";
 import { useGetAllBookmarkedProducts } from "@/hooks/product/useGetAllBookmarkedProducts";
 import { useGetAllProducts } from "@/hooks/product/useGetAllProducts";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
+import { useProductStages } from "@/hooks/workspace/useProductStages";
 import {
   type ListFilter,
   type ListFilterColumn,
   useWorkspaceListQuery,
 } from "@/lib/workspace-list-query";
+import type { ProductStatus } from "@/types/product";
 import { pluralize } from "@/utils/pluralize";
+import { PRODUCT_STATUS_LABELS } from "@/utils/product/product-lifecycle";
 import {
   Alert02Icon,
   ArchiveIcon,
@@ -117,8 +124,18 @@ const PRODUCT_FILTER_COLUMNS: ListFilterColumn[] = [
   { name: "project_name", label: "Project", type: "text" },
   { name: "department_name", label: "Department", type: "text" },
   { name: "owner_name", label: "Owner", type: "text" },
-  { name: "status", label: "Status", type: "text" },
-  { name: "stage", label: "Stage", type: "text" },
+  {
+    name: "status",
+    label: "Status",
+    type: "select",
+    options: (Object.keys(PRODUCT_STATUS_LABELS) as ProductStatus[]).map(
+      (status) => ({
+        value: status,
+        label: <ProductStatusBadge status={status} className="py-px" />,
+      }),
+    ),
+  },
+  { name: "stage", label: "Stage", type: "select" },
   { name: "version", label: "Version", type: "number" },
   { name: "complete_count", label: "Progress", type: "number" },
   { name: "createdBy", label: "Created By", type: "text" },
@@ -192,6 +209,32 @@ export default function ProductsPage() {
     allowedSortFields: PRODUCT_SORT_FIELDS,
     filterColumns: PRODUCT_FILTER_COLUMNS,
   });
+
+  const {
+    stages,
+    isPending: isStagesPending,
+    isLoadingError: isStagesError,
+  } = useProductStages();
+  const filterColumns = useMemo(
+    () =>
+      PRODUCT_FILTER_COLUMNS.map((column) =>
+        column.name === "stage"
+          ? {
+              ...column,
+              options: stages.map((stage) => ({
+                value: stage.name,
+                label: <ProductStageMark name={stage.name} color={stage.color} />,
+              })),
+              emptyOptionsMessage: isStagesPending
+                ? "Loading stages…"
+                : isStagesError
+                  ? "Couldn't load stages"
+                  : "No stages in this workspace",
+            }
+          : column,
+      ),
+    [stages, isStagesPending, isStagesError],
+  );
 
   const mergedFilters = useMemo<ListFilter[]>(() => {
     const base = listState.query.filters;
@@ -843,7 +886,7 @@ export default function ProductsPage() {
               {!isError && (
                 <WorkspaceListControls
                   filters={listState.query.filters}
-                  filterColumns={PRODUCT_FILTER_COLUMNS}
+                  filterColumns={filterColumns}
                   onApplyFilters={listState.setFilters}
                   onClearFilters={listState.clearFilters}
                   tooltip="Filter products"
