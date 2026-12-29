@@ -10,6 +10,7 @@ import { WorkspaceAccessRemovedScreen } from "@/components/common/WorkspaceAcces
 import { useGetUser } from "@/hooks/user/useGetUser";
 import { AppEntryLanding } from "@/components/common/AppEntryLanding";
 import { getProfileValue } from "@/utils/authProfile";
+import { getReturnPath } from "@/utils/authReturnPath";
 import { isWorkspaceAccessFrozenError } from "@/utils/workspaceAccessErrors";
 
 export default function AppEntryPage() {
@@ -83,5 +84,12 @@ export default function AppEntryPage() {
     return <AppLoadingScreen ariaLabel="Preparing your workspace" />;
   }
 
-  return <AppEntryLanding onSignIn={() => auth.signinRedirect()} />;
+  const handleSignIn = () => {
+    const returnTo = getReturnPath({
+      returnTo: new URLSearchParams(window.location.search).get("returnTo"),
+    });
+    return auth.signinRedirect({ state: returnTo ? { returnTo } : undefined });
+  };
+
+  return <AppEntryLanding onSignIn={handleSignIn} />;
 }

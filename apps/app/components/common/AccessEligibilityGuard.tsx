@@ -40,7 +40,8 @@ export function AccessEligibilityGuard({
     if (auth.isLoading || isAccessFrozen) return;
 
     if (!auth.isAuthenticated || !auth.user?.profile) {
-      router.replace("/");
+      const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      router.replace(`/?returnTo=${encodeURIComponent(returnTo)}`);
       return;
     }
 
