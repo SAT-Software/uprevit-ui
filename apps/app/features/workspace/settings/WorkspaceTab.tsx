@@ -37,13 +37,10 @@ import {
   SettingsFieldRow,
   getInitials,
 } from "./SettingsPrimitives";
-import { ProductStagesCard } from "./ProductStagesCard";
-import { SupportSettingsCard } from "./SupportSettingsCard";
 import {
   SETTINGS_IMAGE_ACCEPT,
   useSettingsImageUpload,
 } from "./useSettingsImageUpload";
-import { WorkflowSettingsCard } from "./WorkflowSettingsCard";
 
 const WORKSPACE_DESCRIPTION_MAX_LENGTH = 220;
 
@@ -121,7 +118,7 @@ function WorkspaceForm({ workspace, readOnly }: { workspace: Workspace; readOnly
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="contents">
       <fieldset disabled={isPending} className="contents">
-      <SettingsCard className="flex-1">
+      <SettingsCard>
         <SettingsCardHeader title="Workspace details" />
 
         <SettingsFieldRow
@@ -296,15 +293,7 @@ function WorkspaceTab() {
   const workspace = data?.workspace;
 
   if (isPending) {
-    return (
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-        <Skeleton className="h-[460px] flex-1 rounded-xl" />
-        <div className="flex w-full flex-col gap-4 lg:w-[392px]">
-          <Skeleton className="h-44 rounded-xl" />
-          <Skeleton className="h-40 rounded-xl" />
-        </div>
-      </div>
-    );
+    return <Skeleton className="h-[460px] rounded-xl" />;
   }
 
   if ((error && !data) || !workspace) {
@@ -318,14 +307,7 @@ function WorkspaceTab() {
   }
 
   return (
-    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <WorkspaceForm key={workspace._id} workspace={workspace} readOnly={!canManageWorkspace} />
-      <fieldset disabled={!canManageWorkspace} className="flex w-full min-w-0 shrink-0 flex-col gap-4 lg:w-98">
-        <WorkflowSettingsCard workspace={workspace} readOnly={!canManageWorkspace} />
-        <ProductStagesCard key={workspace.productStagesRevision ?? 0} workspace={workspace} readOnly={!canManageWorkspace} />
-        <SupportSettingsCard workspace={workspace} />
-      </fieldset>
-    </div>
+    <WorkspaceForm key={workspace._id} workspace={workspace} readOnly={!canManageWorkspace} />
   );
 }
 
