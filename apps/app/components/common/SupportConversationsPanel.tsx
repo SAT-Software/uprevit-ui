@@ -8,6 +8,7 @@ import {
   ArrowLeft01Icon,
   Bug01Icon,
   Cancel01Icon,
+  CommandIcon,
   Idea01Icon,
   Message01Icon,
   MessageMultiple01Icon,
@@ -327,7 +328,16 @@ export function SupportTicketThread({
               <span className="flex items-center gap-1.5 text-label leading-[14px] text-muted-foreground">
                 Press
                 <KbdGroup>
-                  <Kbd>{macKeys ? "⌘" : "Ctrl"}</Kbd>
+                  <Kbd>
+                    {macKeys ? (
+                      <>
+                        <Icon icon={CommandIcon} className="size-2.5" />
+                        <span className="sr-only">Command</span>
+                      </>
+                    ) : (
+                      "Ctrl"
+                    )}
+                  </Kbd>
                   <Kbd>{macKeys ? "↵" : "Enter"}</Kbd>
                 </KbdGroup>
                 to send
