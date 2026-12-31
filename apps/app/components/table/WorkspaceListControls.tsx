@@ -364,7 +364,7 @@ export function WorkspaceListControls({
           <TooltipContent>{tooltip}</TooltipContent>
         </Tooltip>
         <DropdownMenuContent
-          className="w-auto max-w-[calc(100vw-1rem)] min-w-[min(340px,calc(100vw-1rem))] rounded-xl border border-border bg-popover p-0 shadow-lg"
+          className="w-auto max-w-[calc(100vw-1rem)] min-w-[min(340px,calc(100vw-1rem))] p-0"
           align={align}
         >
           {!hasDraftFilters ? (
