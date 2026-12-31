@@ -27,12 +27,10 @@ export function isInvoicePaymentDue(
   invoice: Pick<ChargebeeInvoice, "status" | "amountDue">,
 ): boolean {
   return (
-    invoice.status === "payment_due" ||
-    invoice.status === "not_paid" ||
-    (invoice.amountDue > 0 &&
-      invoice.status !== "paid" &&
-      invoice.status !== "voided" &&
-      invoice.status !== "pending")
+    invoice.amountDue > 0 &&
+    invoice.status !== "paid" &&
+    invoice.status !== "voided" &&
+    invoice.status !== "pending"
   );
 }
 
@@ -40,7 +38,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 type InvoiceDueFields = Pick<ChargebeeInvoice, "status" | "date" | "dueDate" | "amountDue">;
 
-function getInvoiceDeadline(invoice: InvoiceDueFields, netTermDays = 0) {
+export function getInvoiceDeadline(invoice: InvoiceDueFields, netTermDays = 0) {
   const dueMs = invoice.dueDate ? new Date(invoice.dueDate).getTime() : NaN;
   const termMs = invoice.date
     ? new Date(invoice.date).getTime() + netTermDays * DAY_MS
@@ -55,7 +53,6 @@ export function isInvoiceOverdue(
   netTermDays = 0,
 ): boolean {
   if (!isInvoicePaymentDue(invoice)) return false;
-  if (invoice.status === "not_paid") return true;
   const deadline = getInvoiceDeadline(invoice, netTermDays);
   return deadline !== null && deadline < now;
 }
@@ -63,7 +60,7 @@ export function isInvoiceOverdue(
 export function getInvoiceStatusDisplay(
   invoice: InvoiceDueFields,
   now = Date.now(),
-  netTermDays = 0,
+  netTermDays?: number,
 ): {
   label: string;
   tone: InvoiceStatusTone;
@@ -71,7 +68,7 @@ export function getInvoiceStatusDisplay(
   if (invoice.status === "paid") {
     return { label: "Paid", tone: "success" };
   }
-  if (isInvoiceOverdue(invoice, now, netTermDays)) {
+  if (netTermDays != null && isInvoiceOverdue(invoice, now, netTermDays)) {
     return { label: "Past due", tone: "destructive" };
   }
   if (isInvoicePaymentDue(invoice)) {
@@ -92,8 +89,8 @@ export function getDueInvoicesSummary(
   const dueInvoices = invoices
     .filter(isInvoicePaymentDue)
     .sort((a, b) => {
-      const aTime = new Date(a.dueDate ?? a.date ?? 0).getTime();
-      const bTime = new Date(b.dueDate ?? b.date ?? 0).getTime();
+      const aTime = getInvoiceDeadline(a, netTermDays) ?? Infinity;
+      const bTime = getInvoiceDeadline(b, netTermDays) ?? Infinity;
       return aTime - bTime;
     });
 
@@ -101,8 +98,8 @@ export function getDueInvoicesSummary(
     isInvoiceOverdue(invoice, now, netTermDays),
   );
   const overdueCount = overdueInvoices.length;
-  const isPastDue = accountPastDue || overdueCount > 0;
-  const hasDue = accountPastDue || dueInvoices.length > 0;
+  const isPastDue = overdueCount > 0 || (invoices.length === 0 && accountPastDue);
+  const hasDue = isPastDue || dueInvoices.length > 0;
   const shownInvoices = overdueCount > 0 ? overdueInvoices : dueInvoices;
   const currencies = new Set(
     shownInvoices.map((invoice) => invoice.currencyCode ?? "USD"),

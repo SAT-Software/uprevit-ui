@@ -34,6 +34,7 @@ import { useGetPlatformBillingInvoice } from "@/hooks/platform-admin/useGetPlatf
 import type { ChargebeeBillingAddress } from "@/types/billing";
 import {
   formatBillingMoney,
+  getInvoiceDeadline,
   getInvoiceStatusDisplay,
 } from "@/utils/billingFormat";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
@@ -161,6 +162,7 @@ function BillingInvoiceDetail({
 
   const currencyCode = invoice.currencyCode;
   const money = (amount: number) => formatBillingMoney(amount, currencyCode);
+  const deadline = netTermDays == null ? null : getInvoiceDeadline(invoice, netTermDays);
   const statusDisplay = getInvoiceStatusDisplay(invoice, now, netTermDays);
   const address = invoice.billingAddress
     ? formatBillingAddress(invoice.billingAddress)
@@ -168,7 +170,7 @@ function BillingInvoiceDetail({
   const amountDuePositive = invoice.amountDue > 0;
   const meta = [
     invoice.date ? `Issued ${formatToLocalDate(invoice.date)}` : null,
-    invoice.dueDate ? `Due ${formatToLocalDate(invoice.dueDate)}` : null,
+    deadline ? `Due ${formatToLocalDate(new Date(deadline).toISOString())}` : null,
   ].filter(Boolean);
 
   return (

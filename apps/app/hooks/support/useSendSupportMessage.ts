@@ -70,11 +70,11 @@ async function uploadSupportImage(file: File, accessToken: string, checkCurrent:
   return result.id;
 }
 
-function composeSupportMessage(draft: SupportDraft, attachmentIds: string[]) {
+function composeSupportMessage(draft: SupportDraft, attachmentIds: string[], ticketNumber: string) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? window.location.origin;
   const title = draft.title.trim();
   const lines = [
-    `[${CATEGORY_LABELS[draft.category]}]${title ? ` ${title}` : ""}`,
+    `[${ticketNumber}] [${CATEGORY_LABELS[draft.category]}]${title ? ` ${title}` : ""}`,
     "",
     draft.message.trim(),
   ];
@@ -126,11 +126,17 @@ export function useSendSupportMessage(config: SupportConfig | undefined) {
         attachmentIds.push(attachmentId);
       }
 
+      const reservation = await fetch("/api/support/ticket-numbers", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!reservation.ok) throw await getResponseError(reservation, "Could not start a support conversation.");
+      const { result } = (await reservation.json()) as { result: { number: string } };
       let response;
       checkCurrent();
       try {
         response = await getConversations().sendMessage(
-          composeSupportMessage(draft, attachmentIds),
+          composeSupportMessage(draft, attachmentIds, result.number),
           { name: draft.name.trim(), email: draft.email.trim() },
           true,
         );
@@ -145,7 +151,7 @@ export function useSendSupportMessage(config: SupportConfig | undefined) {
         throw new Error("Support is unavailable right now. Please try again in a moment.");
       }
 
-      return response;
+      return result.number;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["support", "tickets"] });

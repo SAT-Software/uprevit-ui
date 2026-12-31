@@ -12,9 +12,10 @@ import {
   SettingsDotChip,
 } from "@/features/workspace/settings/SettingsPrimitives";
 import { useGetBillingChargebee } from "@/hooks/billing/useGetBillingChargebee";
+import { useGetUser } from "@/hooks/user/useGetUser";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import type { ChargebeeInvoice } from "@/types/billing";
-import { getDueInvoicesSummary } from "@/utils/billingFormat";
+import { getDueInvoicesSummary, getInvoiceDeadline } from "@/utils/billingFormat";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 
 export function DueInvoiceBanner({
@@ -42,9 +43,8 @@ export function DueInvoiceBanner({
   if (!hasDue) return null;
 
   const isSingle = dueInvoices.length === 1 && primaryInvoice !== null;
-  const dueDateLabel = primaryInvoice?.dueDate
-    ? formatToLocalDate(primaryInvoice.dueDate)
-    : null;
+  const deadline = primaryInvoice && getInvoiceDeadline(primaryInvoice, netTermDays);
+  const dueDateLabel = deadline ? formatToLocalDate(new Date(deadline).toISOString()) : null;
 
   const badgeLabel = isPastDue ? "Past due" : "Payment due";
   const badgeTone = isPastDue ? "destructive" : "warning";
@@ -116,14 +116,17 @@ export function DueInvoiceBanner({
 
 export function DashboardDueInvoiceNotice() {
   const { isManager } = useWorkspaceAccess();
-  const { data } = useGetBillingChargebee({ enabled: isManager });
+  const member = useGetUser();
+  const canView = isManager && member.isSuccess && member.data.user?.isManager === true;
+  const billing = useGetBillingChargebee({ enabled: canView });
+  const data = billing.data;
 
-  if (!isManager || !data) return null;
+  if (!canView || !billing.isSuccess || !data || data.invoiceError) return null;
 
   return (
     <DueInvoiceBanner
       invoices={data.invoices}
-      accountPastDue={data.account.pastDue}
+      accountPastDue={false}
       netTermDays={data.account.netTermDays}
       variant="dashboard"
     />
