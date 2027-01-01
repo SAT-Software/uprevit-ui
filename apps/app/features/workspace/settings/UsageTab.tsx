@@ -183,6 +183,7 @@ export function BillingCycleProgress({
   className?: string;
 }) {
   const [now] = useState(() => Date.now());
+  const [tooltipOpen, setTooltipOpen] = useState(false);
   const startMs = new Date(start).getTime();
   const endMs = new Date(end).getTime();
 
@@ -203,11 +204,12 @@ export function BillingCycleProgress({
   const label = `Billing cycle: ${formatToLocalDate(start)} – ${formatToLocalDate(end)}. Day ${elapsedDays} of ${totalDays}.`;
 
   return (
-    <Tooltip>
+    <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
       <TooltipTrigger asChild>
-        <div
-          tabIndex={0}
+        <button
+          type="button"
           aria-label={label}
+          onClick={() => setTooltipOpen((open) => !open)}
           className={cn(
             "group relative flex size-9 shrink-0 cursor-default items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring",
             className,
@@ -244,7 +246,7 @@ export function BillingCycleProgress({
             strokeWidth={1.8}
             className="absolute text-icon transition-colors duration-150 ease-out group-hover:text-foreground group-focus-visible:text-foreground"
           />
-        </div>
+        </button>
       </TooltipTrigger>
       <TooltipContent
         side="bottom"

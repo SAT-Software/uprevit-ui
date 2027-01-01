@@ -127,11 +127,12 @@ export function ProductStagesCard({ workspace, readOnly }: { workspace: Workspac
   const availableColors = PRODUCT_STAGE_COLORS.filter(
     (color) => !usedStageColors.includes(color.toLowerCase()),
   );
+  const allowColorReuse = availableColors.length === 0;
   const effectiveNewColor =
-    newColor && !usedStageColors.includes(newColor.toLowerCase())
+    newColor &&
+    (allowColorReuse || !usedStageColors.includes(newColor.toLowerCase()))
       ? newColor
       : (availableColors[0] ?? DEFAULT_PRODUCT_STAGE_COLOR);
-  const noAvailableColor = availableColors.length === 0;
 
   const save = (productStages: ProductStage[], onSuccess?: () => void) =>
     updateWorkspace(
@@ -165,7 +166,7 @@ export function ProductStagesCard({ workspace, readOnly }: { workspace: Workspac
 
   const addStage = () => {
     const name = newName.trim();
-    if (!name || noAvailableColor) return;
+    if (!name) return;
     save([...stages, { name, color: effectiveNewColor }], () => {
       setNewName("");
       setNewColor("");
@@ -231,8 +232,8 @@ export function ProductStagesCard({ workspace, readOnly }: { workspace: Workspac
           >
             <StageColorPicker
               color={effectiveNewColor}
-              disabled={disabled || atLimit || noAvailableColor}
-              usedColors={usedStageColors}
+              disabled={disabled || atLimit}
+              usedColors={allowColorReuse ? [] : usedStageColors}
               onChange={setNewColor}
             />
             <Input
@@ -240,20 +241,18 @@ export function ProductStagesCard({ workspace, readOnly }: { workspace: Workspac
               placeholder={
                 atLimit
                   ? `Up to ${PRODUCT_STAGE_LIMIT} stages`
-                  : noAvailableColor
-                    ? "All colours are in use"
-                    : "New stage, e.g. With notified body"
+                  : "New stage, e.g. With notified body"
               }
               value={newName}
               maxLength={PRODUCT_STAGE_NAME_MAX_LENGTH}
-              disabled={disabled || atLimit || noAvailableColor}
+              disabled={disabled || atLimit}
               onChange={(event) => setNewName(event.target.value)}
               className={cn(SETTINGS_INPUT_CLASS, "h-8 min-w-0 flex-1")}
             />
             <Button
               type="submit"
               variant="outline"
-              disabled={disabled || atLimit || noAvailableColor || !newName.trim()}
+              disabled={disabled || atLimit || !newName.trim()}
               className={SETTINGS_BUTTON_CLASS}
             >
               <Icon icon={PlusSignIcon} size={14} strokeWidth={1.9} />

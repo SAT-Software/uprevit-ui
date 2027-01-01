@@ -311,7 +311,7 @@ function SettingsPage() {
     .filter((group) => group.items.length > 0);
 
   const renderTab = () => {
-    switch (tabValue) {
+    switch (activeTab) {
       case "profile":
         return <ProfileTab />;
       case "workspace":
