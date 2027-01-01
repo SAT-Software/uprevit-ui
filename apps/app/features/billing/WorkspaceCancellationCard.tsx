@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CalendarRemove01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Dialog } from "@uprevit/ui/components/ui/dialog";
 import { AppDialogContent } from "@uprevit/ui/components/common/app-dialog";
@@ -10,6 +11,7 @@ import type { BillingAccountChargebee, WorkspaceCancellation } from "@/types/bil
 import { formatToLocalDateTime } from "@/utils/formatDateAndTimeLocal";
 import {
   SETTINGS_BUTTON_CLASS,
+  SETTINGS_FOOTER_BUTTON_CLASS,
   SettingsCard,
   SettingsCardFooter,
   SettingsCardHeader,
@@ -69,7 +71,17 @@ export function WorkspaceCancellationCard({
   return (
     <SettingsCard className={className}>
       <SettingsCardHeader
-        title="Cancel subscription"
+        title={
+          <span className="flex items-center gap-2.5">
+            <Icon
+              icon={CalendarRemove01Icon}
+              size={18}
+              strokeWidth={1.8}
+              className="text-destructive"
+            />
+            Cancel subscription
+          </span>
+        }
         aside={
           cancellation ? (
             <SettingsDotChip tone={ended ? "neutral" : "warning"}>
@@ -78,7 +90,7 @@ export function WorkspaceCancellationCard({
           ) : undefined
         }
       />
-      <p className="px-5 py-4 text-body-s text-muted-foreground">
+      <p className="px-5 py-4 text-body-s leading-5 text-muted-foreground">
         {cancellation
           ? ended
             ? `Access stopped on ${formatToLocalDateTime(cancellation.endsAt)}. ${EXPORT_NOTE}`
@@ -97,8 +109,8 @@ export function WorkspaceCancellationCard({
             </Button>
           ) : (
             <Button
-              variant="outline"
-              className={SETTINGS_BUTTON_CLASS}
+              variant="destructive"
+              className={SETTINGS_FOOTER_BUTTON_CLASS}
               onClick={() => setConfirming(true)}
             >
               Cancel subscription

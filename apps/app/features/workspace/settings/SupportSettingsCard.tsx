@@ -12,12 +12,8 @@ export function SupportSettingsCard({ workspace }: { workspace: Workspace }) {
 
   return (
     <SettingsCard>
-      <SettingsCardHeader
-        title="Support & diagnostics"
-        aside="Privacy"
-        className="px-[18px]"
-      />
-      <div className="flex items-start justify-between gap-4 px-[18px] py-4">
+      <SettingsCardHeader title="Support & diagnostics" />
+      <div className="flex items-start justify-between gap-6 px-5 py-4">
         <div className="flex flex-col gap-1">
           <label
             htmlFor="support-replay-enabled"

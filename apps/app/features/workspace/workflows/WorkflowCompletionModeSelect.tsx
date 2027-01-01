@@ -13,11 +13,13 @@ export function WorkflowCompletionModeSelect({
   value,
   disabled,
   onValueChange,
+  showDescription = true,
 }: {
   id?: string;
   value: WorkflowCompletionMode;
   disabled?: boolean;
   onValueChange: (value: WorkflowCompletionMode) => void;
+  showDescription?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -37,13 +39,15 @@ export function WorkflowCompletionModeSelect({
           ))}
         </SelectContent>
       </Select>
-      <p className="text-label leading-4 text-muted-foreground">
-        {
-          WORKFLOW_COMPLETION_MODE_OPTIONS.find(
-            (option) => option.value === value,
-          )?.description
-        }
-      </p>
+      {showDescription ? (
+        <p className="text-label leading-4 text-muted-foreground">
+          {
+            WORKFLOW_COMPLETION_MODE_OPTIONS.find(
+              (option) => option.value === value,
+            )?.description
+          }
+        </p>
+      ) : null}
     </div>
   );
 }

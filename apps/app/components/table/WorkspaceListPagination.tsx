@@ -27,6 +27,7 @@ type WorkspaceListPaginationProps = {
   onPageChange: (page: number) => void;
   itemLabel?: { singular: string; plural: string };
   className?: string;
+  compact?: boolean;
 };
 
 function getPageItems(
@@ -54,6 +55,7 @@ export function WorkspaceListPagination({
   onPageChange,
   itemLabel = { singular: "item", plural: "items" },
   className,
+  compact = false,
 }: WorkspaceListPaginationProps) {
   const currentPage = pagination?.currentPage ?? 1;
   const totalPages = Math.max(pagination?.totalPages ?? 1, 1);
@@ -63,6 +65,57 @@ export function WorkspaceListPagination({
   const end = Math.min(currentPage * limit, totalCount);
   const canPrevious = currentPage > 1;
   const canNext = currentPage < totalPages;
+
+  if (compact) {
+    return (
+      <div
+        className={cn(
+          "flex h-[50px] w-full items-center justify-between gap-3 border-t border-separator px-4",
+          className,
+        )}
+      >
+        <p
+          className="text-label whitespace-nowrap leading-4 text-muted-foreground"
+          aria-live="polite"
+        >
+          Showing{" "}
+          <span className="tabular-nums">
+            {start}–{end}
+          </span>{" "}
+          of{" "}
+          <span className="tabular-nums">
+            {totalCount} {totalCount === 1 ? itemLabel.singular : itemLabel.plural}
+          </span>
+        </p>
+        <div className="flex items-center gap-2">
+          <span className="text-label leading-4 text-muted-foreground">
+            Page <span className="tabular-nums">{currentPage}</span> of{" "}
+            <span className="tabular-nums">{totalPages}</span>
+          </span>
+          <Button
+            variant="outline"
+            size="icon-xs"
+            className="size-7 rounded-sm border-border bg-card p-0 text-icon shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover hover:text-foreground disabled:opacity-50"
+            onClick={() => onPageChange(currentPage - 1)}
+            disabled={!canPrevious}
+            aria-label="Go to previous page"
+          >
+            <Icon icon={ArrowLeft01Icon} size={14} strokeWidth={1.8} />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon-xs"
+            className="size-7 rounded-sm border-border bg-card p-0 text-fg-secondary shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover hover:text-foreground disabled:opacity-50"
+            onClick={() => onPageChange(currentPage + 1)}
+            disabled={!canNext}
+            aria-label="Go to next page"
+          >
+            <Icon icon={ArrowRight01Icon} size={14} strokeWidth={1.8} />
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

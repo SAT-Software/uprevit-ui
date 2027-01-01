@@ -24,7 +24,6 @@ import { ErrorState } from "@/components/common/ErrorState";
 import { PanelState } from "@/components/common/PanelState";
 import { DialogMarkInvoicePaid } from "@/features/platform-admin/DialogMarkInvoicePaid";
 import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
-import { ProductPageHeader } from "@/features/workspace/products/product/ProductTabPrimitives";
 import { useDownloadBillingInvoice } from "@/hooks/billing/useDownloadBillingInvoice";
 import { useGetBillingChargebee } from "@/hooks/billing/useGetBillingChargebee";
 import { useGetBillingInvoice } from "@/hooks/billing/useGetBillingInvoice";
@@ -175,18 +174,28 @@ function BillingInvoiceDetail({
 
   return (
     <div className="flex flex-col">
-      <ProductPageHeader
-        title={
-          <span className="flex flex-wrap items-center gap-2.5">
-            Invoice {invoice.id}
-            <SettingsDotChip tone={statusDisplay.tone}>
-              {statusDisplay.label}
-            </SettingsDotChip>
-          </span>
-        }
-        description={meta.length ? meta.join(" · ") : undefined}
-        actions={
-          <>
+      <header className="relative shrink-0 overflow-hidden border-b border-separator px-5 pt-5 pb-4">
+        <div
+          aria-hidden
+          className="tile-dots pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_55%)]"
+        />
+        <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8">
+          <div className="flex min-w-0 flex-col gap-[5px]">
+            <h1 className="font-ui text-h3 leading-[34px] font-medium tracking-[-0.03em] text-foreground">
+              <span className="flex flex-wrap items-center gap-2.5">
+                Invoice {invoice.id}
+                <SettingsDotChip tone={statusDisplay.tone}>
+                  {statusDisplay.label}
+                </SettingsDotChip>
+              </span>
+            </h1>
+            {meta.length ? (
+              <p className="text-[14.5px] leading-5 text-muted-foreground">
+                {meta.join(" · ")}
+              </p>
+            ) : null}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
             {isPlatformAdmin && amountDuePositive ? (
               <DialogMarkInvoicePaid
                 workspaceId={workspaceId}
@@ -198,7 +207,10 @@ function BillingInvoiceDetail({
               type="button"
               onClick={handleDownload}
               disabled={downloadInvoice.isPending}
-              className={cn(PRIMARY_CTA_CLASS, "gap-1.5")}
+              className={cn(
+                PRIMARY_CTA_CLASS,
+                "gap-[7px] rounded-sm px-[14px]",
+              )}
             >
               {downloadInvoice.isPending ? (
                 <Spinner className="size-3.5" />
@@ -207,18 +219,18 @@ function BillingInvoiceDetail({
               )}
               Download PDF
             </Button>
-          </>
-        }
-      />
+          </div>
+        </div>
+      </header>
 
       <div className="flex flex-col gap-5 p-5">
         <SettingsCard>
           <SettingsCardHeader
-            className="py-3.5"
+            className="py-[14px]"
             title={
               <>
                 Line items
-                <span className="rounded-sm bg-muted px-1.5 py-px text-caption font-medium text-muted-foreground tabular-nums dark:bg-surface-3">
+                <span className="inline-flex h-5 items-center rounded-tile bg-muted px-1.5 text-caption leading-[14px] font-medium text-muted-foreground tabular-nums dark:bg-surface-3">
                   {invoice.lineItems.length}
                 </span>
               </>
@@ -354,7 +366,7 @@ function BillingInvoiceDetail({
               </span>
               <span
                 className={cn(
-                  "font-sans text-[22px] leading-7 font-semibold tracking-[-0.025em] tabular-nums",
+                  "font-ui text-[22px] leading-7 font-semibold tracking-[-0.025em] tabular-nums",
                   amountDuePositive ? "text-destructive" : "text-foreground",
                 )}
               >

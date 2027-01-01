@@ -119,12 +119,14 @@ function WorkspaceForm({ workspace, readOnly }: { workspace: Workspace; readOnly
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="contents">
       <fieldset disabled={isPending} className="contents">
       <SettingsCard>
-        <SettingsCardHeader title="Workspace details" />
+        <SettingsCardHeader
+          title="Workspace details"
+          description="Logo, company details, and support reference."
+        />
 
         <SettingsFieldRow
           label="Workspace logo"
           description="PNG, JPG, GIF or WebP · Max 500 KB"
-          className="py-[18px]"
         >
           <div className="flex items-center gap-3.5">
             <div className="relative size-11 shrink-0">
@@ -144,27 +146,29 @@ function WorkspaceForm({ workspace, readOnly }: { workspace: Workspace; readOnly
                 </div>
               ) : null}
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={logo.open}
-              className={SETTINGS_BUTTON_CLASS}
-            >
-              <Icon icon={Upload04Icon} size={13} strokeWidth={1.8} />
-              Upload logo
-            </Button>
-            {logoUrl ? (
+            <div className="flex items-center gap-2">
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 disabled={busy}
-                onClick={logo.remove}
-                className="h-8 px-2.5 text-label font-medium text-muted-foreground hover:text-foreground"
+                onClick={logo.open}
+                className={SETTINGS_BUTTON_CLASS}
               >
-                Remove
+                <Icon icon={Upload04Icon} size={14} strokeWidth={1.8} />
+                Upload logo
               </Button>
-            ) : null}
+              {logoUrl ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={logo.remove}
+                  className="h-8 px-2 text-label font-medium text-muted-foreground hover:text-foreground"
+                >
+                  Remove
+                </Button>
+              ) : null}
+            </div>
             <input
               ref={logo.inputRef}
               disabled={readOnly}
@@ -182,7 +186,7 @@ function WorkspaceForm({ workspace, readOnly }: { workspace: Workspace; readOnly
           description="Workspace and legal entity."
           htmlFor={`${id}-name`}
         >
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Input
               id={`${id}-name`}
               disabled={readOnly}
@@ -213,41 +217,17 @@ function WorkspaceForm({ workspace, readOnly }: { workspace: Workspace; readOnly
         </SettingsFieldRow>
 
         <SettingsFieldRow
-          label="Workspace ID"
-          description="Share with Uprevit support."
-          htmlFor={`${id}-workspace-id`}
-        >
-          <div className="relative">
-            <Input
-              id={`${id}-workspace-id`}
-              value={workspaceId}
-              readOnly
-              className={cn(SETTINGS_INPUT_CLASS, "pr-20 tabular-nums")}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              onClick={copyWorkspaceId}
-              className="absolute top-1/2 right-1.5 h-6 -translate-y-1/2 gap-1 rounded-sm border-border bg-card px-2 text-caption font-medium shadow-none hover:bg-surface-hover [&_svg]:text-fg-secondary"
-            >
-              <Icon icon={Copy01Icon} size={12} strokeWidth={1.8} />
-              Copy
-            </Button>
-          </div>
-        </SettingsFieldRow>
-
-        <SettingsFieldRow
           label="Description"
           description="Scope & markets covered."
           htmlFor={`${id}-description`}
-          className="border-b-0 md:items-start"
+          className="md:items-start"
         >
           <Textarea
             id={`${id}-description`}
             disabled={readOnly}
             maxLength={WORKSPACE_DESCRIPTION_MAX_LENGTH}
             aria-invalid={!!errors.description}
-            className="min-h-[78px] resize-none rounded-md bg-card text-body-s leading-[19px] md:text-body-s dark:bg-surface-2"
+            className="min-h-[78px] resize-none rounded-sm border-border bg-card text-body-s leading-[19px] md:text-body-s dark:bg-surface-2"
             {...register("description", {
               required: "Workspace description is required",
             })}
@@ -256,13 +236,37 @@ function WorkspaceForm({ workspace, readOnly }: { workspace: Workspace; readOnly
             <span className="text-destructive">
               {errors.description?.message}
             </span>
-            <span className="text-faint-foreground tabular-nums">
+            <span className="text-muted-foreground tabular-nums">
               {descriptionLength} / {WORKSPACE_DESCRIPTION_MAX_LENGTH} characters
             </span>
           </div>
         </SettingsFieldRow>
 
-        <SettingsCardFooter className="border-t border-separator">
+        <SettingsFieldRow
+          label="Workspace ID"
+          description="Share with Uprevit support."
+          htmlFor={`${id}-workspace-id`}
+        >
+          <div className="flex items-center gap-2">
+            <Input
+              id={`${id}-workspace-id`}
+              value={workspaceId}
+              readOnly
+              className={cn(SETTINGS_INPUT_CLASS, "min-w-0 flex-1 tabular-nums")}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={copyWorkspaceId}
+              className={SETTINGS_BUTTON_CLASS}
+            >
+              <Icon icon={Copy01Icon} size={14} strokeWidth={1.8} />
+              Copy
+            </Button>
+          </div>
+        </SettingsFieldRow>
+
+        <SettingsCardFooter>
           <Button
             type="button"
             variant="ghost"

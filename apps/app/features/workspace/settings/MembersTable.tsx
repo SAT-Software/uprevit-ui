@@ -10,9 +10,9 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import {
-  Mail01Icon,
   MoreHorizontalIcon,
-  UserCheck01Icon,
+  UserAdd02Icon,
+  UserCheck02Icon,
   UserEdit01Icon,
   UserMultiple02Icon,
   UserMultipleIcon,
@@ -87,8 +87,8 @@ type StatusView = "all" | "active" | "invited";
 
 const STATUS_VIEWS: { value: StatusView; label: string; icon: IconSvgElement }[] = [
   { value: "all", label: "All users", icon: UserMultiple02Icon },
-  { value: "active", label: "Active users", icon: UserCheck01Icon },
-  { value: "invited", label: "Invited users", icon: Mail01Icon },
+  { value: "active", label: "Active users", icon: UserCheck02Icon },
+  { value: "invited", label: "Invited users", icon: UserAdd02Icon },
 ];
 
 const STATUS_CHIPS: Record<
@@ -104,8 +104,7 @@ const ADMIN_FILTER_COLUMNS = USER_FILTER_COLUMNS.filter(
   (column) => column.name !== "userType",
 );
 
-const ICON_TOGGLE_CLASS =
-  "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border bg-card text-icon shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-foreground aria-pressed:border-ring aria-pressed:text-foreground";
+
 
 function MemberRowActions({ user }: { user: User }) {
   const [dialog, setDialog] = useState<"access" | "remove" | "erase" | null>(null);
@@ -188,23 +187,13 @@ function getColumns({
         />
       ),
       cell: ({ row }) => {
-        const { name, email, profileAvatar, status, cognitoSub } = row.original;
+        const { name, email, profileAvatar, cognitoSub } = row.original;
         const isYou = Boolean(cognitoSub) && cognitoSub === currentUserSub;
         return (
-          <div className="flex min-w-0 items-center gap-[11px]">
-            <Avatar
-              className={cn(
-                "size-8 shrink-0 border border-stroke-primary dark:border-edge-2",
-                isYou && "border-[1.5px] border-foreground dark:border-foreground",
-              )}
-            >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Avatar className="size-8 shrink-0">
               {profileAvatar ? <AvatarImage src={profileAvatar} alt={name} /> : null}
-              <AvatarFallback
-                className={cn(
-                  "text-[11.5px] font-medium text-foreground",
-                  status === "invited" ? "bg-card" : "bg-muted dark:bg-surface-3",
-                )}
-              >
+              <AvatarFallback className="bg-muted text-[11.5px] font-medium text-foreground dark:bg-surface-3">
                 {getInitials(name)}
               </AvatarFallback>
             </Avatar>
@@ -229,13 +218,13 @@ function getColumns({
     },
     {
       accessorKey: "designation",
-      size: 200,
+      size: 170,
       header: ({ column }) => (
         <WorkspaceSortableHeader column={column} title="Designation" />
       ),
       cell: ({ row }) =>
         row.original.designation ? (
-          <span className="block truncate text-body-s leading-4 text-foreground">
+          <span className="block truncate text-body-s leading-[18px] text-foreground">
             {row.original.designation}
           </span>
         ) : (
@@ -244,13 +233,13 @@ function getColumns({
     },
     {
       accessorKey: "location",
-      size: 150,
+      size: 128,
       header: ({ column }) => (
         <WorkspaceSortableHeader column={column} title="Location" />
       ),
       cell: ({ row }) =>
         row.original.location ? (
-          <span className="block truncate text-body-s leading-4 text-fg-secondary">
+          <span className="block truncate text-body-s leading-[18px] text-fg-secondary">
             {row.original.location}
           </span>
         ) : (
@@ -259,7 +248,7 @@ function getColumns({
     },
     {
       accessorKey: "userType",
-      size: 180,
+      size: 160,
       header: ({ column }) => (
         <WorkspaceSortableHeader column={column} title="Access role" />
       ),
@@ -272,7 +261,7 @@ function getColumns({
     },
     {
       accessorKey: "status",
-      size: 120,
+      size: 116,
       header: ({ column }) => (
         <WorkspaceSortableHeader column={column} title="Status" />
       ),
@@ -379,14 +368,14 @@ export function MembersTable({ mode }: { mode: MembersTableMode }) {
 
   return (
     <section className={cn(WORKSPACE_PANEL_CLASS, "flex flex-col")}>
-      <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
+      <div className="flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-separator px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
           {isAdminsMode ? null : (
             <>
               <div
                 role="radiogroup"
                 aria-label="User status"
-                className="flex h-7 items-center gap-0.5 rounded-sm border border-stroke-primary bg-muted p-0.5 dark:border-edge-2 dark:bg-surface-2"
+                className="flex h-7 items-center gap-0.5 rounded-sm bg-muted p-[2px] dark:bg-surface-2"
               >
                 {STATUS_VIEWS.map((view) => {
                   const active = statusView === view.value;
@@ -403,10 +392,10 @@ export function MembersTable({ mode }: { mode: MembersTableMode }) {
                             listState.setPage(1);
                           }}
                           className={cn(
-                            "flex h-[22px] w-7 cursor-pointer items-center justify-center rounded-tile transition-colors duration-150 ease-out",
+                            "flex h-[22px] w-7 cursor-pointer items-center justify-center rounded-tile border transition-colors duration-150 ease-out",
                             active
-                              ? "border border-stroke-primary bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.05)] dark:border-edge-3 dark:bg-surface-4"
-                              : "text-icon hover:text-foreground",
+                              ? "border-stroke-primary bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.05)] dark:border-edge-3 dark:bg-surface-4"
+                              : "border-transparent text-icon hover:text-foreground",
                           )}
                         >
                           <Icon icon={view.icon} size={14} strokeWidth={1.8} />
@@ -434,23 +423,21 @@ export function MembersTable({ mode }: { mode: MembersTableMode }) {
               At least one active admin is required
             </span>
           ) : null}
-          {isAdmin && statusView === "all" ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-pressed={includeInactive}
-                  aria-label="Show removed users"
-                  onClick={() => toggleIncludeInactive(!includeInactive)}
-                  className={ICON_TOGGLE_CLASS}
-                >
-                  <Icon icon={UserSearch01Icon} size={14} strokeWidth={1.7} />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>
-                {includeInactive ? "Hide removed users" : "Show removed users"}
-              </TooltipContent>
-            </Tooltip>
+          {!isAdminsMode && isAdmin && statusView === "all" ? (
+            <button
+              type="button"
+              aria-pressed={includeInactive}
+              onClick={() => toggleIncludeInactive(!includeInactive)}
+              className="flex h-7 items-center gap-1.5 rounded-sm px-2 text-label leading-4 text-muted-foreground transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-foreground"
+            >
+              <Icon
+                icon={UserSearch01Icon}
+                size={14}
+                strokeWidth={1.8}
+                className="text-fg-secondary"
+              />
+              <span>{includeInactive ? "Hide removed" : "Show removed"}</span>
+            </button>
           ) : null}
         </div>
       </div>
@@ -468,7 +455,7 @@ export function MembersTable({ mode }: { mode: MembersTableMode }) {
         <>
           <div className="w-full overflow-x-auto">
             <Table className="w-full min-w-[860px] table-fixed">
-              <TableHeader className="border-y border-separator bg-muted/60">
+              <TableHeader className="border-b border-separator bg-muted/60">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow
                     key={headerGroup.id}
@@ -564,6 +551,7 @@ export function MembersTable({ mode }: { mode: MembersTableMode }) {
                   ? { singular: "administrator", plural: "administrators" }
                   : { singular: "user", plural: "users" }
               }
+              compact
             />
           )}
         </>

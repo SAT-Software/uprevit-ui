@@ -19,18 +19,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 import { Icon } from "@uprevit/ui/components/common/Icon";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@uprevit/ui/components/ui/tabs";
 import { cn } from "@uprevit/ui/lib/utils";
-import {
-  PRODUCT_TAB_COUNT_CLASS,
-  PRODUCT_TABS_TRIGGER_CLASS,
-  ProductTabLabel,
-} from "@/features/workspace/products/product/ProductTabPrimitives";
 import ProfileTab from "@/features/workspace/settings/ProfileTab";
 import WorkspaceTab from "@/features/workspace/settings/WorkspaceTab";
 import PreferencesTab from "@/features/workspace/settings/PreferencesTab";
@@ -54,13 +43,6 @@ const USAGE_TABS = ["usage"] as const;
 const MANAGER_TABS = ["billing"] as const;
 const OPEN_TABS = ["profile", "users"] as const;
 const ALL_TABS = [...OPEN_TABS, ...ADMIN_TABS, ...USAGE_TABS, ...MANAGER_TABS];
-
-const HEADER_TAB_TRIGGER_CLASS = cn(
-  PRODUCT_TABS_TRIGGER_CLASS,
-  "h-[42px] gap-1.5 border-0 group-data-[orientation=horizontal]/tabs:after:bottom-0 group-data-[variant=line]/tabs-list:h-[42px] group-data-[variant=line]/tabs-list:px-[2px] group-data-[variant=line]/tabs-list:pb-0 group-data-[variant=line]/tabs-list:after:bottom-0",
-);
-
-const TAB_COUNT_CLASS = cn(PRODUCT_TAB_COUNT_CLASS, "font-sans");
 
 function isTabIn(tabs: readonly string[], tab: string | null) {
   return tab !== null && tabs.includes(tab);
@@ -90,7 +72,7 @@ function SettingsThemeSwitch() {
             aria-label={option.label}
             onClick={() => setTheme(option.value)}
             className={cn(
-              "flex size-7 cursor-pointer items-center justify-center rounded-sm transition-colors duration-150 ease-out",
+              "flex size-7 cursor-pointer items-center justify-center rounded-tile transition-colors duration-150 ease-out",
               active
                 ? "bg-surface-selected text-foreground"
                 : "text-faint-foreground hover:text-foreground",
@@ -104,30 +86,77 @@ function SettingsThemeSwitch() {
   );
 }
 
-function SettingsTab({
-  value,
-  icon,
-  label,
-  count,
-  attention,
-}: {
+type SettingsNavItem = {
   value: string;
-  icon: IconSvgElement;
   label: string;
+  icon: IconSvgElement;
   count?: number;
   attention?: boolean;
+};
+
+function SettingsNav({
+  groups,
+  activeTab,
+  onSelect,
+}: {
+  groups: { label: string; items: SettingsNavItem[] }[];
+  activeTab: string;
+  onSelect: (value: string) => void;
 }) {
   return (
-    <TabsTrigger value={value} className={HEADER_TAB_TRIGGER_CLASS}>
-      <Icon icon={icon} size={14} strokeWidth={1.7} />
-      <ProductTabLabel>{label}</ProductTabLabel>
-      {typeof count === "number" ? (
-        <span className={TAB_COUNT_CLASS}>{count}</span>
-      ) : null}
-      {attention ? (
-        <span aria-label="Needs attention" className="size-1.5 shrink-0 rounded-full bg-warning" />
-      ) : null}
-    </TabsTrigger>
+    <nav
+      aria-label="Settings sections"
+      className="flex w-full shrink-0 flex-col lg:w-[224px]"
+    >
+      {groups.map((group) => (
+        <div
+          key={group.label}
+          className="flex flex-col gap-px pt-2.5 first:pt-0"
+        >
+          <div className="flex h-[26px] items-center px-2">
+            <span className="text-caption leading-4 font-medium text-muted-foreground">
+              {group.label}
+            </span>
+          </div>
+          {group.items.map((item) => {
+            const active = activeTab === item.value;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                aria-current={active ? "page" : undefined}
+                onClick={() => onSelect(item.value)}
+                className={cn(
+                  "flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-body-s leading-4 font-medium transition-colors duration-150 ease-out",
+                  active
+                    ? "bg-surface-selected text-foreground"
+                    : "text-fg-secondary hover:bg-surface-hover hover:text-foreground",
+                )}
+              >
+                <Icon
+                  icon={item.icon}
+                  size={16}
+                  strokeWidth={2}
+                  className={active ? "text-foreground" : "text-icon"}
+                />
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                {typeof item.count === "number" ? (
+                  <span className="text-label leading-4 text-muted-foreground tabular-nums">
+                    {item.count}
+                  </span>
+                ) : null}
+                {item.attention ? (
+                  <span
+                    aria-label="Needs attention"
+                    className="size-1.5 shrink-0 rounded-full bg-warning"
+                  />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </nav>
   );
 }
 
@@ -174,7 +203,7 @@ function SettingsPage() {
     : false;
   const billingAttention = billingChargebee
     ? billingChargebee.account.pastDue ||
-      billingChargebee.invoices.some(isInvoicePaymentDue)
+      billingChargebee.dueInvoices.some(isInvoicePaymentDue)
     : false;
 
   useEffect(() => {
@@ -213,126 +242,136 @@ function SettingsPage() {
     router.replace(next ? `${pathname}?${next}` : pathname);
   };
 
+  const groups: { label: string; items: SettingsNavItem[] }[] = [
+    {
+      label: "Account",
+      items: [{ value: "profile", label: "Profile", icon: UserIcon }],
+    },
+    {
+      label: "Organization",
+      items: [
+        {
+          value: "workspace",
+          label: "Workspace",
+          icon: DashboardSquare01Icon,
+        },
+        {
+          value: "preferences",
+          label: "Preferences",
+          icon: PreferenceHorizontalIcon,
+        },
+        { value: "advanced", label: "Advanced", icon: Settings02Icon },
+      ],
+    },
+    {
+      label: "Access",
+      items: [
+        {
+          value: "users",
+          label: "Users",
+          icon: UserGroupIcon,
+          count: membersCount,
+        },
+        {
+          value: "admins",
+          label: "Admins",
+          icon: UserShield01Icon,
+          count: adminsCount,
+        },
+      ],
+    },
+    {
+      label: "Monitoring",
+      items: [
+        { value: "activity", label: "Activity", icon: Clock01Icon },
+        {
+          value: "usage",
+          label: "Usage",
+          icon: Timer01Icon,
+          attention: usageAttention,
+        },
+      ],
+    },
+    {
+      label: "Billing",
+      items: [
+        {
+          value: "billing",
+          label: "Billing",
+          icon: CreditCardIcon,
+          attention: billingAttention,
+        },
+      ],
+    },
+  ]
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => canOpenTab(item.value)),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  const renderTab = () => {
+    switch (tabValue) {
+      case "profile":
+        return <ProfileTab />;
+      case "workspace":
+        return <WorkspaceTab />;
+      case "preferences":
+        return <PreferencesTab />;
+      case "users":
+        return <UsersTab />;
+      case "admins":
+        return <AdminsTab />;
+      case "activity":
+        return <ActivityTab />;
+      case "usage":
+        return <UsageTab />;
+      case "billing":
+        return <BillingTab />;
+      case "advanced":
+        return <AdvancedTab />;
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <Tabs
-        value={tabValue}
-        onValueChange={handleTabChange}
-        className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden"
-      >
-        <header className="relative flex shrink-0 flex-col overflow-hidden shadow-[inset_0_-1px_0_var(--color-separator)]">
-          <div
-            aria-hidden
-            className="tile-dots pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_55%)]"
-          />
-
-          <div className="relative flex flex-col gap-4 px-5 pt-5 pb-3.5 md:flex-row md:items-end md:justify-between md:gap-8">
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <h1 className="font-sans text-[32px] leading-[38px] font-medium tracking-[-0.03em] text-foreground">
-                Settings
-              </h1>
-              <p className="text-[15px] leading-[22px] text-muted-foreground">
-                Manage your profile, workspace preferences, team access, audit
-                activity, usage, and billing.
-              </p>
-            </div>
-
-            <div className="relative flex shrink-0 items-center gap-2">
-              <SettingsThemeSwitch />
-              {activeTab === "users" ? <InviteMembersDialog /> : null}
-            </div>
+      <header className="relative flex shrink-0 flex-col overflow-hidden border-b border-separator">
+        <div
+          aria-hidden
+          className="tile-dots pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_55%)]"
+        />
+        <div className="relative flex flex-col gap-4 px-5 pt-5 pb-4 md:flex-row md:items-end md:justify-between md:gap-8">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h1 className="font-ui text-[32px] leading-[38px] font-medium tracking-[-0.03em] text-foreground">
+              Settings
+            </h1>
+            <p className="text-[15px] leading-[22px] text-muted-foreground">
+              Manage your profile, workspace preferences, team access, audit
+              activity, usage, and billing.
+            </p>
           </div>
 
-          <div className="relative flex items-center overflow-x-auto px-5">
-            <TabsList
-              variant="line"
-              className="h-[42px] shrink-0 justify-start gap-5 bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-[42px]"
-            >
-              <SettingsTab value="profile" icon={UserIcon} label="Profile" />
-              {isAdmin ? (
-                <SettingsTab
-                  value="workspace"
-                  icon={DashboardSquare01Icon}
-                  label="Workspace"
-                />
-              ) : null}
-              {isAdmin ? (
-                <SettingsTab
-                  value="preferences"
-                  icon={PreferenceHorizontalIcon}
-                  label="Preferences"
-                />
-              ) : null}
-              <SettingsTab
-                value="users"
-                icon={UserGroupIcon}
-                label="Users"
-                count={membersCount}
-              />
-              {isAdmin ? (
-                <SettingsTab
-                  value="admins"
-                  icon={UserShield01Icon}
-                  label="Admins"
-                  count={adminsCount}
-                />
-              ) : null}
-              {isAdmin ? (
-                <SettingsTab value="activity" icon={Clock01Icon} label="Activity" />
-              ) : null}
-              {canManageBilling ? (
-                <SettingsTab
-                  value="usage"
-                  icon={Timer01Icon}
-                  label="Usage"
-                  attention={usageAttention}
-                />
-              ) : null}
-              {isManager ? (
-                <SettingsTab
-                  value="billing"
-                  icon={CreditCardIcon}
-                  label="Billing"
-                  attention={billingAttention}
-                />
-              ) : null}
-              {isAdmin ? (
-                <SettingsTab value="advanced" icon={Settings02Icon} label="Advanced" />
-              ) : null}
-            </TabsList>
+          <div className="relative flex shrink-0 items-center gap-2">
+            {activeTab === "users" ? <InviteMembersDialog /> : null}
+            <SettingsThemeSwitch />
           </div>
-        </header>
-
-        <div className="min-h-0 flex-1 overflow-y-auto p-5">
-          <TabsContent value="profile" className="mt-0">
-            {activeTab === "profile" && <ProfileTab />}
-          </TabsContent>
-          <TabsContent value="workspace" className="mt-0">
-            {activeTab === "workspace" && <WorkspaceTab />}
-          </TabsContent>
-          <TabsContent value="preferences" className="mt-0">
-            {activeTab === "preferences" && <PreferencesTab />}
-          </TabsContent>
-          <TabsContent value="users" className="mt-0">
-            {activeTab === "users" && <UsersTab />}
-          </TabsContent>
-          <TabsContent value="admins" className="mt-0">
-            {activeTab === "admins" && <AdminsTab />}
-          </TabsContent>
-          <TabsContent value="activity" className="mt-0">
-            {activeTab === "activity" && <ActivityTab />}
-          </TabsContent>
-          <TabsContent value="usage" className="mt-0">
-            {activeTab === "usage" && <UsageTab />}
-          </TabsContent>
-          <TabsContent value="billing" className="mt-0">
-            {activeTab === "billing" && <BillingTab />}
-          </TabsContent>
-          <TabsContent value="advanced" className="mt-0">
-            {activeTab === "advanced" && <AdvancedTab />}
-          </TabsContent>
         </div>
-      </Tabs>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="flex w-full flex-col gap-5 p-5 lg:flex-row lg:items-start">
+          <SettingsNav
+            groups={groups}
+            activeTab={tabValue}
+            onSelect={handleTabChange}
+          />
+          <div className="w-full min-w-0 max-w-[908px] flex-1">
+            {renderTab()}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

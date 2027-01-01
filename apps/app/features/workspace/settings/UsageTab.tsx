@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { AlertCircleIcon, Calendar03Icon } from "@hugeicons/core-free-icons";
+import { AlertCircleIcon, TimeSetting03Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Input } from "@uprevit/ui/components/ui/input";
@@ -14,6 +14,11 @@ import {
 } from "@uprevit/ui/components/ui/select";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import { Spinner } from "@uprevit/ui/components/ui/spinner";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@uprevit/ui/components/ui/tooltip";
 import { cn } from "@uprevit/ui/lib/utils";
 import { ErrorState } from "@/components/common/ErrorState";
 import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
@@ -36,7 +41,6 @@ import {
   SettingsCardHeader,
   SettingsDotChip,
   SettingsFieldRow,
-  SettingsChip,
   SettingsMeter,
 } from "./SettingsPrimitives";
 
@@ -103,13 +107,6 @@ function UsageAlert({ summary }: { summary: WorkspaceBillingSummary }) {
             ? ` · ${formatAmount(remaining)} GB remaining`
             : ` · ${formatAmount(remaining)} remaining before ${periodEnd}`}
       </span>
-      <span className="ml-auto text-label leading-4 text-muted-foreground">
-        {!summary.limitsEnabled
-          ? "Limit enforcement is off"
-          : summary.enforcementMode === "block"
-            ? "Blocked when over limit"
-            : "Overage allowed · Admins notified"}
-      </span>
     </SettingsCard>
   );
 }
@@ -161,7 +158,7 @@ function UsageMetricCell({
         </span>
       </div>
       <div className="flex items-baseline gap-1.5">
-        <span className="font-sans text-[22px] leading-7 font-semibold tracking-[-0.025em] text-foreground tabular-nums">
+        <span className="font-ui text-[22px] leading-7 font-semibold tracking-[-0.025em] text-foreground tabular-nums">
           {value}
         </span>
         <span className="text-body-s leading-4 text-muted-foreground tabular-nums">
@@ -199,17 +196,69 @@ export function BillingCycleProgress({
     totalDays,
   );
 
+  const percent = (elapsedDays / totalDays) * 100;
+  const radius = 15;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - percent / 100);
+  const label = `Billing cycle: ${formatToLocalDate(start)} – ${formatToLocalDate(end)}. Day ${elapsedDays} of ${totalDays}.`;
+
   return (
-    <div className={cn("flex w-[220px] flex-col gap-1.5", className)}>
-      <div className="flex items-baseline justify-between gap-2 tabular-nums">
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div
+          tabIndex={0}
+          aria-label={label}
+          className={cn(
+            "group relative flex size-9 shrink-0 cursor-default items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            className,
+          )}
+        >
+          <svg
+            viewBox="0 0 36 36"
+            className="size-9 -rotate-90"
+            aria-hidden
+          >
+            <circle
+              cx="18"
+              cy="18"
+              r={radius}
+              fill="none"
+              strokeWidth="3"
+              className="stroke-muted dark:stroke-surface-3"
+            />
+            <circle
+              cx="18"
+              cy="18"
+              r={radius}
+              fill="none"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={dashOffset}
+              className="stroke-foreground transition-[stroke-dashoffset] duration-500 ease-out"
+            />
+          </svg>
+          <Icon
+            icon={TimeSetting03Icon}
+            size={14}
+            strokeWidth={1.8}
+            className="absolute text-icon transition-colors duration-150 ease-out group-hover:text-foreground group-focus-visible:text-foreground"
+          />
+        </div>
+      </TooltipTrigger>
+      <TooltipContent
+        side="bottom"
+        align="end"
+        className="flex-col items-start gap-0.5"
+      >
         <span>
-          <span className="font-medium text-foreground">Day {elapsedDays}</span> of{" "}
-          {totalDays}
+          {formatToLocalDate(start)} – {formatToLocalDate(end)}
         </span>
-        <span>Cycle ends {formatToLocalDate(end)}</span>
-      </div>
-      <SettingsMeter percent={(elapsedDays / totalDays) * 100} />
-    </div>
+        <span className="text-background/70">
+          Day {elapsedDays} of {totalDays}
+        </span>
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -227,28 +276,22 @@ export function BillingCycleCard({ summary }: { summary: WorkspaceBillingSummary
 
   return (
     <SettingsCard>
-      <SettingsCardHeader
-        title={
-          <>
+      <header className="flex items-center justify-between gap-3 border-b border-separator px-5 py-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <h2 className="text-body-m leading-5 font-semibold text-foreground">
             Current billing cycle
-            <SettingsDotChip
-              tone={getBillingStatusTone(summary.account.status, summary.account.pastDue)}
-            >
-              {statusLabel}
-            </SettingsDotChip>
-            <SettingsChip className="font-normal text-fg-secondary tabular-nums">
-              <Icon icon={Calendar03Icon} size={12} strokeWidth={1.8} className="text-icon" />
-              {formatToLocalDate(summary.period.start)} → {formatToLocalDate(summary.period.end)}
-            </SettingsChip>
-          </>
-        }
-        aside={
-          <BillingCycleProgress
-            start={summary.period.start}
-            end={summary.period.end}
-          />
-        }
-      />
+          </h2>
+          <SettingsDotChip
+            tone={getBillingStatusTone(summary.account.status, summary.account.pastDue)}
+          >
+            {statusLabel}
+          </SettingsDotChip>
+        </div>
+        <BillingCycleProgress
+          start={summary.period.start}
+          end={summary.period.end}
+        />
+      </header>
       <div className="overflow-x-auto">
         <div className="grid min-w-[680px] grid-cols-4">
         <UsageMetricCell
@@ -341,7 +384,7 @@ function LimitEnforcementCard({
         >
           <SelectTrigger
             id={`${id}-mode`}
-            className="h-9 w-full rounded-md text-body-s md:ml-auto md:max-w-[256px]"
+            className="h-9 w-full rounded-sm border-border text-body-s md:w-[380px]"
           >
             <SelectValue />
           </SelectTrigger>
@@ -358,9 +401,9 @@ function LimitEnforcementCard({
         label="Usage limits"
         description="Export counts reset monthly. Stored files continue to count across billing cycles."
         htmlFor={`${id}-exports`}
-        className="border-b-0"
+        className="border-b-0 md:items-start"
       >
-        <div className="grid w-full gap-2.5 sm:grid-cols-2 md:ml-auto md:max-w-[306px] lg:grid-cols-1 xl:grid-cols-2">
+        <div className="flex w-full flex-wrap items-start gap-2.5">
           {[
             {
               id: `${id}-exports`,
@@ -372,33 +415,41 @@ function LimitEnforcementCard({
             },
             {
               id: `${id}-upload`,
-              label: "Storage limit in GB",
+              label: "Storage limit",
               suffix: "GB",
               value: uploadGbLimit,
               step: 0.1,
               onChange: setUploadGbLimit,
             },
           ].map((field) => (
-            <div key={field.id} className="relative">
-              <Input
-                id={field.id}
-                type="number"
-                min={0}
-                step={field.step}
-                aria-label={field.label}
-                value={field.value}
-                disabled={readOnly || isSaving}
-                onChange={(event) => field.onChange(event.target.value)}
-                className={cn(SETTINGS_INPUT_CLASS, "pr-[84px] tabular-nums")}
-              />
-              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-caption text-muted-foreground">
-                {field.suffix}
-              </span>
+            <div key={field.id} className="flex w-full flex-col gap-1 sm:w-[180px]">
+              <label
+                htmlFor={field.id}
+                className="text-caption leading-[14px] text-muted-foreground"
+              >
+                {field.label}
+              </label>
+              <div className="relative">
+                <Input
+                  id={field.id}
+                  type="number"
+                  min={0}
+                  step={field.step}
+                  aria-label={field.label}
+                  value={field.value}
+                  disabled={readOnly || isSaving}
+                  onChange={(event) => field.onChange(event.target.value)}
+                  className={cn(SETTINGS_INPUT_CLASS, "pr-[84px] tabular-nums")}
+                />
+                <span className="pointer-events-none absolute top-1/2 right-[10px] -translate-y-1/2 text-caption leading-[14px] text-muted-foreground">
+                  {field.suffix}
+                </span>
+              </div>
             </div>
           ))}
         </div>
         {!limitsValid ? (
-          <p className="text-label text-destructive md:text-right">
+          <p className="text-label text-destructive">
             Enter a whole number of exports and a non-negative storage limit.
           </p>
         ) : null}
@@ -423,7 +474,7 @@ function LimitEnforcementCard({
 
 function SsoCard({ enabled }: { enabled: boolean }) {
   return (
-    <SettingsCard className="lg:w-[340px] lg:shrink-0">
+    <SettingsCard>
       <SettingsCardHeader
         title="SSO add-on"
         description="Single sign-on for workspace authentication."
@@ -457,11 +508,9 @@ function UsageTab() {
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-14 rounded-xl" />
-        <Skeleton className="h-48 rounded-xl" />
-        <div className="flex flex-col gap-4 lg:flex-row">
-          <Skeleton className="h-64 flex-1 rounded-xl" />
-          <Skeleton className="h-64 rounded-xl lg:w-[340px]" />
-        </div>
+        <Skeleton className="h-52 rounded-xl" />
+        <Skeleton className="h-64 rounded-xl" />
+        <Skeleton className="h-44 rounded-xl" />
       </div>
     );
   }
@@ -495,18 +544,16 @@ function UsageTab() {
       ) : null}
       <UsageAlert summary={data} />
       <BillingCycleCard summary={data} />
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
-        <LimitEnforcementCard
-          key={formKey}
-          summary={data}
-          readOnly={!pauseQuery.isSuccess || pauseData?.pause?.status === "paused" || pauseData?.pause?.status === "resuming"}
-          onSaved={async () => {
-            await refetch();
-            setFormKey((key) => key + 1);
-          }}
-        />
-        <SsoCard enabled={data.addOns.ssoEnabled} />
-      </div>
+      <LimitEnforcementCard
+        key={formKey}
+        summary={data}
+        readOnly={!pauseQuery.isSuccess || pauseData?.pause?.status === "paused" || pauseData?.pause?.status === "resuming"}
+        onSaved={async () => {
+          await refetch();
+          setFormKey((key) => key + 1);
+        }}
+      />
+      <SsoCard enabled={data.addOns.ssoEnabled} />
     </div>
   );
 }
