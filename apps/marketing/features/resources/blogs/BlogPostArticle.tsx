@@ -45,7 +45,7 @@ export function BlogPostArticle({ post }: { post: BlogPost }) {
             className="inline-flex w-fit items-center gap-1.5 rounded-sm font-ui text-body-m font-medium leading-5 text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Icon icon={ArrowLeft02Icon} size={15} strokeWidth={1.8} />
-            All articles
+            All blogs
           </Link>
 
           <div className="flex max-w-[820px] flex-col gap-4 lg:gap-5">

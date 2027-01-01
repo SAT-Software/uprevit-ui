@@ -1,357 +1,109 @@
 "use client";
 
-import * as React from "react";
-import { GitCompareIcon, Search01Icon } from "@hugeicons/core-free-icons";
-import { Icon } from "@uprevit/ui/components/common/Icon";
-import { ScaledCanvas } from "@/features/marketing/landing-page/ScaledCanvas";
+import { useId } from "react";
 
-const DATA_MATRIX =
-  "M0 0h3v3h-3ZM6 0h3v3h-3ZM12 0h3v3h-3ZM18 0h3v3h-3ZM0 3h3v3h-3ZM9 3h3v3h-3ZM15 3h3v3h-3ZM18 3h3v3h-3ZM0 6h3v3h-3ZM6 6h3v3h-3ZM12 6h3v3h-3ZM0 9h3v3h-3ZM3 9h3v3h-3ZM9 9h3v3h-3ZM15 9h3v3h-3ZM0 12h3v3h-3ZM12 12h3v3h-3ZM18 12h3v3h-3ZM0 15h3v3h-3ZM6 15h3v3h-3ZM9 15h3v3h-3ZM15 15h3v3h-3ZM0 18h21v3H0Z";
-
-const CONNECTOR_LINES = [
-  "M 360 190 L 390 190",
-  "M 430 190 L 460 190",
-] as const;
-
-const PANEL_PORTS = [
-  [360, 190],
-  [460, 190],
-] as const;
-
-const HUB_PORTS = [
-  [390, 190],
-  [430, 190],
-] as const;
-
-function MiniLabel({
-  version,
-  count,
-  address,
-  focusedAddress,
-}: {
-  version: string;
-  count: string;
-  address: string;
-  focusedAddress?: boolean;
-}) {
+function ReviewClipboard({ metal, back = false }: { metal: string; back?: boolean }) {
   return (
-    <div className="flex flex-1 flex-col justify-between rounded-[10px] border border-separator bg-file-frame/75 p-[9px] dark:border-edge-2 dark:bg-surface-3/70">
-      <div className="flex items-center justify-between border-b border-separator pb-[6px] dark:border-edge-2">
-        <span className="font-ui text-[9px] font-semibold leading-3 text-muted-foreground">
-          {version}
-        </span>
-        <span className="font-ui text-[8px] leading-3 text-muted-foreground/80 tabular-nums">
-          REF GLV-2040
-        </span>
-      </div>
-
-      <div className="flex flex-col gap-[6px] py-[8px]">
-        <div className="flex flex-col gap-[1px]">
-          <span className="font-sans text-[11px] font-semibold leading-[14px] text-foreground">
-            Nitrile Gloves
-          </span>
-          <span className="font-ui text-[8.5px] leading-[11px] text-muted-foreground">
-            Size M · Non-sterile
-          </span>
-        </div>
-
-        <div className="flex flex-col gap-[4px]">
-          <div className="flex items-center justify-between rounded-[6px] bg-file-sheet px-[6px] py-[5px] dark:bg-surface-2">
-            <span className="font-ui text-[8px] leading-3 text-muted-foreground">
-              Count
-            </span>
-            <span className="font-ui text-[9px] font-medium leading-3 text-foreground/85 tabular-nums">
-              {count}
-            </span>
-          </div>
-
-          <div
-            className={
-              focusedAddress
-                ? "flex items-center justify-between rounded-[6px] border border-foreground/20 bg-file-sheet px-[6px] py-[5px] shadow-[0_2px_8px_rgba(0,0,0,0.06)] dark:border-edge-4 dark:bg-surface-2"
-                : "flex items-center justify-between rounded-[6px] bg-file-sheet px-[6px] py-[5px] dark:bg-surface-2"
-            }
-          >
-            <span className="font-ui text-[8px] leading-3 text-muted-foreground">
-              Addr
-            </span>
-            <span className="truncate font-ui text-[8.5px] font-medium leading-3 text-foreground/85">
-              {address}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between border-t border-separator pt-[6px] dark:border-edge-2">
-        <span className="h-[4px] w-[40px] rounded-full bg-file-line" />
-        <span className="font-ui text-[8px] font-medium leading-3 text-muted-foreground/80">
-          MD · CE
-        </span>
-      </div>
-    </div>
+    <g transform={back ? "translate(224 134) rotate(-11)" : "translate(285 162)"}>
+      <rect width="116" height="148" rx="16" className="fill-file-frame stroke-edge-3 dark:fill-surface-4" />
+      <rect x="8" y="8" width="100" height="132" rx="9" className="fill-file-sheet stroke-edge-2" />
+      <rect x="21" y="39" width="44" height="6" rx="3" opacity=".35" />
+      {[44, 37, 43, 30].map((width, i) => (
+        <g key={i} transform={`translate(21 ${53 + i * 20})`}>
+          <rect width="13" height="13" rx="3" className={back ? "fill-warning/30" : "fill-none stroke-icon"} />
+          {!back && i < 3 && <path d="M3 6l3 4L14-1" fill="none" stroke="currentColor" strokeWidth="2" />}
+          <rect x="18" y="5" width={width} height="4" rx="2" opacity=".14" />
+        </g>
+      ))}
+      <g transform="translate(26 -14)">
+        <path
+          d="M8 17H15C20 17 21 14.5 21 11.5A11 10.5 0 0 1 43 11.5C43 14.5 44 17 49 17H56A6 6 0 0 1 62 23V27A6 6 0 0 1 56 33H8A6 6 0 0 1 2 27V23A6 6 0 0 1 8 17ZM32 6.5A4 4 0 1 0 32 14.5A4 4 0 1 0 32 6.5Z"
+          fill={metal}
+          fillRule="evenodd"
+          stroke="var(--icon)"
+        />
+        <path d="M9 19H55M5 29H59" stroke="var(--edge-4)" />
+        <circle cx="9" cy="24" r="2" opacity=".5" />
+        <circle cx="55" cy="24" r="2" opacity=".5" />
+        <rect x="24" y="22" width="16" height="3.5" rx="2" className={back ? "fill-warning" : "fill-icon"} />
+      </g>
+    </g>
   );
 }
 
-function ManualPanel() {
+function LabelReviewScreen() {
   return (
-    <div className="absolute left-[24px] top-[30px] flex h-[320px] w-[336px] rounded-[18px] border border-separator bg-file-frame p-[5px] shadow-[0_12px_28px_-12px_rgba(0,0,0,0.08)] dark:border-edge-2 dark:bg-surface-3 dark:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.45)]">
-      <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[13px] border border-separator bg-file-sheet p-[14px] dark:border-edge-2 dark:bg-surface-2">
-        <div className="flex items-center justify-between">
-          <span className="inline-flex h-[24px] items-center gap-[6px] rounded-[6px] border border-separator bg-file-frame px-[8px] font-ui text-[11px] font-medium leading-4 text-foreground dark:border-edge-2 dark:bg-surface-3">
-            <Icon
-              icon={Search01Icon}
-              size={12}
-              strokeWidth={1.9}
-              className="text-muted-foreground"
-            />
-            Manual
-          </span>
-          <span className="font-ui text-[10.5px] leading-4 text-muted-foreground">
-            Checked by eye
-          </span>
-        </div>
-
-        <div className="relative flex gap-[8px]">
-          <MiniLabel
-            version="Approved v1"
-            count="100 gloves"
-            address="410 Oak Ave"
-          />
-          <MiniLabel
-            version="Proposed v2"
-            count="50 gloves"
-            address="820 Cedar"
-            focusedAddress
-          />
-
-          <div className="pointer-events-none absolute -bottom-[10px] right-[8px] flex items-center gap-[5px] rounded-[6px] border border-foreground/15 bg-file-sheet px-[8px] py-[4px] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.18)] dark:border-edge-4 dark:bg-surface-3">
-            <Icon
-              icon={Search01Icon}
-              size={11}
-              strokeWidth={2}
-              className="text-foreground"
-            />
-            <span className="font-ui text-[9.5px] font-medium leading-3 text-foreground">
-              Address OK
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between border-t border-separator pt-[10px] dark:border-edge-2">
-          <span className="font-ui text-[10.5px] leading-4 text-muted-foreground">
-            Field-by-field pass
-          </span>
-          <span className="inline-flex h-[22px] items-center gap-[5px] rounded-[6px] border border-separator bg-file-frame px-[8px] font-ui text-[10px] font-medium leading-4 text-muted-foreground dark:border-edge-2 dark:bg-surface-3">
-            <span className="size-[5px] rounded-full bg-warning" />
-            Count easy to miss
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function AutomaticPanel() {
-  return (
-    <div className="absolute left-[460px] top-[30px] flex h-[320px] w-[336px] rounded-[18px] border border-separator bg-file-frame p-[5px] shadow-[0_12px_28px_-12px_rgba(0,0,0,0.08)] dark:border-edge-2 dark:bg-surface-3 dark:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.45)]">
-      <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[13px] border border-separator bg-file-sheet p-[14px] dark:border-edge-2 dark:bg-surface-2">
-        <div className="flex items-center justify-between">
-          <span className="inline-flex h-[24px] items-center gap-[6px] rounded-[6px] border border-separator bg-file-frame px-[8px] font-ui text-[11px] font-medium leading-4 text-foreground dark:border-edge-2 dark:bg-surface-3">
-            <Icon
-              icon={GitCompareIcon}
-              size={12}
-              strokeWidth={1.9}
-              className="text-primary-text"
-            />
-            Automatic
-          </span>
-          <span className="inline-flex h-[22px] items-center gap-[5px] rounded-[6px] border border-separator bg-file-frame px-[8px] font-ui text-[10px] font-medium leading-4 text-muted-foreground dark:border-edge-2 dark:bg-surface-3">
-            <span className="flex items-center gap-[3px]">
-              <span className="size-[5px] rounded-full bg-destructive" />
-              <span className="size-[5px] rounded-full bg-teal" />
-            </span>
-            2 diffs flagged
-          </span>
-        </div>
-
-        <div className="flex flex-col gap-[7px] rounded-[11px] border border-separator bg-file-frame/65 p-[9px] dark:border-edge-2 dark:bg-surface-3/65">
-          <div className="flex items-center justify-between px-[2px]">
-            <span className="font-sans text-[11px] font-semibold leading-4 text-foreground">
-              Nitrile Gloves · v1 → v2
-            </span>
-            <span className="font-ui text-[9px] leading-3 text-muted-foreground tabular-nums">
-              REF GLV-2040
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between rounded-[8px] border border-separator bg-file-sheet px-[10px] py-[8px] dark:border-edge-2 dark:bg-surface-2">
-            <div className="flex flex-col gap-[2px]">
-              <span className="font-ui text-[9px] leading-3 text-muted-foreground">
-                Pack count
-              </span>
-              <div className="flex items-center gap-[5px] font-ui text-[10.5px] leading-4 tabular-nums">
-                <span className="text-muted-foreground line-through">100</span>
-                <span className="text-muted-foreground">→</span>
-                <span className="rounded-[4px] bg-diff-removed-soft px-[5px] py-px font-semibold text-diff-removed">
-                  50 gloves
-                </span>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-[4px] rounded-[6px] border border-separator bg-file-frame px-[6px] py-[2px] font-ui text-[9.5px] font-medium leading-[13px] text-foreground dark:border-edge-2 dark:bg-surface-3">
-              <span className="size-[4.5px] rounded-full bg-destructive" />
-              Unexpected
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between rounded-[8px] border border-separator bg-file-sheet px-[10px] py-[8px] dark:border-edge-2 dark:bg-surface-2">
-            <div className="flex flex-col gap-[2px]">
-              <span className="font-ui text-[9px] leading-3 text-muted-foreground">
-                Manufacturer
-              </span>
-              <div className="flex items-center gap-[5px] font-ui text-[10px] leading-4">
-                <span className="text-muted-foreground line-through">
-                  410 Oak
-                </span>
-                <span className="text-muted-foreground">→</span>
-                <span className="rounded-[4px] bg-teal-soft px-[5px] py-px font-semibold text-teal">
-                  820 Cedar Blvd
-                </span>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-[4px] rounded-[6px] border border-separator bg-file-frame px-[6px] py-[2px] font-ui text-[9.5px] font-medium leading-[13px] text-foreground dark:border-edge-2 dark:bg-surface-3">
-              <span className="size-[4.5px] rounded-full bg-teal" />
-              Requested
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between rounded-[8px] border border-separator/80 bg-file-sheet/80 px-[10px] py-[6px] dark:border-edge-2 dark:bg-surface-2/80">
-            <div className="flex items-center gap-[7px]">
-              <svg
-                viewBox="0 0 21 21"
-                className="size-[17px] shrink-0 fill-foreground/70"
-                aria-hidden="true"
-              >
-                <path d={DATA_MATRIX} />
-              </svg>
-              <span className="font-ui text-[10px] leading-[14px] text-muted-foreground">
-                UDI, LOT &amp; symbols
-              </span>
-            </div>
-            <span className="font-ui text-[9.5px] font-medium leading-[13px] text-muted-foreground">
-              Unchanged
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between border-t border-separator pt-[10px] dark:border-edge-2">
-          <span className="font-ui text-[10.5px] leading-4 text-muted-foreground">
-            Full label scanned
-          </span>
-          <span className="inline-flex h-[22px] items-center gap-[5px] rounded-[6px] border border-separator bg-file-frame px-[8px] font-ui text-[10px] font-medium leading-4 text-foreground dark:border-edge-2 dark:bg-surface-3">
-            <span className="size-[5px] rounded-full bg-teal" />
-            Ready for review
-          </span>
-        </div>
-      </div>
-    </div>
+    <g transform="translate(495 122)">
+      <rect width="306" height="172" rx="8" fill="var(--background)" />
+      <g transform="translate(10 11)">
+        <circle r="3" className="fill-primary-text" />
+        <path d="M9 0H42M252 0H265" stroke="var(--icon)" strokeWidth="4" />
+        <rect x="272" y="-4" width="17" height="8" rx="3" className="fill-primary-text" />
+        <rect x="110" y="-7" width="66" height="14" rx="4" className="fill-file-frame stroke-edge-3" />
+        <path d="M117 0h6M129 0h6M132-3v6M142-4v8M149-3h5v6h-5zM158-3h5v6h-5z" fill="none" stroke="var(--fg-secondary)" />
+      </g>
+      <path d="M0 23H306M153 23V172" stroke="var(--edge-4)" />
+      {[false, true].map((revised) => (
+        <g key={String(revised)} transform={`translate(${revised ? 165 : 12} 36)`}>
+          <rect width="129" height="123" rx="4" className="fill-card stroke-edge-4 dark:fill-surface-3" />
+          <g opacity=".55">
+            <rect x="10" y="11" width="66" height="7" rx="2" />
+            <rect x="97" y="10" width="22" height="20" rx="2" />
+            <path d="M12 26H55M12 103H49M12 111H40" stroke="currentColor" strokeWidth="3" />
+          </g>
+          <path d="M11 40H118M11 92H118" stroke="var(--edge-4)" />
+          <path d="M12 52H40M12 66H34M12 80H47M66 52H96M66 80H108" stroke="var(--icon)" strokeWidth="4" />
+          <g className={revised ? "text-diff-added" : "text-diff-removed"}>
+            <rect x="59" y="59" width="60" height="14" rx="3" fill="currentColor" fillOpacity=".15" stroke="currentColor" />
+            <rect x="65" y="64" width={revised ? 27 : 41} height="4" rx="1" fill="currentColor" />
+          </g>
+          <path d="M68 100v13m4-13v13m3-13v13m6-13v13m5-13v13m3-13v13m4-13v13m6-13v13m3-13v13m5-13v13m7-13v13m3-13v13" stroke="currentColor" strokeWidth="2" opacity=".65" />
+        </g>
+      ))}
+    </g>
   );
 }
 
 export function LabelComparisonCover() {
+  const metal = useId();
+
   return (
     <div
       role="img"
-      aria-label="Comparison of manual versus automatic medical device label review: manual checking by eye focuses on the requested address update while an unexpected pack count change from 100 to 50 gloves is easy to miss; automatic comparison scans the full label and flags both the unexpected count change and the requested address update."
+      aria-label="Manual review uses paper checklists. Automatic review compares two label versions and highlights a changed field in red on the left and blue on the right."
       className="flex size-full items-center justify-center"
     >
-      <ScaledCanvas width={820} height={380} className="w-full">
-        <svg
-          width="820"
-          height="380"
-          viewBox="0 0 820 380"
-          className="pointer-events-none absolute inset-0 text-foreground"
-          fill="none"
-        >
-          {CONNECTOR_LINES.map((d) => (
-            <path
-              key={d}
-              d={d}
-              stroke="currentColor"
-              strokeOpacity={0.28}
-              strokeWidth={1.3}
-              strokeLinecap="round"
-              strokeDasharray="2.5 3.5"
-            />
-          ))}
+      <div className="relative w-full max-w-170 font-ui text-xs font-medium">
+        <svg viewBox="180 80 680 276" fill="currentColor" strokeLinecap="round" strokeLinejoin="round" className="w-full text-foreground">
+          <defs>
+            <linearGradient id={metal} x2="0" y2="1">
+              <stop stopColor="var(--file-sheet)" />
+              <stop offset=".45" stopColor="var(--faint-foreground)" />
+              <stop offset=".55" stopColor="var(--file-frame)" />
+              <stop offset="1" stopColor="var(--surface-4)" />
+            </linearGradient>
+          </defs>
+          <g className="drop-shadow-sm">
+            <ReviewClipboard metal={`url(#${metal})`} back />
+            <ReviewClipboard metal={`url(#${metal})`} />
+          </g>
+          <path d="M412 228H476" stroke="var(--icon)" strokeDasharray="2 3" />
+          <circle cx="412" cy="228" r="2" fill="var(--icon)" />
+          <circle cx="476" cy="228" r="2" fill="var(--icon)" />
+          <g className="drop-shadow-sm">
+            <rect x="488" y="115" width="320" height="190" rx="14" className="fill-file-frame stroke-edge-4 dark:fill-surface-4" />
+            <LabelReviewScreen />
+            <path d="M472 300H824Q824 310 814 310H482Q472 310 472 300Z" className="fill-file-frame stroke-edge-4 dark:fill-surface-4" />
+            <rect x="616" y="300" width="64" height="4" rx="2" fill="var(--edge-3)" />
+          </g>
         </svg>
-
-        <ManualPanel />
-
-        <div className="absolute left-[390px] top-[170px] flex size-[40px] items-center justify-center rounded-full border border-separator bg-file-frame p-[3px] shadow-[0_6px_16px_-6px_rgba(0,0,0,0.12)] dark:border-edge-2 dark:bg-surface-3 dark:shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]">
-          <div className="flex size-full items-center justify-center rounded-full border border-separator bg-file-sheet text-foreground dark:border-edge-2 dark:bg-surface-2">
-            <svg
-              width="20"
-              height="12"
-              viewBox="0 0 20 12"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M1.5 2L4.7 10L7.9 2"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M11.6 1.5L8.9 10.5"
-                stroke="currentColor"
-                strokeOpacity="0.35"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-              />
-              <path
-                d="M18.2 3.4C17.8 2.4 16.9 2 15.8 2C14.4 2 13.5 2.7 13.5 3.8C13.5 5 14.5 5.4 15.9 5.8C17.4 6.2 18.4 6.7 18.4 8C18.4 9.3 17.3 10.1 15.8 10.1C14.5 10.1 13.6 9.6 13.1 8.6"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-        </div>
-
-        <AutomaticPanel />
-
-        <svg
-          width="820"
-          height="380"
-          viewBox="0 0 820 380"
-          className="pointer-events-none absolute inset-0 text-foreground"
-          fill="none"
-        >
-          {PANEL_PORTS.map(([cx, cy]) => (
-            <circle
-              key={`panel-${cx}`}
-              cx={cx}
-              cy={cy}
-              r={3.25}
-              strokeWidth="1.2"
-              className="fill-card stroke-foreground/40 dark:fill-surface-2"
-            />
-          ))}
-          {HUB_PORTS.map(([cx, cy]) => (
-            <circle
-              key={`hub-${cx}`}
-              cx={cx}
-              cy={cy}
-              r={2.5}
-              strokeWidth="1.2"
-              className="fill-card stroke-foreground/40 dark:fill-surface-2"
-            />
-          ))}
-        </svg>
-      </ScaledCanvas>
+        <span className="absolute top-5/6 left-24/100 -translate-1/2 rounded-lg border border-edge-3 bg-muted px-2 py-1 whitespace-nowrap shadow-sm dark:bg-foreground dark:text-background">
+          Manual review
+        </span>
+        <span className="absolute top-5/6 left-69/100 -translate-1/2 rounded-lg bg-primary-600 px-2 py-1 whitespace-nowrap text-primary-foreground shadow-sm">
+          Automatic review
+        </span>
+      </div>
     </div>
   );
 }
