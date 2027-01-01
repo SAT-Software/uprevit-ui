@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAuth } from "react-oidc-context";
 import {
   ArrowDown01Icon,
@@ -8,6 +8,7 @@ import {
   Cancel01Icon,
   Clock01Icon,
   Download04Icon,
+  FilterIcon,
 } from "@hugeicons/core-free-icons";
 import { endOfDay, format, startOfDay, subDays } from "date-fns";
 import type { DateRange } from "react-day-picker";
@@ -117,8 +118,8 @@ const exportStatus: Record<
   failed: { label: "Export failed", tone: "destructive" },
 };
 
-const FILTER_TRIGGER_CLASS =
-  "h-7 w-auto min-w-[118px] gap-1.5 rounded-sm border-border bg-card px-2.5 text-label font-medium shadow-[0_1px_2px_rgb(0_0_0/0.04)] data-[size=default]:h-7";
+const FILTER_SELECT_CLASS =
+  "h-8 w-full gap-2 rounded-sm border-border bg-card px-2.5 text-label font-medium shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-edge-2 dark:bg-surface-2";
 
 const DISMISSED_EXPORT_KEY = "uprevit:audit-export-dismissed";
 
@@ -175,7 +176,7 @@ function FilterSelect({
 }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className={FILTER_TRIGGER_CLASS}>
+      <SelectTrigger aria-label={label} className={FILTER_SELECT_CLASS}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -186,6 +187,23 @@ function FilterSelect({
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+function FilterField({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-caption leading-4 font-medium text-muted-foreground">
+        {label}
+      </span>
+      {children}
+    </div>
   );
 }
 
@@ -225,10 +243,18 @@ function DateRangeFilter({
         <Button
           variant="outline"
           data-empty={!value?.from}
-          className="h-7 gap-1.5 rounded-sm border-border bg-card px-2.5 text-label font-medium text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover data-[empty=true]:text-muted-foreground dark:border-edge-2 dark:bg-surface-2 dark:hover:bg-surface-3"
+          className="h-8 w-full justify-between gap-2 rounded-sm border-border bg-card px-2.5 text-label font-medium text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover dark:border-edge-2 dark:bg-surface-2 dark:hover:bg-surface-3"
         >
-          <Icon icon={Calendar03Icon} size={13} strokeWidth={2} className="text-icon" />
-          <span className="tabular-nums">{formatRange(value)}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <Icon icon={Calendar03Icon} size={14} strokeWidth={1.8} className="shrink-0 text-fg-secondary" />
+            <span className="truncate tabular-nums">{formatRange(value)}</span>
+          </span>
+          <Icon
+            icon={ArrowDown01Icon}
+            size={12}
+            strokeWidth={1.8}
+            className="shrink-0 text-faint-foreground"
+          />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="flex w-auto p-0">
@@ -266,6 +292,114 @@ function DateRangeFilter({
           onSelect={onChange}
           disabled={{ after: today }}
         />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function ActivityFilters({
+  action,
+  onActionChange,
+  entity,
+  onEntityChange,
+  actor,
+  onActorChange,
+  dateRange,
+  onDateRangeChange,
+  showRecordFilters,
+  onClear,
+}: {
+  action: string;
+  onActionChange: (value: string) => void;
+  entity: string;
+  onEntityChange: (value: string) => void;
+  actor: string;
+  onActorChange: (value: string) => void;
+  dateRange?: DateRange;
+  onDateRangeChange: (value?: DateRange) => void;
+  showRecordFilters: boolean;
+  onClear: () => void;
+}) {
+  const activeCount = [
+    action !== "all",
+    entity !== "all",
+    actor !== "all",
+    Boolean(dateRange?.from),
+  ].filter(Boolean).length;
+
+  return (
+    <Popover>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size={activeCount > 0 ? "sm" : "icon-xs"}
+              aria-label={
+                activeCount > 0 ? `Filters, ${activeCount} active` : "Filters"
+              }
+              className={cn(
+                activeCount > 0
+                  ? "h-7 gap-1.5 rounded-sm border-stroke-strong bg-muted px-2 text-label font-medium text-foreground hover:bg-surface-selected dark:border-edge-4 dark:bg-surface-3 dark:hover:bg-surface-4"
+                  : "size-7 rounded-sm border-border bg-card text-icon shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover hover:text-foreground dark:border-edge-2 dark:bg-surface-2 dark:hover:bg-surface-3",
+              )}
+            >
+              <Icon icon={FilterIcon} size={13} strokeWidth={2} />
+              {activeCount > 0 ? (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-tile bg-invert px-1 text-[10px] font-semibold text-invert-foreground tabular-nums">
+                  {activeCount}
+                </span>
+              ) : null}
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent>Filters</TooltipContent>
+      </Tooltip>
+      <PopoverContent
+        align="end"
+        className="w-[300px] max-w-[calc(100vw-2rem)] p-0"
+      >
+        <div className="flex items-center justify-between gap-2 border-b border-separator px-3 py-2.5">
+          <span className="text-body-s font-medium text-foreground">Filters</span>
+          {activeCount > 0 ? (
+            <button
+              type="button"
+              onClick={onClear}
+              className="cursor-pointer text-label font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Clear all
+            </button>
+          ) : null}
+        </div>
+        <div className="flex flex-col gap-3 p-3">
+          <FilterField label="Action">
+            <FilterSelect
+              value={action}
+              onChange={onActionChange}
+              options={actionFilters}
+              label="Action"
+            />
+          </FilterField>
+          {showRecordFilters ? (
+            <>
+              <FilterField label="Record">
+                <FilterSelect
+                  value={entity}
+                  onChange={onEntityChange}
+                  options={entityFilters}
+                  label="Record type"
+                />
+              </FilterField>
+              <FilterField label="Person">
+                <ActorFilterSelect value={actor} onChange={onActorChange} />
+              </FilterField>
+              <FilterField label="Date">
+                <DateRangeFilter value={dateRange} onChange={onDateRangeChange} />
+              </FilterField>
+            </>
+          ) : null}
+        </div>
       </PopoverContent>
     </Popover>
   );
@@ -362,31 +496,31 @@ function ActivityLogRow({ log }: { log: AuditLogV2 }) {
     <>
       <div
         className={cn(
-          "grid min-h-[58px] grid-cols-[64px_minmax(140px,180px)_112px_minmax(160px,220px)_minmax(0,1fr)_24px] items-center gap-3 border-b border-separator px-4 py-2 transition-colors duration-150 ease-out hover:bg-subtle dark:hover:bg-surface-2",
+          "grid min-h-[58px] grid-cols-[50px_230px_96px_108px_minmax(0,1fr)_24px] items-center gap-2.5 border-b border-separator px-4 py-2 transition-colors duration-150 ease-out hover:bg-subtle dark:hover:bg-surface-2",
           changes.length > 0 && "cursor-pointer",
           expanded && "bg-subtle dark:bg-surface-2",
         )}
         onClick={changes.length > 0 ? () => setExpanded((value) => !value) : undefined}
       >
-        <span className="text-body-s text-muted-foreground tabular-nums">
+        <span className="text-label leading-4 text-muted-foreground tabular-nums">
           {formatTime(log.occurredAt)}
         </span>
         <span className="flex min-w-0 items-center gap-2">
-          <Avatar className="size-6 shrink-0 border border-stroke-primary dark:border-edge-2">
+          <Avatar className="size-6 shrink-0">
             {log.actor?.profileAvatar ? (
               <AvatarImage src={log.actor.profileAvatar} alt={actorName} />
             ) : null}
-            <AvatarFallback className="bg-muted text-[10px] font-semibold text-foreground dark:bg-surface-3">
+            <AvatarFallback className="bg-muted text-[11.5px] font-medium text-foreground dark:bg-surface-3">
               {getInitials(actorName)}
             </AvatarFallback>
           </Avatar>
           <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="truncate text-body-s leading-4 font-medium text-foreground">
+            <span className="truncate text-label leading-4 font-medium text-foreground">
               {actorName}
             </span>
             {actorEmail ? (
               <span
-                className="truncate text-caption leading-4 text-muted-foreground"
+                className="truncate text-caption leading-[14px] text-muted-foreground"
                 title={actorEmail}
               >
                 {actorEmail}
@@ -400,14 +534,14 @@ function ActivityLogRow({ log }: { log: AuditLogV2 }) {
           ) : null}
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-body-s leading-4 font-medium text-foreground">
+          <span className="truncate text-label leading-4 font-medium text-foreground">
             {humanize(log.where.tab || log.where.module)}
           </span>
-          <span className="truncate text-caption leading-4 text-muted-foreground">
+          <span className="truncate text-caption leading-[14px] text-muted-foreground">
             {entityLabel ?? humanize(log.where.module)}
           </span>
         </span>
-        <span className="line-clamp-2 text-body-s leading-[18px] text-fg-secondary">
+        <span className="line-clamp-2 text-label leading-[18px] text-fg-secondary">
           {log.summary}
         </span>
         {changes.length > 0 ? (
@@ -527,6 +661,14 @@ export function ActivityLogsPanel({ scopeType, scopeId }: ActivityLogsPanelProps
       setPage(1);
     };
 
+  const clearFilters = () => {
+    setAction("all");
+    setEntity("all");
+    setActor("all");
+    setDateRange(undefined);
+    setPage(1);
+  };
+
   const handleExport = () =>
     enqueueExport(exportFilters, {
       onSuccess: () =>
@@ -570,48 +712,44 @@ export function ActivityLogsPanel({ scopeType, scopeId }: ActivityLogsPanelProps
       ) : null}
 
       <section className={cn(WORKSPACE_PANEL_CLASS, "flex flex-col")}>
-        <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-3 py-2">
+        <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-2 border-b border-separator px-3 py-2">
           <WorkspaceTableSearchInput
             value={search}
             onChange={withPageReset(setSearch)}
             placeholder="Search logs by record or person…"
             className="w-full max-w-[260px] min-w-0"
           />
-          <div className="flex flex-wrap items-center gap-1.5">
-            <FilterSelect
-              value={action}
-              onChange={withPageReset(setAction)}
-              options={actionFilters}
-              label="Action"
+          <div className="flex flex-wrap items-center gap-2">
+            <ActivityFilters
+              action={action}
+              onActionChange={withPageReset(setAction)}
+              entity={entity}
+              onEntityChange={withPageReset(setEntity)}
+              actor={actor}
+              onActorChange={withPageReset(setActor)}
+              dateRange={dateRange}
+              onDateRangeChange={withPageReset(setDateRange)}
+              showRecordFilters={isWorkspaceScope}
+              onClear={clearFilters}
             />
             {isWorkspaceScope ? (
-              <>
-                <FilterSelect
-                  value={entity}
-                  onChange={withPageReset(setEntity)}
-                  options={entityFilters}
-                  label="Record type"
-                />
-                <ActorFilterSelect value={actor} onChange={withPageReset(setActor)} />
-                <DateRangeFilter value={dateRange} onChange={withPageReset(setDateRange)} />
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      aria-label="Export CSV"
-                      disabled={!canManageWorkspace || exportBusy}
-                      onClick={handleExport}
-                      className={TOOLBAR_ICON_BUTTON_CLASS}
-                    >
-                      <FileType type="csv" size="mini" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {exportBusy ? "Preparing export…" : "Export CSV"}
-                  </TooltipContent>
-                </Tooltip>
-              </>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-label="Export CSV"
+                    disabled={!canManageWorkspace || exportBusy}
+                    onClick={handleExport}
+                    className={TOOLBAR_ICON_BUTTON_CLASS}
+                  >
+                    <FileType type="csv" size="mini" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {exportBusy ? "Preparing export…" : "Export CSV"}
+                </TooltipContent>
+              </Tooltip>
             ) : null}
           </div>
         </div>
@@ -629,7 +767,7 @@ export function ActivityLogsPanel({ scopeType, scopeId }: ActivityLogsPanelProps
           <div
             aria-busy={isFetching}
             className={cn(
-              "overflow-x-auto border-t border-separator transition-opacity",
+              "overflow-x-auto transition-opacity",
               isFetching && !isLoading && "opacity-60",
             )}
           >
@@ -677,6 +815,7 @@ export function ActivityLogsPanel({ scopeType, scopeId }: ActivityLogsPanelProps
             onPageChange={setPage}
             itemLabel={{ singular: "event", plural: "events" }}
             className="-mt-px border-t border-separator"
+            compact
           />
         ) : null}
       </section>

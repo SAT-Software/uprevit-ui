@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
@@ -15,6 +16,7 @@ import { cn } from "@uprevit/ui/lib/utils";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { PlatformAdminGuard } from "@/components/common/PlatformAdminGuard";
+import { WorkspaceListPagination } from "@/components/table/WorkspaceListPagination";
 import { BillingInvoicesTable } from "@/features/billing/BillingInvoicesTable";
 import {
   PlatformAdminPageHeader,
@@ -29,12 +31,18 @@ import { SETTINGS_BUTTON_CLASS } from "@/features/workspace/settings/SettingsPri
 import { useGetPlatformBillingChargebee } from "@/hooks/platform-admin/useGetPlatformBillingChargebee";
 import { useGetPlatformWorkspaceDetail } from "@/hooks/platform-admin/useGetPlatformWorkspaceDetail";
 
+const INVOICES_PAGE_SIZE = 10;
+
 export default function PlatformAdminWorkspaceInvoicesPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const router = useRouter();
+  const [page, setPage] = useState(1);
   const { data: workspace } = useGetPlatformWorkspaceDetail(workspaceId);
   const { data: billing, isPending, isError, isFetching, refetch } =
-    useGetPlatformBillingChargebee(workspaceId);
+    useGetPlatformBillingChargebee(workspaceId, {
+      page,
+      limit: INVOICES_PAGE_SIZE,
+    });
   const base = `/platform-admin/workspaces/${workspaceId}`;
   const description = "Chargebee invoices for this workspace. Open one to view or download.";
 
@@ -66,7 +74,10 @@ export default function PlatformAdminWorkspaceInvoicesPage() {
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
           <section className={cn(WORKSPACE_PANEL_CLASS, "flex flex-col")}>
             <div className="flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-separator py-2 pr-3 pl-4">
-              <PlatformPanelTitle title="Chargebee invoices" count={billing?.invoices.length} />
+              <PlatformPanelTitle
+                title="Chargebee invoices"
+                count={billing?.invoicesPagination.totalCount}
+              />
               <Button
                 type="button"
                 variant="outline"
@@ -110,7 +121,7 @@ export default function PlatformAdminWorkspaceInvoicesPage() {
                 description="Invoices will appear once billing is set up for this workspace"
                 className="min-h-48"
               />
-            ) : billing.invoices.length === 0 ? (
+            ) : billing.invoicesPagination.totalCount === 0 ? (
               <EmptyState
                 embedded
                 icon={Invoice01Icon}
@@ -118,11 +129,19 @@ export default function PlatformAdminWorkspaceInvoicesPage() {
                 className="min-h-48"
               />
             ) : (
-              <BillingInvoicesTable
-                invoices={billing.invoices}
-                netTermDays={billing.account.netTermDays}
-                onInvoiceClick={openInvoice}
-              />
+              <>
+                <BillingInvoicesTable
+                  invoices={billing.invoices}
+                  netTermDays={billing.account.netTermDays}
+                  onInvoiceClick={openInvoice}
+                />
+                <WorkspaceListPagination
+                  compact
+                  pagination={billing.invoicesPagination}
+                  onPageChange={setPage}
+                  itemLabel={{ singular: "invoice", plural: "invoices" }}
+                />
+              </>
             )}
           </section>
         </div>

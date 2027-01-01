@@ -48,7 +48,6 @@ function AdvancedTab() {
               cancellation={summary.freezes?.cancellation ?? null}
               subscription={summary.account.chargebee}
               canManage
-              className="shadow-none ring-1 ring-destructive/30 dark:shadow-none"
             />
           ) : null}
         </>

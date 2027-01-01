@@ -23,13 +23,11 @@ export function DueInvoiceBanner({
   accountPastDue,
   netTermDays,
   variant = "billing",
-  onViewInvoices,
 }: {
   invoices: ChargebeeInvoice[];
   accountPastDue: boolean;
   netTermDays?: number;
   variant?: "billing" | "dashboard";
-  onViewInvoices?: () => void;
 }) {
   const [now] = useState(() => Date.now());
   const {
@@ -99,16 +97,6 @@ export function DueInvoiceBanner({
             <Icon icon={ArrowRight01Icon} size={13} strokeWidth={1.8} />
           </Link>
         </Button>
-      ) : onViewInvoices ? (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onViewInvoices}
-          className={cn(SETTINGS_BUTTON_CLASS, "shrink-0")}
-        >
-          View invoices
-          <Icon icon={ArrowRight01Icon} size={13} strokeWidth={1.8} />
-        </Button>
       ) : null}
     </SettingsCard>
   );
@@ -125,7 +113,7 @@ export function DashboardDueInvoiceNotice() {
 
   return (
     <DueInvoiceBanner
-      invoices={data.invoices}
+      invoices={data.dueInvoices}
       accountPastDue={false}
       netTermDays={data.account.netTermDays}
       variant="dashboard"

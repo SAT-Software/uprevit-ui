@@ -1,3 +1,5 @@
+import type { WorkspaceListPagination } from "./user";
+
 export type BillingAccountStatus =
   | "draft"
   | "pilot"
@@ -251,5 +253,7 @@ export type BillingChargebeeDetail = {
   account: BillingAccount;
   connection: BillingChargebeeConnection;
   invoices: ChargebeeInvoice[];
+  dueInvoices: ChargebeeInvoice[];
+  invoicesPagination: WorkspaceListPagination;
   invoiceError: string | null;
 };

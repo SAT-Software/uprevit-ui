@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
-import { Copy01Icon } from "@hugeicons/core-free-icons";
+"use client";
+
+import { type ReactNode, useEffect, useState } from "react";
+import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { cn } from "@uprevit/ui/lib/utils";
 import { toast } from "sonner";
@@ -8,13 +10,13 @@ import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/common/WorkspaceList
 import type { User } from "@/types/user";
 
 export const SETTINGS_INPUT_CLASS =
-  "h-9 rounded-md text-body-s shadow-none md:text-body-s read-only:bg-subtle read-only:text-muted-foreground read-only:focus-visible:ring-0";
+  "h-9 rounded-sm border-border bg-card px-3 text-body-s shadow-none md:text-body-s read-only:bg-subtle read-only:text-muted-foreground read-only:focus-visible:ring-0 dark:bg-surface-2";
 
 export const SETTINGS_BUTTON_CLASS =
-  "h-8 gap-1.5 rounded-md border-border bg-card px-3 text-label font-medium text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover [&_svg]:text-fg-secondary";
+  "h-8 gap-1.5 rounded-sm border-border bg-card px-3 text-label font-medium text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-hover [&_svg]:text-fg-secondary";
 
 export const SETTINGS_FOOTER_BUTTON_CLASS =
-  "h-8 rounded-md px-3 text-label font-medium";
+  "h-8 rounded-sm px-3 text-label font-medium";
 
 export const SETTINGS_SECTION_LABEL_CLASS =
   "text-caption leading-4 font-medium tracking-[0.06em] text-muted-foreground uppercase";
@@ -150,11 +152,20 @@ export function SettingsDetailRow({
 }
 
 export function SettingsCopyableId({ value }: { value: string | null }) {
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
   if (!value) return <>—</>;
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
+      setCopied(true);
       toast.success("Copied to clipboard");
     } catch {
       toast.error("Failed to copy");
@@ -166,12 +177,22 @@ export function SettingsCopyableId({ value }: { value: string | null }) {
       <span className="truncate">{value}</span>
       <button
         type="button"
-        aria-label={`Copy ${value}`}
+        aria-label={copied ? "Copied" : `Copy ${value}`}
         onClick={copy}
-        className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-xs text-icon transition-colors hover:bg-surface-hover hover:text-foreground"
+        className={cn(
+          "flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-xs transition-colors hover:bg-surface-hover",
+          copied ? "text-success" : "text-icon hover:text-foreground",
+        )}
       >
-        <Icon icon={Copy01Icon} size={12} strokeWidth={1.8} />
+        <Icon
+          icon={copied ? Tick02Icon : Copy01Icon}
+          size={12}
+          strokeWidth={1.8}
+        />
       </button>
+      <span aria-live="polite" className="sr-only">
+        {copied ? "Copied to clipboard" : ""}
+      </span>
     </span>
   );
 }
@@ -222,7 +243,7 @@ export function SettingsChip({
   return (
     <span
       className={cn(
-        "inline-flex h-[22px] shrink-0 items-center gap-[5px] rounded-[5px] border border-stroke-primary bg-muted px-[7px] text-[11.5px] leading-[14px] font-medium whitespace-nowrap text-foreground dark:border-edge-3 dark:bg-surface-3",
+        "inline-flex h-[22px] shrink-0 items-center gap-[5px] rounded-[5px] bg-muted px-[7px] text-[11.5px] leading-[14px] font-medium whitespace-nowrap text-foreground dark:bg-surface-3",
         className,
       )}
     >
@@ -269,12 +290,14 @@ export function SettingsRoleChips({
 export function SettingsMeter({
   percent,
   tone = "neutral",
+  className,
 }: {
   percent: number;
   tone?: "neutral" | "warning" | "destructive";
+  className?: string;
 }) {
   return (
-    <div className="h-[5px] w-full overflow-hidden rounded-full bg-muted dark:bg-surface-3">
+    <div className={cn("h-[5px] w-full overflow-hidden rounded-full bg-muted dark:bg-surface-3", className)}>
       <div
         className={cn(
           "h-full rounded-full transition-[width] duration-300 ease-out",

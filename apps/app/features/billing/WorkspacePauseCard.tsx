@@ -172,7 +172,7 @@ export function WorkspacePauseCard({
           ) : undefined
         }
       />
-      <p className="px-5 py-4 text-body-s text-muted-foreground">
+      <p className="px-5 py-4 text-body-s leading-5 text-muted-foreground">
         {endsAt && status !== "resuming"
           ? `Workspace access ends on ${formatToLocalDate(endsAt)}. ${
               status === "scheduled"
@@ -182,13 +182,13 @@ export function WorkspacePauseCard({
           : confirming ? "Billing hasn’t confirmed the pause yet. Check again in a few minutes." : description}
       </p>
       {status && status !== "resuming" ? (
-        <p className="px-5 pb-4 text-body-s text-muted-foreground">{PAUSED_CHARGES}</p>
+        <p className="px-5 pb-4 text-body-s leading-5 text-muted-foreground">{PAUSED_CHARGES}</p>
       ) : null}
       {canManage && status !== "resuming" && !endsAt ? (
         <SettingsCardFooter className="justify-end border-t border-separator">
           {status === null ? (
             <Button variant="outline" className={SETTINGS_BUTTON_CLASS} onClick={() => setDialog("pause")}>
-              <Icon icon={PauseIcon} size={13} strokeWidth={1.8} />
+              <Icon icon={PauseIcon} size={14} strokeWidth={1.8} />
               Pause workspace
             </Button>
           ) : status === "scheduled" ? (

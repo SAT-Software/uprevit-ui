@@ -35,10 +35,7 @@ import {
   SettingsCard,
   SettingsCardFooter,
   SettingsCardHeader,
-  SettingsDetailRow,
-  SettingsDotChip,
   SettingsFieldRow,
-  SettingsRoleChips,
   getInitials,
 } from "./SettingsPrimitives";
 import {
@@ -50,12 +47,6 @@ type ProfileFormValues = Pick<
   User,
   "name" | "designation" | "unit" | "location" | "phone" | "profileAvatar"
 >;
-
-const STATUS_LABELS: Record<User["status"], string> = {
-  active: "Active",
-  invited: "Invited",
-  inactive: "Removed",
-};
 
 function toFormValues(user: User): ProfileFormValues {
   return {
@@ -124,11 +115,10 @@ function ProfileForm({ user }: { user: User }) {
       className="contents"
     >
       <fieldset disabled={isPending} className="contents">
-      <SettingsCard className="flex-1">
+      <SettingsCard>
         <SettingsCardHeader
           title="Personal information"
           description={`Changes update how you appear across ${workspaceName ?? "your workspace"} records and approvals.`}
-          aside="Visible to workspace"
         />
 
         <SettingsFieldRow
@@ -136,11 +126,11 @@ function ProfileForm({ user }: { user: User }) {
           description="PNG, JPG, GIF or WebP · Max 500 KB"
           className="py-[18px]"
         >
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3">
             <div className="relative size-12 shrink-0">
-              <Avatar className="size-12 border border-border">
+              <Avatar className="size-12 bg-muted">
                 <AvatarImage src={avatarUrl} alt={user.name} />
-                <AvatarFallback className="bg-muted text-body-s font-medium text-fg-secondary">
+                <AvatarFallback className="bg-muted text-body-s leading-[14px] font-medium text-foreground">
                   {getInitials(user.name)}
                 </AvatarFallback>
               </Avatar>
@@ -155,9 +145,9 @@ function ProfileForm({ user }: { user: User }) {
               variant="outline"
               disabled={busy}
               onClick={avatar.open}
-              className={SETTINGS_BUTTON_CLASS}
+              className={cn(SETTINGS_BUTTON_CLASS, "px-[10px]")}
             >
-              <Icon icon={Upload04Icon} size={13} strokeWidth={1.8} />
+              <Icon icon={Upload04Icon} size={14} strokeWidth={1.8} />
               Change photo
             </Button>
             {avatarUrl ? (
@@ -166,7 +156,7 @@ function ProfileForm({ user }: { user: User }) {
                 variant="ghost"
                 disabled={busy}
                 onClick={avatar.remove}
-                className="h-8 px-2.5 text-label font-medium text-muted-foreground hover:text-foreground"
+                className="h-8 px-2 text-label font-medium text-muted-foreground hover:text-foreground"
               >
                 Remove
               </Button>
@@ -303,12 +293,9 @@ function ProfileForm({ user }: { user: User }) {
 
 function ProfileSkeleton() {
   return (
-    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <Skeleton className="h-[480px] flex-1 rounded-xl" />
-      <div className="flex w-full flex-col gap-4 lg:w-[356px]">
-        <Skeleton className="h-40 rounded-xl" />
-        <Skeleton className="h-32 rounded-xl" />
-      </div>
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-[480px] rounded-xl" />
+      <Skeleton className="h-32 rounded-xl" />
     </div>
   );
 }
@@ -317,7 +304,6 @@ function ProfileTab() {
   const auth = useAuth();
   const signOut = useSignOut();
   const { data, isPending, error, refetch } = useGetUser();
-  const { data: workspaceData } = useGetWorkspace();
   const user = data?.user as User | undefined;
 
   if (isPending) return <ProfileSkeleton />;
@@ -333,71 +319,33 @@ function ProfileTab() {
   }
 
   return (
-    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+    <div className="flex flex-col gap-4">
       <ProfileForm key={user._id} user={user} />
 
-      <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[356px]">
-        <SettingsCard>
-          <SettingsCardHeader
-            title="Workspace access"
-            className="px-[18px]"
-            aside={
-              <SettingsDotChip
-                tone={
-                  user.status === "active"
-                    ? "success"
-                    : user.status === "invited"
-                      ? "warning"
-                      : "neutral"
-                }
-              >
-                {STATUS_LABELS[user.status] ?? user.status}
-              </SettingsDotChip>
-            }
-          />
-          <dl className="flex flex-col gap-3 px-[18px] py-4">
-            <SettingsDetailRow
-              label="Assigned roles"
-              value={
-                <SettingsRoleChips
-                  userType={user.userType}
-                  isManager={user.isManager}
-                  className="justify-end"
-                />
-              }
-            />
-            <SettingsDetailRow
-              label="Workspace"
-              value={workspaceData?.workspace?.workspaceName ?? "—"}
-            />
-          </dl>
-        </SettingsCard>
-
-        <SettingsCard>
-          <div className="flex flex-col gap-1 border-b border-separator px-[18px] py-4">
-            <h2 className="text-body-m leading-[18px] font-semibold text-foreground">
-              Current session
-            </h2>
-            <p className="text-label leading-[17px] text-muted-foreground">
+      <SettingsCard>
+        <SettingsCardHeader
+          title="Current session"
+          description={
+            <>
               Signed in on this browser as{" "}
               <span className="break-all">{user.email}</span>.
-            </p>
-          </div>
-          <SettingsCardFooter className="px-[18px]">
-            {auth.isAuthenticated ? (
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={signOut}
-                className={cn(SETTINGS_FOOTER_BUTTON_CLASS, "gap-1.5")}
-              >
-                <Icon icon={Logout02Icon} size={14} strokeWidth={1.8} />
-                Sign out
-              </Button>
-            ) : null}
-          </SettingsCardFooter>
-        </SettingsCard>
-      </aside>
+            </>
+          }
+        />
+        <SettingsCardFooter className="border-t border-separator">
+          {auth.isAuthenticated ? (
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={signOut}
+              className={cn(SETTINGS_FOOTER_BUTTON_CLASS, "gap-1.5")}
+            >
+              <Icon icon={Logout02Icon} size={14} strokeWidth={1.8} />
+              Sign out
+            </Button>
+          ) : null}
+        </SettingsCardFooter>
+      </SettingsCard>
     </div>
   );
 }

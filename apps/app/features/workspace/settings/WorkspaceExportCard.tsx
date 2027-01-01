@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useCallback, useSyncExternalStore } from "react";
-import { Download04Icon, FolderZipIcon } from "@hugeicons/core-free-icons";
+import { DatabaseExportIcon, Download04Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@uprevit/ui/components/common/Icon";
 import { Button } from "@uprevit/ui/components/ui/button";
 import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
@@ -176,13 +176,9 @@ export function WorkspaceExportCard() {
 
   return (
     <SettingsCard>
-      <SettingsCardHeader
-        title="Export workspace"
-        aside={<Icon icon={FolderZipIcon} size={16} aria-hidden />}
-        className="px-4.5"
-      />
-      <div className="flex flex-col gap-3 px-4.5 py-4">
-        <p className="text-label leading-4.25 text-muted-foreground">
+      <SettingsCardHeader title="Export workspace" />
+      <div className="flex flex-col gap-3 px-5 py-4">
+        <p className="text-body-s leading-5 text-muted-foreground">
           Download departments, projects and products as PDF and Excel, the
           audit log as CSV, and all original uploads. Large exports are split
           into separate ZIP files.
@@ -220,6 +216,7 @@ export function WorkspaceExportCard() {
                   })
                 }
               >
+                <Icon icon={DatabaseExportIcon} size={14} strokeWidth={1.8} />
                 {active ? "Exporting…" : query.data ? "Export again" : "Export workspace"}
               </Button>
             }

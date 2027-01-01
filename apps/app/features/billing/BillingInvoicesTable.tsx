@@ -41,10 +41,10 @@ export function BillingInvoicesTable({
         <TableHeader className="border-y border-separator bg-muted/60">
           <TableRow className="border-b-0 hover:bg-transparent">
             <TableHead className={HEAD_CLASS}>Invoice</TableHead>
-            <TableHead className={cn(HEAD_CLASS, "w-[160px]")}>Date</TableHead>
-            <TableHead className={cn(HEAD_CLASS, "w-[160px]")}>Status</TableHead>
-            <TableHead className={cn(HEAD_CLASS, "w-[150px] text-right")}>Total</TableHead>
-            <TableHead className={cn(HEAD_CLASS, "w-[150px] text-right")}>
+            <TableHead className={cn(HEAD_CLASS, "w-[150px]")}>Date</TableHead>
+            <TableHead className={cn(HEAD_CLASS, "w-[150px]")}>Status</TableHead>
+            <TableHead className={cn(HEAD_CLASS, "w-[140px] text-right")}>Total</TableHead>
+            <TableHead className={cn(HEAD_CLASS, "w-[116px] text-right")}>
               Amount due
             </TableHead>
           </TableRow>
@@ -67,7 +67,7 @@ export function BillingInvoicesTable({
                       onInvoiceClick(invoice.id);
                     }}
                   >
-                    <span className="flex size-[26px] shrink-0 items-center justify-center rounded-md border border-stroke-primary bg-subtle text-icon dark:border-edge-2 dark:bg-surface-2">
+                    <span className="flex size-[26px] shrink-0 items-center justify-center rounded-sm bg-subtle text-fg-secondary dark:bg-surface-2">
                       <Icon icon={Invoice01Icon} size={13} strokeWidth={1.8} />
                     </span>
                     <span className="truncate text-body-s font-medium text-foreground tabular-nums">

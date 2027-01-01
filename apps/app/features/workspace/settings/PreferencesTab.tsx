@@ -17,12 +17,11 @@ function PreferencesTab() {
 
   if (isPending) {
     return (
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-44 rounded-xl" />
-          <Skeleton className="h-40 rounded-xl" />
-        </div>
-        <Skeleton className="h-60 rounded-xl" />
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-5 w-72 rounded" />
+        <Skeleton className="h-44 rounded-xl" />
+        <Skeleton className="h-36 rounded-xl" />
+        <Skeleton className="h-72 rounded-xl" />
       </div>
     );
   }
@@ -42,14 +41,9 @@ function PreferencesTab() {
       <p className="text-body-s text-muted-foreground">
         These settings apply to everyone in the workspace.
       </p>
-      <fieldset
-        disabled={readOnly}
-        className="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start"
-      >
-        <div className="flex min-w-0 flex-col gap-4">
-          <WorkflowSettingsCard workspace={workspace} readOnly={readOnly} />
-          <SupportSettingsCard workspace={workspace} />
-        </div>
+      <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-4">
+        <WorkflowSettingsCard workspace={workspace} readOnly={readOnly} />
+        <SupportSettingsCard workspace={workspace} />
         <ProductStagesCard
           key={workspace.productStagesRevision ?? 0}
           workspace={workspace}

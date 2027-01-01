@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
-  ArrowRight01Icon,
   Invoice01Icon,
   RefreshIcon,
 } from "@hugeicons/core-free-icons";
@@ -15,6 +14,7 @@ import { Skeleton } from "@uprevit/ui/components/ui/skeleton";
 import { cn } from "@uprevit/ui/lib/utils";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
+import { WorkspaceListPagination } from "@/components/table/WorkspaceListPagination";
 import { BillingInvoicesTable } from "@/features/billing/BillingInvoicesTable";
 import { WorkspaceCancellationCard } from "@/features/billing/WorkspaceCancellationCard";
 import { DueInvoiceBanner } from "@/features/billing/DueInvoiceBanner";
@@ -26,7 +26,6 @@ import { formatSubscriptionStatusLabel } from "@/utils/billingStatusDisplay";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 import {
   SETTINGS_BUTTON_CLASS,
-  SETTINGS_SECTION_LABEL_CLASS,
   SettingsCard,
   SettingsCardFooter,
   SettingsCardHeader,
@@ -35,13 +34,12 @@ import {
   SettingsDotChip,
 } from "./SettingsPrimitives";
 
+const INVOICES_PAGE_SIZE = 10;
+
 function BillingSkeleton() {
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-5 lg:flex-row">
-        <Skeleton className="h-64 flex-1 rounded-xl" />
-        <Skeleton className="h-64 rounded-xl lg:w-[368px]" />
-      </div>
+      <Skeleton className="h-64 rounded-xl" />
       <Skeleton className="h-72 rounded-xl" />
     </div>
   );
@@ -49,12 +47,12 @@ function BillingSkeleton() {
 
 function BillingTab() {
   const router = useRouter();
-  const invoicesSectionRef = useRef<HTMLDivElement>(null);
   const [now] = useState(() => Date.now());
+  const [invoicePage, setInvoicePage] = useState(1);
   const { data, isLoading, isError, isFetching, refetch } =
-    useGetBillingChargebee();
+    useGetBillingChargebee({ page: invoicePage, limit: INVOICES_PAGE_SIZE });
   const { data: cancellationData } = useGetWorkspaceCancellation();
-  const { isAdmin } = useWorkspaceAccess();
+  const { isAdmin, canManageBilling } = useWorkspaceAccess();
 
   if (isLoading) return <BillingSkeleton />;
 
@@ -69,112 +67,34 @@ function BillingTab() {
     );
   }
 
-  const { account, connection, invoices, invoiceError } = data;
+  const {
+    account,
+    connection,
+    invoices,
+    dueInvoices,
+    invoicesPagination,
+    invoiceError,
+  } = data;
   const subscription = account.chargebee;
-  const planName =
-    subscription?.planName ??
-    subscription?.planId
-      ?.replace(/-[A-Z]{3}-Monthly$/, "")
-      .replace(/-/g, " ") ??
-    "No plan";
   const cadence = "Monthly";
   const openInvoice = (invoiceId: string) =>
     router.push(`/settings/billing/invoices/${encodeURIComponent(invoiceId)}`);
-  const dueSummary = getDueInvoicesSummary(invoices, account.pastDue, now, account.netTermDays);
+  const dueSummary = getDueInvoicesSummary(dueInvoices, account.pastDue, now, account.netTermDays);
+  const noPaymentsDue =
+    invoicesPagination.totalCount > 0 && !dueSummary.hasDue;
 
   return (
     <div className="flex flex-col gap-5">
       <DueInvoiceBanner
-        invoices={invoices}
+        invoices={dueInvoices}
         accountPastDue={account.pastDue}
         netTermDays={account.netTermDays}
-        onViewInvoices={() =>
-          invoicesSectionRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          })
-        }
       />
 
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
-        <SettingsCard className="flex-1">
-          <div className="flex flex-col gap-1.5 border-b border-separator px-[22px] py-[18px]">
-            <h2 className="font-sans text-[24px] leading-[30px] font-semibold tracking-[-0.025em] text-foreground capitalize">
-              {planName}
-            </h2>
-            <p className="text-body-s leading-5 text-muted-foreground">
-              Workspace platform with role-based seats, plus metered storage
-              and export billing.
-            </p>
-          </div>
-          <div className="grid flex-1 md:grid-cols-2">
-            <div className="flex flex-col gap-3 border-separator px-[22px] py-[18px] max-md:border-b md:border-r">
-              <span className={SETTINGS_SECTION_LABEL_CLASS}>
-                Included in agreement
-              </span>
-              <dl className="flex flex-col gap-3">
-                <SettingsDetailRow
-                  label="Full seats"
-                  value={`${account.usageLimits.seats.toLocaleString()} seats`}
-                />
-                <SettingsDetailRow
-                  label="Approver seats"
-                  value={`${account.usageLimits.approverSeats.toLocaleString()} seats`}
-                />
-                <SettingsDetailRow label="Manager seats" value="Free" />
-                <SettingsDetailRow
-                  label="SSO add-on"
-                  value={
-                    <SettingsDotChip tone={account.sso.enabled ? "success" : "neutral"}>
-                      {account.sso.enabled ? "Enabled" : "Not included"}
-                    </SettingsDotChip>
-                  }
-                />
-              </dl>
-            </div>
-            <div className="flex flex-col gap-3 px-[22px] py-[18px]">
-              <span className={SETTINGS_SECTION_LABEL_CLASS}>Usage limits</span>
-              <dl className="flex flex-col gap-3">
-                <SettingsDetailRow
-                  label="Monthly exports"
-                  value={account.usageLimits.exports.toLocaleString()}
-                />
-                <SettingsDetailRow
-                  label="Storage limit"
-                  value={`${account.usageLimits.uploadGb.toLocaleString()} GB`}
-                />
-                <SettingsDetailRow
-                  label="Over limit"
-                  value={
-                    !account.limitsEnabled
-                      ? "Not enforced"
-                      : account.limits.enforcementMode === "block"
-                        ? "Blocked"
-                        : "Overage allowed"
-                  }
-                />
-              </dl>
-            </div>
-          </div>
-          <SettingsCardFooter className="justify-between border-t border-separator px-[22px]">
-            <span className="text-label leading-4 text-muted-foreground">
-              Stored files and exports are metered monthly per your agreement.
-            </span>
-            <Button asChild variant="outline" className={SETTINGS_BUTTON_CLASS}>
-              <Link href="/settings?tab=usage">
-                View usage
-                <Icon icon={ArrowRight01Icon} size={13} strokeWidth={1.8} />
-              </Link>
-            </Button>
-          </SettingsCardFooter>
-        </SettingsCard>
-
-        <SettingsCard className="lg:w-[368px] lg:shrink-0">
-          <SettingsCardHeader
-            title="Subscription details"
-            aside={`${cadence} term`}
-          />
-          <dl className="flex flex-col gap-3 px-5 py-4">
+      <SettingsCard>
+        <SettingsCardHeader title="Subscription details" />
+        <div className="flex flex-col md:flex-row md:items-stretch">
+          <div className="flex min-w-0 flex-1 flex-col gap-3 border-b border-separator px-5 py-4 md:border-r md:border-b-0">
             <SettingsDetailRow
               label="Current term"
               value={
@@ -192,6 +112,8 @@ function BillingTab() {
               }
             />
             <SettingsDetailRow label="Billing cadence" value={cadence} />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-3 px-5 py-4">
             <SettingsDetailRow
               label="Subscription"
               value={
@@ -203,8 +125,6 @@ function BillingTab() {
                 </span>
               }
             />
-          </dl>
-          <dl className="flex flex-col gap-3 border-t border-separator px-5 py-4">
             <SettingsDetailRow
               label="Customer ID"
               value={<SettingsCopyableId value={connection.customerId} />}
@@ -213,37 +133,36 @@ function BillingTab() {
               label="Subscription ID"
               value={<SettingsCopyableId value={connection.subscriptionId} />}
             />
-          </dl>
-          <SettingsCardFooter className="flex-col items-start gap-1 border-t border-separator">
+          </div>
+        </div>
+        <SettingsCardFooter className="justify-between border-t border-separator">
+          <span className="text-label leading-4 text-muted-foreground">
+            Contact Uprevit support to adjust seats or terms.
+          </span>
+          {canManageBilling ? (
             <span className="text-label leading-4 text-muted-foreground">
-              Contact Uprevit support to adjust seats or terms.
+              Check your usage and limits in{" "}
+              <Link
+                href="/settings?tab=usage"
+                className="font-medium text-foreground underline underline-offset-2"
+              >
+                Usage
+              </Link>
+              .
             </span>
-            {isAdmin && cancellationData ? (
-              <span className="text-label leading-4 text-muted-foreground">
-                Cancel subscription is in{" "}
-                <Link
-                  href="/settings?tab=advanced"
-                  className="font-medium text-foreground underline-offset-2 hover:underline"
-                >
-                  Advanced
-                </Link>
-                .
-              </span>
-            ) : null}
-          </SettingsCardFooter>
-        </SettingsCard>
-      </div>
+          ) : null}
+        </SettingsCardFooter>
+      </SettingsCard>
 
-      <div ref={invoicesSectionRef}>
-        <SettingsCard>
+      <SettingsCard>
           <SettingsCardHeader
             className="py-3"
             title={
               <>
                 Invoice history
-                {invoices.length > 0 ? (
-                  <span className="rounded-sm bg-muted px-1.5 py-px text-caption font-medium text-muted-foreground tabular-nums dark:bg-surface-3">
-                    {invoices.length}
+                {invoicesPagination.totalCount > 0 ? (
+                  <span className="inline-flex h-5 items-center rounded-tile bg-muted px-1.5 text-caption leading-[14px] font-medium text-muted-foreground tabular-nums dark:bg-surface-3">
+                    {invoicesPagination.totalCount}
                   </span>
                 ) : null}
                 {dueSummary.overdueCount > 0 ? (
@@ -254,6 +173,10 @@ function BillingTab() {
                   <SettingsDotChip tone="warning">
                     {dueSummary.dueInvoices.length} payment due
                   </SettingsDotChip>
+                ) : noPaymentsDue ? (
+                  <span className="text-label leading-4 font-normal text-muted-foreground">
+                    No payments due
+                  </span>
                 ) : null}
               </>
             }
@@ -267,7 +190,7 @@ function BillingTab() {
             >
               <Icon
                 icon={RefreshIcon}
-                size={13}
+                size={14}
                 strokeWidth={1.8}
                 className={cn(isFetching && "animate-spin")}
               />
@@ -283,7 +206,7 @@ function BillingTab() {
             onRetry={() => refetch()}
             embedded
           />
-        ) : invoices.length === 0 ? (
+        ) : invoicesPagination.totalCount === 0 ? (
           <EmptyState
             icon={Invoice01Icon}
             title={connection.customerId ? "No invoices yet" : "Billing isn't set up yet"}
@@ -295,14 +218,21 @@ function BillingTab() {
             embedded
           />
         ) : (
-          <BillingInvoicesTable
-            invoices={invoices}
-            netTermDays={account.netTermDays}
-            onInvoiceClick={openInvoice}
-          />
+          <>
+            <BillingInvoicesTable
+              invoices={invoices}
+              netTermDays={account.netTermDays}
+              onInvoiceClick={openInvoice}
+            />
+            <WorkspaceListPagination
+              compact
+              pagination={invoicesPagination}
+              onPageChange={setInvoicePage}
+              itemLabel={{ singular: "invoice", plural: "invoices" }}
+            />
+          </>
         )}
-        </SettingsCard>
-      </div>
+      </SettingsCard>
 
       {cancellationData && !isAdmin ? (
         <WorkspaceCancellationCard
