@@ -188,9 +188,13 @@ export function ProductStagesCard({ workspace, readOnly }: { workspace: Workspac
                 <StageColorPicker
                   color={stage.color}
                   disabled={disabled}
-                  usedColors={stages
-                    .filter((item) => item.id !== stage.id)
-                    .map((item) => item.color.toLowerCase())}
+                  usedColors={
+                    allowColorReuse
+                      ? []
+                      : stages
+                          .filter((item) => item.id !== stage.id)
+                          .map((item) => item.color.toLowerCase())
+                  }
                   onChange={(color) => color !== stage.color.toLowerCase() && updateStage(stage.id, { color })}
                 />
                 <Input
