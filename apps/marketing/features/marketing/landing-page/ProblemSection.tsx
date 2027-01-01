@@ -78,12 +78,8 @@ function FileTile({
   );
 }
 
-const CONNECTOR_PATHS = [
-  "M104 42 C188 42 188 141 268 141",
-  "M104 108 C188 108 188 141 268 141",
-  "M104 174 C188 174 188 141 268 141",
-  "M104 240 C188 240 188 141 268 141",
-];
+const FILE_PORTS = [42, 108, 174, 240];
+const CONNECTOR_PATHS = FILE_PORTS.map((y) => `M106 ${y} C188 ${y} 188 141 268 141`);
 
 const CONNECTOR_DOTS = [
   [168, 70],
@@ -168,6 +164,12 @@ function SpreadsheetsVisual({ reduceMotion }: { reduceMotion: boolean }) {
                 </g>
               );
             })}
+        <g strokeWidth="1.2" className="fill-card stroke-foreground/35 dark:fill-surface-2">
+          {FILE_PORTS.map((y) => (
+            <circle key={y} cx="106" cy={y} r="3.25" />
+          ))}
+          <circle cx="268" cy="141" r="3.25" />
+        </g>
       </svg>
 
       <FileTile

@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@uprevit/ui/lib/utils";
 import { ScaledCanvas } from "@/features/marketing/landing-page/ScaledCanvas";
 
-const FAN_ANGLES = [-28, -19, -10, 9, 18] as const;
+const FAN_ANGLES = [-28, -14] as const;
 const PAPER_LINES = ["w-[89%]", "w-[70%]", "w-[88%]", "w-[67%]", "w-[87%]", "w-[78%]"];
 const CONNECTORS = ["M 174 236 L 276 236", "M 370 236 C 413 236 413 311 456 311"];
 const PORTS = [
@@ -79,16 +79,16 @@ function ElectronicIfu() {
     <div className="absolute left-[276px] top-[170px]">
       <FileSheet className="relative">
         <span className="flex gap-[5px]">
-          <span className="h-[5px] w-[20%] rounded-full bg-teal/60" />
+          <span className="h-[5px] w-[20%] rounded-full bg-diff-updated/60" />
           <span className="h-[5px] w-[25%] rounded-full bg-file-line" />
           <span className="h-[5px] w-[17%] rounded-full bg-file-line" />
         </span>
         <span className="flex gap-[5px] pl-[10px]">
-          <span className="h-[5px] w-[20%] rounded-full bg-teal/45" />
+          <span className="h-[5px] w-[20%] rounded-full bg-diff-updated/45" />
           <span className="h-[5px] w-[34%] rounded-full bg-file-line" />
         </span>
         <span className="my-[2px] h-px shrink-0 bg-file-line" />
-        {[0, 1, 2].map((row) => (
+        {[0, 1, 2, 3, 4, 5].map((row) => (
           <span key={row} className="flex gap-[3px]">
             {[0, 1, 2].map((col) => (
               <span key={col} className="h-[5px] flex-1 rounded-[2px] bg-file-line" />
@@ -96,7 +96,7 @@ function ElectronicIfu() {
           </span>
         ))}
       </FileSheet>
-      <FileBadge label="eIFU" className="-left-[10px] bottom-[18px] border-teal/20 bg-teal" />
+      <FileBadge label="eIFU" className="-left-[10px] bottom-[18px] border-diff-updated/20 bg-diff-updated" />
     </div>
   );
 }
@@ -137,9 +137,9 @@ function EudamedBrowser() {
             <span className="h-[5px] w-[42%] rounded-full bg-file-line" />
           </div>
         ))}
-        <div className="flex items-center justify-between rounded-[10px] border border-teal/30 bg-teal-soft px-[12px] py-[8px]">
+        <div className="flex items-center justify-between rounded-[10px] border border-diff-updated/30 bg-diff-updated-soft px-[12px] py-[8px]">
           <span className="font-ui text-[11px] font-medium leading-4 text-foreground">eIFU URL</span>
-          <span className="font-ui text-[12px] font-medium leading-4 text-teal">ifu.example.com/device</span>
+          <span className="font-ui text-[12px] font-medium leading-4 text-diff-updated">ifu.example.com/device</span>
         </div>
         <div className="flex items-center justify-between rounded-[10px] bg-file-frame px-[12px] py-[9px] dark:bg-surface-3">
           <span className="h-[5px] w-[24%] rounded-full bg-file-line" />
