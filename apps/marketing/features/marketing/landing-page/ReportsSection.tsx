@@ -199,34 +199,36 @@ function ReportsStage({ reduceMotion }: { reduceMotion: boolean }) {
                 <path d="M3 2L21 14L13 15L9 22Z" strokeWidth="1.5" strokeLinejoin="round" />
               </motion.svg>
             )}
-            <motion.div
-              {...enter(2.95, { x: 20 })}
-              className="absolute right-3 top-[calc(100%-10px)] z-10 w-72 max-w-[calc(100%-24px)] rounded-xl border border-border bg-card p-4 text-foreground shadow-xl @[660px]:right-5 dark:bg-surface-3"
-            >
-              <div className="flex items-center gap-3">
-                <FileType type="xlsx" className="size-8" />
-                <div className="flex-1">
-                  <div className="font-semibold">EU REP update.xlsx</div>
-                  <div className="relative text-xs text-muted-foreground">
-                    <motion.span initial={false} animate={{ opacity: on ? 0 : 1 }} transition={{ delay: on ? 5 : 0 }}>
-                      Downloading…
-                    </motion.span>
-                    <motion.span {...enter(5)} className="absolute inset-0 flex items-center gap-1 text-success-strong">
-                      <Icon icon={Tick02Icon} size={14} />
-                      Downloaded
-                    </motion.span>
+            {!reduceMotion && (
+              <motion.div
+                {...enter(2.95, { x: 20 })}
+                className="absolute right-3 top-[calc(100%-10px)] z-10 w-72 max-w-[calc(100%-24px)] rounded-xl border border-border bg-card p-4 text-foreground shadow-xl @[660px]:right-5 dark:bg-surface-3"
+              >
+                <div className="flex items-center gap-3">
+                  <FileType type="xlsx" className="size-8" />
+                  <div className="flex-1">
+                    <div className="font-semibold">EU REP update.xlsx</div>
+                    <div className="relative text-xs text-muted-foreground">
+                      <motion.span initial={false} animate={{ opacity: on ? 0 : 1 }} transition={{ delay: on ? 5 : 0 }}>
+                        Downloading…
+                      </motion.span>
+                      <motion.span {...enter(5)} className="absolute inset-0 flex items-center gap-1 text-success-strong">
+                        <Icon icon={Tick02Icon} size={14} />
+                        Downloaded
+                      </motion.span>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted">
-                <motion.div
-                  initial={false}
-                  animate={{ scaleX: on ? 1 : 0 }}
-                  transition={on ? { delay: 3.2, duration: 1.8, ease: "easeInOut" } : { duration: 0 }}
-                  className="h-full origin-left bg-success-strong"
-                />
-              </div>
-            </motion.div>
+                <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted">
+                  <motion.div
+                    initial={false}
+                    animate={{ scaleX: on ? 1 : 0 }}
+                    transition={on ? { delay: 3.2, duration: 1.8, ease: "easeInOut" } : { duration: 0 }}
+                    className="h-full origin-left bg-success-strong"
+                  />
+                </div>
+              </motion.div>
+            )}
           </div>
           <div className={cn(ROW, "h-8.5 border-y border-file-line bg-subtle text-xs font-medium text-icon")}>
             {COLUMNS.map((label) => (
