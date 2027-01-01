@@ -148,18 +148,11 @@ export const PRODUCT_TABS_LIST_CLASS =
   "flex w-full shrink-0 justify-start gap-[22px] overflow-x-auto px-5 pt-3 shadow-[inset_0_-1px_0_var(--color-separator)] group-data-[orientation=horizontal]/tabs:h-auto";
 
 export function ProductTabLabel({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-grid">
-      <span aria-hidden className="invisible col-start-1 row-start-1 h-0 font-medium">
-        {children}
-      </span>
-      <span className="col-start-1 row-start-1">{children}</span>
-    </span>
-  );
+  return <span>{children}</span>;
 }
 
 export const PRODUCT_TABS_TRIGGER_CLASS =
-  "text-[13px] leading-4 font-normal group-data-[variant=line]/tabs-list:h-auto group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:px-0 group-data-[variant=line]/tabs-list:pb-2.5 group-data-[variant=line]/tabs-list:text-muted-foreground hover:group-data-[variant=line]/tabs-list:text-foreground group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:font-medium dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent group-data-[variant=line]/tabs-list:after:bottom-0 group-data-[variant=line]/tabs-list:after:rounded-none";
+  "text-[13px] leading-4 font-medium group-data-[variant=line]/tabs-list:h-auto group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:px-0 group-data-[variant=line]/tabs-list:pb-2.5 group-data-[variant=line]/tabs-list:text-muted-foreground hover:group-data-[variant=line]/tabs-list:text-foreground group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent group-data-[variant=line]/tabs-list:after:bottom-0 group-data-[variant=line]/tabs-list:after:rounded-none";
 
 export const PRODUCT_TAB_COUNT_CLASS =
   "inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-sm bg-muted px-1 font-ui text-[10.5px] leading-none font-medium text-muted-foreground tabular-nums";

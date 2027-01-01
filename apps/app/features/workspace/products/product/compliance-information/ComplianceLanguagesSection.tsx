@@ -1,7 +1,9 @@
 "use client";
 
 import { CountryFlag } from "@/components/common/CountryFlag";
+import { RedlineTag } from "@/components/common/RedlineTag";
 import { RedlineValue } from "@/components/common/RedlineValue";
+import { getRedlineMark, REDLINE_TINT_CLASS } from "@/utils/redlineStyles";
 import ManageLanguagesDialog from "@/features/workspace/products/product/compliance-information/ManageLanguagesDialog";
 import { getRedlineFieldDiff, type WithRedlineMeta } from "@/utils/redlineArray";
 import { GlobeIcon } from "@hugeicons/core-free-icons";
@@ -92,7 +94,9 @@ export function ComplianceLanguagesSection({
             return (
               <div
                 key={item._redlineId ?? item.code}
+                data-redline={getRedlineMark(item._redlineStatus)}
                 className={cn(
+                  REDLINE_TINT_CLASS,
                   "relative flex items-center gap-2.5 px-4 py-[13px]",
                   !isLastItem && "border-b border-separator",
                   isInLastDesktopRow && "lg:border-b-0",
@@ -101,6 +105,7 @@ export function ComplianceLanguagesSection({
                   "hover:bg-surface-hover",
                 )}
               >
+                <RedlineTag status={item._redlineStatus} />
                 <CountryFlag country={item.country} />
                 <span className="w-[22px] shrink-0 text-caption leading-[14px] text-muted-foreground">
                   <RedlineValue

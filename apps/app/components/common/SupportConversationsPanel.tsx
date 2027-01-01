@@ -8,6 +8,7 @@ import {
   ArrowLeft01Icon,
   Bug01Icon,
   Cancel01Icon,
+  CommandIcon,
   Idea01Icon,
   Message01Icon,
   MessageMultiple01Icon,
@@ -44,7 +45,7 @@ const STATUS_CHIPS: Record<TicketStatus, { label: string; dot: string }> = {
   resolved: { label: "Resolved", dot: "bg-faint-foreground" },
 };
 
-const HEADER_LINE_PATTERN = /^\[(Bug|Feature request|Other)\](?: (.*))?$/;
+const HEADER_LINE_PATTERN = /^(?:\[(CS\d{8,})\] )?\[(Bug|Feature request|Other)\](?: (.*))?$/;
 
 type TicketCategory = { label: string; icon: typeof Bug01Icon };
 
@@ -67,8 +68,9 @@ function parseSupportMessage(content = "") {
   const match = firstLine.match(HEADER_LINE_PATTERN);
   if (!match) return { category: null, title: null, body: content.trim() };
   return {
-    category: match[1] ?? null,
-    title: match[2]?.trim() || null,
+    ticketNumber: match[1],
+    category: match[2] ?? null,
+    title: match[3]?.trim() || null,
     body: rest.join("\n").trim(),
   };
 }
@@ -77,7 +79,7 @@ function getTicketSummary(firstMessage: string) {
   const header = parseSupportMessage(firstMessage);
   const category = (header.category && CATEGORIES[header.category]) || GENERAL_CATEGORY;
   const title = header.title || header.body.split("\n")[0]?.trim() || "Support conversation";
-  return { category, title, body: header.body };
+  return { category, title, body: header.body, ticketNumber: header.ticketNumber };
 }
 
 
@@ -210,6 +212,7 @@ export function SupportTicketThread({
           {!summary && isLoading ? <Skeleton className="h-[21px] w-56 rounded" /> : null}
           <div className="flex flex-wrap items-center gap-2">
             <DialogDescription className="text-label leading-4 text-muted-foreground tabular-nums">
+              {summary && <span className="select-text break-all">{summary.ticketNumber ?? ticket.id} · </span>}
               Started {isToday(startedAt) ? "today" : format(startedAt, "MMM d, yyyy")}
             </DialogDescription>
             {summary ? <SupportCategoryChip category={summary.category} /> : null}
@@ -327,7 +330,16 @@ export function SupportTicketThread({
               <span className="flex items-center gap-1.5 text-label leading-[14px] text-muted-foreground">
                 Press
                 <KbdGroup>
-                  <Kbd>{macKeys ? "⌘" : "Ctrl"}</Kbd>
+                  <Kbd>
+                    {macKeys ? (
+                      <>
+                        <Icon icon={CommandIcon} className="size-2.5" />
+                        <span className="sr-only">Command</span>
+                      </>
+                    ) : (
+                      "Ctrl"
+                    )}
+                  </Kbd>
                   <Kbd>{macKeys ? "↵" : "Enter"}</Kbd>
                 </KbdGroup>
                 to send
@@ -358,7 +370,7 @@ function SupportTicketCard({
   ticket: Ticket;
   onSelect: (ticket: Ticket) => void;
 }) {
-  const lastIsHeader = HEADER_LINE_PATTERN.test(ticket.last_message?.split("\n")[0] ?? "");
+  const lastIsHeader = ticket.message_count === 1 && HEADER_LINE_PATTERN.test(ticket.last_message?.split("\n")[0] ?? "");
   const firstMessage = useSupportTicketFirstMessage(config, ticket.id, !lastIsHeader);
   const summary =
     lastIsHeader || firstMessage.data !== undefined || firstMessage.isError
@@ -394,7 +406,7 @@ function SupportTicketCard({
               unreadCount ? "font-semibold" : "font-medium",
             )}
           >
-            {summary.title}
+            {summary.ticketNumber ? `${summary.ticketNumber} · ` : ""}{summary.title}
           </span>
         ) : (
           <Skeleton className="h-3.5 w-48 rounded" />

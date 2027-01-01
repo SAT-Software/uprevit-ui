@@ -4,6 +4,7 @@ import { useAuth } from "react-oidc-context";
 import { toast } from "sonner";
 import { getErrorMessage, getResponseError } from "@/lib/api-error";
 import { invalidateBillingSummary } from "@/lib/invalidateBillingSummary";
+import { invalidateProductStageQueries } from "@/lib/invalidateProductStageQueries";
 
 async function updateWorkspace(
   workspaceData: Partial<Workspace>,
@@ -59,7 +60,13 @@ export function useUpdateWorkspace() {
       queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId] });
       invalidateBillingSummary(queryClient);
     },
-    onError: (error) => {
+    onSettled: (_data, _error, variables) => {
+      if (variables.productStages !== undefined) invalidateProductStageQueries(queryClient);
+    },
+    onError: (error, variables) => {
+      if (variables.productStages !== undefined) {
+        queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId] });
+      }
       const message = getErrorMessage(error, "Failed to update workspace");
       console.error(message);
       toast.error(message);

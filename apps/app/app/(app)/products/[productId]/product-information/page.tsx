@@ -2,7 +2,9 @@
 
 import { ErrorState } from "@/components/common/ErrorState";
 import { InfoTooltip } from "@/components/common/InfoTooltip";
+import { RedlineTag } from "@/components/common/RedlineTag";
 import { RedlineValue } from "@/components/common/RedlineValue";
+import { getRedlineMark, REDLINE_TINT_CLASS } from "@/utils/redlineStyles";
 import ActivityLogsSheet from "@/features/workspace/common/ActivityLogsSheet";
 import ProductInformationCustomFieldEditDialog from "@/features/workspace/products/product/product-information/ProductInfoCustomFieldEditDialog";
 import ProductInfoEditMetadataDialog from "@/features/workspace/products/product/product-information/ProductInfoEditMetadataDialog";
@@ -11,13 +13,16 @@ import { useGetProductDiffRedline } from "@/hooks/product/getProductDiffRedline"
 import { useGetProductTabData } from "@/hooks/product/useGetProductTabData";
 import { ProductWorkflowsSheet } from "@/features/workspace/products/product/ProductWorkflowsSheet";
 import { useGetProductLinkedSourceFileFolders } from "@/hooks/source-files/useGetProductLinkedSourceFileFolders";
+import { ApiError } from "@/lib/api-error";
 import { AuditLog } from "@/types/audit-log";
 import type {
   CustomField,
+  ProductDataContent,
   ProductMetadata,
   ProductStatus,
 } from "@/types/product";
 import { ProductStatusBadge } from "@/components/common/ProductStatusBadge";
+import { ProductStageMenu } from "@/features/workspace/products/product/ProductStageMenu";
 import {
   formatToLocalDate,
   formatToLocalDateTime,
@@ -110,6 +115,8 @@ type ProductCustomFieldView = WithRedlineMeta<
 
 type ProductMetadataView = Omit<ProductMetadata, "status"> & {
   status?: ProductStatus;
+  stage?: ProductDataContent["stage"];
+  capabilities?: ProductDataContent["capabilities"];
 };
 
 type ProductInformationTabPayload = {
@@ -162,6 +169,7 @@ export default function Page() {
     data,
     isPending: isLoading,
     isError,
+    error,
     refetch,
   } = useGetProductTabData(productId, "product-information");
   const { data: projectData } = useGetProjectById(
@@ -302,12 +310,18 @@ export default function Page() {
     const labelDiff =
       customField &&
       getRedlineFieldDiff(customField, "label", customField.label);
+    const fieldStatus = customField ? customField._redlineStatus : valueDiff?.status;
 
     return (
       <div
         key={fieldKey}
-        className="relative flex min-w-0 flex-1 basis-0 gap-3 px-5 py-[18px]"
+        data-redline={getRedlineMark(fieldStatus)}
+        className={cn(
+          "relative flex min-w-0 flex-1 basis-0 gap-3 px-5 py-[18px]",
+          REDLINE_TINT_CLASS,
+        )}
       >
+        <RedlineTag status={fieldStatus} />
         <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-stroke-primary bg-muted">
           <Icon
             icon={field.icon}
@@ -346,7 +360,7 @@ export default function Page() {
     return rows.map((row, rowIdx) => (
       <div
         key={`${keyPrefix}-${rowIdx}`}
-        className="flex flex-col border-b border-separator last:border-b-0 md:flex-row md:divide-x md:divide-separator"
+        className="flex flex-col border-b border-separator last:border-b-0 md:flex-row md:divide-x md:divide-separator dark:has-data-redline:border-edge-3"
       >
         {row.map((field, colIdx) =>
           renderProductInfoField(field, `${keyPrefix}-${field.label}-${rowIdx}-${colIdx}`),
@@ -404,6 +418,7 @@ export default function Page() {
   }
 
   if (isError && !productData) {
+    if (error instanceof ApiError && error.status === 404) notFound();
     return (
       <div className="flex flex-1 p-5">
         <ErrorState
@@ -530,6 +545,13 @@ export default function Page() {
               ) : (
                 <ProductStatusBadge status={productStatus} className="h-[26px] px-2.5" />
               )}
+              {productMetadata?._id ? (
+                <ProductStageMenu
+                  productId={productMetadata._id}
+                  stage={productMetadata.stage}
+                  canSetStage={!!productMetadata.capabilities?.canSetStage}
+                />
+              ) : null}
               {projectId ? (
                 <HoverCard openDelay={200} closeDelay={100}>
                   <HoverCardTrigger asChild>

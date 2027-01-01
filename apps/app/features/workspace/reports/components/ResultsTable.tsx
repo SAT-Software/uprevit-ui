@@ -26,6 +26,7 @@ import {
   NEUTRAL_BADGE_SURFACE,
   ProductStatusBadge,
 } from "@/components/common/ProductStatusBadge";
+import { ProductStageBadge } from "@/components/common/ProductStageBadge";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
 import { useRouter } from "next/navigation";
 import { cn } from "@uprevit/ui/lib/utils";
@@ -105,6 +106,12 @@ const REPORT_COLUMNS: ReportColumn[] = [
         ) : null}
       </div>
     ),
+  },
+  {
+    key: "stage",
+    title: "Stage",
+    width: 140,
+    render: (product) => <ProductStageBadge stage={product.stage} className="max-w-full" showEmpty />,
   },
   {
     key: "version",

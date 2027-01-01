@@ -28,7 +28,7 @@ export const MEMBER_ACCESS_OPTIONS = [
   {
     value: "manager",
     label: "Manager only",
-    description: "Billing and usage only, with no access to Products or workflows.",
+    description: "Billing and usage, plus view-only access to Products and workflows.",
     access: { userType: null, isManager: true },
   },
 ] as const satisfies readonly {

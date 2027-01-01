@@ -73,6 +73,7 @@ type ExportJobsSheetProps = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   showTrigger?: boolean;
+  triggerClassName?: string;
 };
 
 const TARGET_LABELS: Record<string, string> = {
@@ -296,6 +297,7 @@ export function ExportJobsSheet({
   open,
   onOpenChange,
   showTrigger = true,
+  triggerClassName,
 }: ExportJobsSheetProps) {
   const copy = SHEET_COPY[resource];
   const queryClient = useQueryClient();
@@ -424,7 +426,11 @@ export function ExportJobsSheet({
       type="button"
       variant="outline"
       size="default"
-      className={cn(SECONDARY_ACTION_CLASS, "gap-1.5 text-body-m leading-[18px]")}
+      className={cn(
+        SECONDARY_ACTION_CLASS,
+        "gap-1.5 text-body-m leading-[18px]",
+        triggerClassName,
+      )}
     >
       <Icon
         icon={Download04Icon}

@@ -1,5 +1,5 @@
 import { Operator } from "@/data/reports-config";
-import type { ProductStatus } from "@/types/product";
+import type { ProductStageRef, ProductStatus } from "@/types/product";
 
 export interface QueryCondition {
   id: string;
@@ -33,6 +33,7 @@ export interface ReportsProduct {
   project_id: string;
   project_name: string | null;
   status: ProductStatus;
+  stage?: ProductStageRef | null;
   is_archived?: boolean;
   product_description?: string | null;
   target_date?: string | null;

@@ -57,14 +57,20 @@ import { useProductAccess } from "@/hooks/product/useProductAccess";
 import { LegendPanel } from "./LegendPanel";
 import { LegendItem } from "./legendTypes";
 import { annotationsMatchForComparison } from "@/utils/product/label-tag-annotation";
+import { RedlineTag } from "@/components/common/RedlineTag";
 import { RedlineValue } from "@/components/common/RedlineValue";
 import {
-  buildRedlineArray,
   getRedlineFieldDiff,
   withRedlineMeta,
   type WithRedlineMeta,
 } from "@/utils/redlineArray";
-import { redlineNewValue, redlineOldValue } from "@/utils/redlineStyles";
+import {
+  getRedlineMark,
+  REDLINE_TINT_CLASS,
+  redlineNewValue,
+  redlineOldValue,
+} from "@/utils/redlineStyles";
+import { buildLegendRedline } from "@/utils/product/product-redline";
 
 export const LABEL_TAGS_HEADER = {
   title: "Label Tags",
@@ -929,7 +935,15 @@ export default function LabelTagsTabs({
                       data-label-index={idx}
                       className="flex h-full min-h-[500px] flex-col border-b border-separator last:border-b-0"
                     >
-                      <div className="flex min-h-[44px] shrink-0 items-center justify-between gap-3 border-b border-separator bg-subtle px-5">
+                      <div
+                        data-redline={getRedlineMark(item._redlineStatus)}
+                        className={cn(
+                          "relative flex min-h-[44px] shrink-0 items-center justify-between gap-3 border-b border-separator bg-subtle px-5",
+                          "data-redline:pt-2",
+                          REDLINE_TINT_CLASS,
+                        )}
+                      >
+                        <RedlineTag status={item._redlineStatus} />
                         <div
                           className={cn(
                             "flex min-w-0 items-center gap-2",
@@ -1146,10 +1160,9 @@ export default function LabelTagsTabs({
                             legendItems={
                               item._redlineStatus
                                 ? withRedlineMeta(
-                                    buildRedlineArray(
-                                      item._redlineBase?.legend_items ?? [],
-                                      isRemoved ? [] : (item.legend_items ?? []),
-                                      { getId: (legend) => legend.id },
+                                    buildLegendRedline(
+                                      item._redlineBase?.legend_items,
+                                      isRemoved ? [] : item.legend_items,
                                     ),
                                   )
                                 : (item.legend_items ?? [])

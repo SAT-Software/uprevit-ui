@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "react-oidc-context";
+import { hasAuthParams, useAuth } from "react-oidc-context";
 import { AppLoadingScreen } from "@/components/common/AppLoadingScreen";
 import { WorkspaceAccessFrozenScreen } from "@/components/common/WorkspaceAccessFrozenScreen";
 import { WorkspaceAccessRemovedScreen } from "@/components/common/WorkspaceAccessRemovedScreen";
@@ -39,6 +39,10 @@ export default function AuthCallbackPage() {
     if (isAccessFrozen) return;
 
     if (!auth.isAuthenticated) {
+      const isSignInPending =
+        hasAuthParams() && auth.error?.source !== "signinCallback";
+      if (isSignInPending) return;
+
       hasRedirectedRef.current = true;
       router.replace("/");
       return;
@@ -68,6 +72,7 @@ export default function AuthCallbackPage() {
     hasRedirectedRef.current = true;
     router.replace(targetPath);
   }, [
+    auth.error?.source,
     auth.isAuthenticated,
     auth.isLoading,
     auth.user?.profile,

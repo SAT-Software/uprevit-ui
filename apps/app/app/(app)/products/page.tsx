@@ -33,15 +33,24 @@ import {
 import { ProductOwnerCell } from "@/features/workspace/products/ProductMemberAvatar";
 import type { ProductListItem } from "@/features/workspace/products/productListItem";
 import UpdateProductDialog from "@/features/workspace/products/UpdateProductDialog";
+import {
+  ProductStageBadge,
+  ProductStageMark,
+} from "@/components/common/ProductStageBadge";
+import { ProductStatusBadge } from "@/components/common/ProductStatusBadge";
+import { PRODUCT_STAGE_HINT, PRODUCT_STATUS_HINT } from "@/utils/product/product-stage";
 import { useGetAllBookmarkedProducts } from "@/hooks/product/useGetAllBookmarkedProducts";
 import { useGetAllProducts } from "@/hooks/product/useGetAllProducts";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
+import { useProductStages } from "@/hooks/workspace/useProductStages";
 import {
   type ListFilter,
   type ListFilterColumn,
   useWorkspaceListQuery,
 } from "@/lib/workspace-list-query";
+import type { ProductStatus } from "@/types/product";
 import { pluralize } from "@/utils/pluralize";
+import { PRODUCT_STATUS_LABELS } from "@/utils/product/product-lifecycle";
 import {
   Alert02Icon,
   ArchiveIcon,
@@ -115,7 +124,18 @@ const PRODUCT_FILTER_COLUMNS: ListFilterColumn[] = [
   { name: "project_name", label: "Project", type: "text" },
   { name: "department_name", label: "Department", type: "text" },
   { name: "owner_name", label: "Owner", type: "text" },
-  { name: "status", label: "Status", type: "text" },
+  {
+    name: "status",
+    label: "Status",
+    type: "select",
+    options: (Object.keys(PRODUCT_STATUS_LABELS) as ProductStatus[]).map(
+      (status) => ({
+        value: status,
+        label: <ProductStatusBadge status={status} className="py-px" />,
+      }),
+    ),
+  },
+  { name: "stage", label: "Stage", type: "select" },
   { name: "version", label: "Version", type: "number" },
   { name: "complete_count", label: "Progress", type: "number" },
   { name: "createdBy", label: "Created By", type: "text" },
@@ -124,7 +144,7 @@ const PRODUCT_FILTER_COLUMNS: ListFilterColumn[] = [
   { name: "modifiedOn", label: "Modified On", type: "date" },
 ];
 
-const PRODUCT_SORT_FIELDS = PRODUCT_FILTER_COLUMNS.map((column) => column.name);
+const PRODUCT_SORT_FIELDS = PRODUCT_FILTER_COLUMNS.map((column) => column.name).filter((name) => name !== "stage");
 
 type ActiveProductOverlay =
   | { type: "edit"; product: ProductListItem }
@@ -189,6 +209,32 @@ export default function ProductsPage() {
     allowedSortFields: PRODUCT_SORT_FIELDS,
     filterColumns: PRODUCT_FILTER_COLUMNS,
   });
+
+  const {
+    stages,
+    isPending: isStagesPending,
+    isLoadingError: isStagesError,
+  } = useProductStages();
+  const filterColumns = useMemo(
+    () =>
+      PRODUCT_FILTER_COLUMNS.map((column) =>
+        column.name === "stage"
+          ? {
+              ...column,
+              options: stages.map((stage) => ({
+                value: stage.name,
+                label: <ProductStageMark name={stage.name} color={stage.color} />,
+              })),
+              emptyOptionsMessage: isStagesPending
+                ? "Loading stages…"
+                : isStagesError
+                  ? "Couldn't load stages"
+                  : "No stages in this workspace",
+            }
+          : column,
+      ),
+    [stages, isStagesPending, isStagesError],
+  );
 
   const mergedFilters = useMemo<ListFilter[]>(() => {
     const base = listState.query.filters;
@@ -395,7 +441,7 @@ export default function ProductsPage() {
           <WorkspaceSortableHeader
             column={column}
             title="Status"
-            tooltip="Lifecycle status of the product"
+            tooltip={PRODUCT_STATUS_HINT}
           />
         ),
         cell: ({ row }) => (
@@ -404,6 +450,21 @@ export default function ProductsPage() {
             activeWorkflow={row.original.active_workflow}
           />
         ),
+      },
+      {
+        id: "stage",
+        accessorFn: (row) => row.stage?.name ?? "",
+        meta: { label: "Stage" },
+        size: 150,
+        enableSorting: false,
+        header: ({ column }) => (
+          <WorkspaceSortableHeader
+            column={column}
+            title="Stage"
+            tooltip={PRODUCT_STAGE_HINT}
+          />
+        ),
+        cell: ({ row }) => <ProductStageBadge stage={row.original.stage} className="max-w-full" showEmpty />,
       },
       {
         accessorKey: "version",
@@ -511,6 +572,7 @@ export default function ProductsPage() {
           const canArchive = canEdit && !!capabilities?.canArchive;
           const canCreateVersion = canEdit && !!capabilities?.canCreateVersion;
           const isContentLocked = !canEdit || !capabilities?.canEdit;
+          const canSetStage = canEdit && !!capabilities?.canSetStage;
 
           return (
             <div
@@ -544,7 +606,7 @@ export default function ProductsPage() {
                 >
                   <DropdownMenuGroup>
                     <DropdownMenuItem
-                      disabled={isContentLocked}
+                      disabled={isContentLocked && !canSetStage}
                       className="gap-2 rounded-md text-body-s"
                       onSelect={() => {
                         setTimeout(
@@ -824,7 +886,7 @@ export default function ProductsPage() {
               {!isError && (
                 <WorkspaceListControls
                   filters={listState.query.filters}
-                  filterColumns={PRODUCT_FILTER_COLUMNS}
+                  filterColumns={filterColumns}
                   onApplyFilters={listState.setFilters}
                   onClearFilters={listState.clearFilters}
                   tooltip="Filter products"
@@ -847,7 +909,7 @@ export default function ProductsPage() {
               className={cn(
                 hasExtraColumns
                   ? "w-max min-w-full table-auto"
-                  : "w-full min-w-[1040px] table-fixed",
+                  : "w-full min-w-[1240px] table-fixed",
               )}
             >
               <TableHeader className="border-y border-separator bg-muted/50">
@@ -1063,6 +1125,8 @@ export default function ProductsPage() {
             if (!nextOpen) setActiveOverlay(null);
           }}
           product={activeOverlay.product}
+          contentLocked={!canEdit || !activeOverlay.product.capabilities?.canEdit}
+          canSetStage={canEdit && !!activeOverlay.product.capabilities?.canSetStage}
         />
       )}
 

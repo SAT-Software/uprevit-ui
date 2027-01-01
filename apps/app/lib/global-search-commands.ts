@@ -14,6 +14,8 @@ import {
   Invoice01Icon,
   KanbanIcon,
   Moon02Icon,
+  PreferenceHorizontalIcon,
+  Settings02Icon,
   NewOfficeIcon,
   ShieldUserIcon,
   UserAdd01Icon,
@@ -56,10 +58,12 @@ export const GLOBAL_SEARCH_COMMANDS: GlobalSearchCommand[] = [
   { id: "settings-profile", group: "Go to", label: "Profile settings", icon: UserCircleIcon, href: "/settings?tab=profile", keywords: "account me password" },
   { id: "settings-users", group: "Go to", label: "Users", icon: UserMultiple02Icon, href: "/settings?tab=users", keywords: "members people team settings" },
   { id: "settings-admins", group: "Go to", label: "Admins", icon: ShieldUserIcon, href: "/settings?tab=admins", keywords: "settings", allowed: isAdmin },
-  { id: "settings-workspace", group: "Go to", label: "Workspace settings", icon: Building03Icon, href: "/settings?tab=workspace", keywords: "company logo workflow prefix", allowed: isAdmin },
+  { id: "settings-workspace", group: "Go to", label: "Workspace settings", icon: Building03Icon, href: "/settings?tab=workspace", keywords: "company logo prefix", allowed: isAdmin },
+  { id: "settings-preferences", group: "Go to", label: "Workspace preferences", icon: PreferenceHorizontalIcon, href: "/settings?tab=preferences", keywords: "settings workflow completion product stages session replay support", allowed: isAdmin },
   { id: "settings-activity", group: "Go to", label: "Activity log", icon: Activity01Icon, href: "/settings?tab=activity", keywords: "audit logs history settings", allowed: isAdmin },
   { id: "settings-usage", group: "Go to", label: "Usage", icon: Wallet01Icon, href: "/settings?tab=usage", keywords: "seats storage plan settings", allowed: (access) => access.canManageBilling },
   { id: "settings-billing", group: "Go to", label: "Billing", icon: Invoice01Icon, href: "/settings?tab=billing", keywords: "invoices payment subscription plan settings", allowed: (access) => access.isManager },
+  { id: "settings-advanced", group: "Go to", label: "Advanced settings", icon: Settings02Icon, href: "/settings?tab=advanced", keywords: "export pause resume cancel subscription settings", allowed: isAdmin },
 ];
 
 export function filterGlobalSearchCommands(access: WorkspaceAccess, search: string) {

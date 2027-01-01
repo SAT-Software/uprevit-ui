@@ -16,8 +16,11 @@ import { cn } from "@uprevit/ui/lib/utils";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { BillingInvoicesTable } from "@/features/billing/BillingInvoicesTable";
+import { WorkspaceCancellationCard } from "@/features/billing/WorkspaceCancellationCard";
 import { DueInvoiceBanner } from "@/features/billing/DueInvoiceBanner";
 import { useGetBillingChargebee } from "@/hooks/billing/useGetBillingChargebee";
+import { useGetWorkspaceCancellation } from "@/hooks/billing/useWorkspaceCancellation";
+import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { getDueInvoicesSummary } from "@/utils/billingFormat";
 import { formatSubscriptionStatusLabel } from "@/utils/billingStatusDisplay";
 import { formatToLocalDate } from "@/utils/formatDateAndTimeLocal";
@@ -50,6 +53,8 @@ function BillingTab() {
   const [now] = useState(() => Date.now());
   const { data, isLoading, isError, isFetching, refetch } =
     useGetBillingChargebee();
+  const { data: cancellationData } = useGetWorkspaceCancellation();
+  const { isAdmin } = useWorkspaceAccess();
 
   if (isLoading) return <BillingSkeleton />;
 
@@ -209,10 +214,22 @@ function BillingTab() {
               value={<SettingsCopyableId value={connection.subscriptionId} />}
             />
           </dl>
-          <SettingsCardFooter className="justify-start border-t border-separator">
+          <SettingsCardFooter className="flex-col items-start gap-1 border-t border-separator">
             <span className="text-label leading-4 text-muted-foreground">
               Contact Uprevit support to adjust seats or terms.
             </span>
+            {isAdmin && cancellationData ? (
+              <span className="text-label leading-4 text-muted-foreground">
+                Cancel subscription is in{" "}
+                <Link
+                  href="/settings?tab=advanced"
+                  className="font-medium text-foreground underline-offset-2 hover:underline"
+                >
+                  Advanced
+                </Link>
+                .
+              </span>
+            ) : null}
           </SettingsCardFooter>
         </SettingsCard>
       </div>
@@ -286,6 +303,14 @@ function BillingTab() {
         )}
         </SettingsCard>
       </div>
+
+      {cancellationData && !isAdmin ? (
+        <WorkspaceCancellationCard
+          cancellation={cancellationData.cancellation}
+          subscription={subscription}
+          canManage={cancellationData.canManage}
+        />
+      ) : null}
     </div>
   );
 }

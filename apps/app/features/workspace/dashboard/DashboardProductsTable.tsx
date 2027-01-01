@@ -18,6 +18,7 @@ import type {
   AuditLog,
   ProductActiveWorkflow,
   ProductReleasedVersion,
+  ProductStageRef,
   ProductStatus,
   ProductTeam,
 } from "@/types/product";
@@ -65,6 +66,8 @@ import {
   ProductStatusCell,
   ProductVersionCell,
 } from "@/features/workspace/products/ProductLifecycleCells";
+import { ProductStageBadge } from "@/components/common/ProductStageBadge";
+import { PRODUCT_STAGE_HINT } from "@/utils/product/product-stage";
 import { IMPORT_TEMPLATE_URL } from "@/features/workspace/products/import/ProductImportUpload";
 import {
   DashboardPanel,
@@ -101,6 +104,7 @@ export type Item = ProductTeam & {
   project_name?: string;
   department_name?: string;
   status: ProductStatus;
+  stage?: ProductStageRef | null;
   active_workflow?: ProductActiveWorkflow | null;
   released_version?: ProductReleasedVersion | null;
   department: Array<{
@@ -126,10 +130,6 @@ const columnHeaderMap = [
   {
     title: "Project",
     info: "Name of the project this product belongs to",
-  },
-  {
-    title: "Department",
-    info: "Name of the department this product belongs to",
   },
   { title: "Owner", info: "Product Owner accountable for this product" },
   {
@@ -239,23 +239,6 @@ const columns: ColumnDef<Item>[] = [
     },
   },
   {
-    accessorKey: "department_name",
-    meta: { label: "Department" },
-    size: 150,
-    header: ({ column }) => (
-      <SortableHeader column={column} title="Department" />
-    ),
-    cell: ({ row }) => {
-      const departmentName = row.original?.department?.[0]?.department_name;
-
-      return (
-        <div className="truncate text-body-s leading-4 text-fg-secondary">
-          {departmentName}
-        </div>
-      );
-    },
-  },
-  {
     id: "owner_name",
     accessorFn: (row) => row.owner?.name ?? "",
     meta: { label: "Owner" },
@@ -276,6 +259,26 @@ const columns: ColumnDef<Item>[] = [
         activeWorkflow={row.original?.active_workflow}
       />
     ),
+  },
+  {
+    id: "stage",
+    accessorFn: (row) => row.stage?.name ?? "",
+    meta: { label: "Stage" },
+    size: 140,
+    minSize: 110,
+    maxSize: 200,
+    enableSorting: false,
+    header: () => (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="flex h-[34px] w-full items-center text-label leading-4 font-medium text-muted-foreground">
+            Stage
+          </span>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-64">{PRODUCT_STAGE_HINT}</TooltipContent>
+      </Tooltip>
+    ),
+    cell: ({ row }) => <ProductStageBadge stage={row.original?.stage} className="max-w-full" showEmpty />,
   },
   {
     accessorKey: "version",

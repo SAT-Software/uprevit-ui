@@ -19,7 +19,6 @@ import { ErrorState } from "@/components/common/ErrorState";
 import { PRIMARY_CTA_CLASS } from "@/features/workspace/common/WorkspaceListPrimitives";
 import { useGetBillingSummary } from "@/hooks/billing/useGetBillingSummary";
 import { useGetWorkspacePause } from "@/hooks/billing/useWorkspacePause";
-import { WorkspacePauseCard } from "@/features/billing/WorkspacePauseCard";
 import { useUpdateBillingPreferences } from "@/hooks/billing/useUpdateBillingPreferences";
 import type {
   EnforcementMode,
@@ -508,20 +507,6 @@ function UsageTab() {
         />
         <SsoCard enabled={data.addOns.ssoEnabled} />
       </div>
-      {pauseQuery.isError ? (
-        <ErrorState
-          icon={AlertCircleIcon}
-          title="Could not check workspace status"
-          description="Check the status again before changing the workspace or its billing settings."
-          onRetry={() => pauseQuery.refetch()}
-        />
-      ) : pauseData && (data.account.chargebee?.subscriptionId || pauseData.pause) ? (
-        <WorkspacePauseCard
-          key={pauseData.pause?.status ?? "active"}
-          pause={pauseData.pause}
-          canManage={pauseData.canManage && !!data.account.chargebee?.subscriptionId}
-        />
-      ) : null}
     </div>
   );
 }

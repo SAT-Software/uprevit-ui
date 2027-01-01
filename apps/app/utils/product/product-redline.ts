@@ -1,5 +1,9 @@
 import type { AllTabsData, CustomField } from "@/types/product";
-import type { DataType, ProductDataTableSchema } from "@/types/product-data-table";
+import type {
+  DataType,
+  ProductDataTableSchema,
+  WorkbookSheet,
+} from "@/types/product-data-table";
 import { createSyntheticDiff, type DiffItem } from "@/utils/deepDiff";
 import { buildRedlineArray, type RedlineStatus } from "@/utils/redlineArray";
 import {
@@ -58,6 +62,11 @@ export const buildLanguagesRedline = (base: AllTabsData, next: AllTabsData) =>
     { getId: (item) => item.code },
   );
 
+export const buildLegendRedline = <T extends { id: string }>(
+  base: T[] | undefined,
+  next: T[] | undefined,
+) => buildRedlineArray(base ?? [], next ?? [], { getId: (item) => item.id });
+
 type SheetValues = {
   headerData: Record<number, string>;
   columnTypeData: Record<number, DataType>;
@@ -96,55 +105,66 @@ export const getSheetDiffs = (base: SheetValues, next: SheetValues) => ({
   ),
 });
 
-const filledRows = (cells: Record<string, string>) =>
+export const filledRows = (cells: Record<string, string>) =>
   new Set(
     Object.keys(cells)
       .filter((key) => cells[key])
       .map((key) => key.split(",")[0]),
   );
 
-/** One per changed cell, except that a whole added or removed row or sheet is one. */
+const EMPTY_SHEET: ProductDataTableSchema = { headers: {}, columnTypes: {}, cells: {} };
+
+/** One per tag on the page: per changed cell, whole added or removed row, and sheet name. */
+function getSheetStatuses(
+  baseSheet: WorkbookSheet | undefined,
+  nextSheet: WorkbookSheet | undefined,
+): RedlineStatus[] {
+  const statuses: RedlineStatus[] = [];
+  if (!baseSheet) statuses.push("added");
+  else if (!nextSheet) statuses.push("removed");
+  else if (baseSheet.name !== nextSheet.name) statuses.push("modified");
+
+  const baseData = parseProductSpecDataFromDatabase(baseSheet?.data ?? EMPTY_SHEET);
+  const nextData = parseProductSpecDataFromDatabase(nextSheet?.data ?? EMPTY_SHEET);
+  const diffs = getSheetDiffs(baseData, nextData);
+  const baseRows = filledRows(baseData.cellData);
+  const nextRows = filledRows(nextData.cellData);
+  const wholeRows = new Set<string>();
+
+  for (const [key, diff] of Object.entries(diffs.cells)) {
+    const row = key.split(",")[0];
+    if (!baseRows.has(row) || !nextRows.has(row)) {
+      if (wholeRows.has(row)) continue;
+      wholeRows.add(row);
+    }
+    statuses.push(diff.status);
+  }
+  for (const diff of [
+    ...Object.values(diffs.headers),
+    ...Object.values(diffs.columnTypes),
+  ]) {
+    statuses.push(diff.status);
+  }
+  return statuses;
+}
+
 function getWorkbookStatuses(base: object, next: object): RedlineStatus[] {
   const baseSheets = toWorkbookSheets(base as ProductDataTableSchema);
   const nextSheets = toWorkbookSheets(next as ProductDataTableSchema);
   const canPairOnlySheets = [base, next].some((workbook) =>
     hasUniverSheets(workbook as ProductDataTableSchema),
   );
-  const statuses: RedlineStatus[] = baseSheets
-    .filter((sheet) => !findBaseSheet(nextSheets, baseSheets, sheet.id, canPairOnlySheets))
-    .map(() => "removed");
-
-  for (const sheet of nextSheets) {
-    const baseSheet = findBaseSheet(baseSheets, nextSheets, sheet.id, canPairOnlySheets);
-    if (!baseSheet) {
-      statuses.push("added");
-      continue;
-    }
-    if (baseSheet.name !== sheet.name) statuses.push("modified");
-
-    const baseData = parseProductSpecDataFromDatabase(baseSheet.data);
-    const nextData = parseProductSpecDataFromDatabase(sheet.data);
-    const diffs = getSheetDiffs(baseData, nextData);
-    const baseRows = filledRows(baseData.cellData);
-    const nextRows = filledRows(nextData.cellData);
-    const wholeRows = new Set<string>();
-
-    for (const [key, diff] of Object.entries(diffs.cells)) {
-      const row = key.split(",")[0];
-      if (!baseRows.has(row) || !nextRows.has(row)) {
-        if (wholeRows.has(row)) continue;
-        wholeRows.add(row);
-      }
-      statuses.push(diff.status);
-    }
-    for (const diff of [
-      ...Object.values(diffs.headers),
-      ...Object.values(diffs.columnTypes),
-    ]) {
-      statuses.push(diff.status);
-    }
-  }
-  return statuses;
+  return [
+    ...baseSheets
+      .filter((sheet) => !findBaseSheet(nextSheets, baseSheets, sheet.id, canPairOnlySheets))
+      .flatMap((sheet) => getSheetStatuses(sheet, undefined)),
+    ...nextSheets.flatMap((sheet) =>
+      getSheetStatuses(
+        findBaseSheet(baseSheets, nextSheets, sheet.id, canPairOnlySheets),
+        sheet,
+      ),
+    ),
+  ];
 }
 
 function getTabStatuses(
@@ -180,8 +200,14 @@ function getTabStatuses(
         next.symbols_graphics.data,
       ).map((item) => item.status);
     case "label-tags":
-      return buildRedlineArray(base.label_tags.data, next.label_tags.data).map(
-        (item) => item.status,
+      return buildRedlineArray(base.label_tags.data, next.label_tags.data).flatMap(
+        (item) => [
+          item.status,
+          ...buildLegendRedline(
+            item.base?.legend_items,
+            item.next?.legend_items,
+          ).map((legend) => legend.status),
+        ],
       );
     case "product-specifications":
       return getWorkbookStatuses(

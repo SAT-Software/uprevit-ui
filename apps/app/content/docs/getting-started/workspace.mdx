@@ -47,7 +47,8 @@ The tabs you see depend on your role:
 | Tab | Who sees it | What it's for |
 |-----|-------------|---------------|
 | **Profile** | Everyone | Your own details and sign out. |
-| **Workspace** | Admins | Workspace details, approval workflow defaults, and support settings. |
+| **Workspace** | Admins | Workspace details. |
+| **Preferences** | Admins | Approval workflow defaults, product stages, and support settings for the whole workspace. |
 | **Users** | Everyone | Everyone in the workspace. |
 | **Admins** | Admins | Workspace admins. |
 | **Activity** | Admins | Every recorded change in the workspace, with filters and a CSV export. |
@@ -96,17 +97,17 @@ To update workspace details:
 4. Optionally upload or replace the **Workspace Logo**: PNG, JPEG, JPG, GIF, or WebP, under 500 KB.
 5. Click **Save Changes**.
 
-The **Workspace** tab also has these admin settings cards:
+The **Preferences** tab has these admin settings, which apply to everyone in the workspace:
 
-- **Approval Workflows**: choose the **Default workflow completion** for new workflows, **Automatic** or **Initiator-controlled**. See [Approval workflows](/docs/review-outputs/approval-workflows).
-- **Support**: turn **Session replay for support** on or off. See [Contact Support](/docs/support#session-replay).
-- **Export workspace**: download the workspace's reports, audit log and files. See [Workspace export](/docs/review-outputs/workspace-export).
+- **Approval workflows**: choose the **Default workflow completion** for new workflows, **Automatic** or **Initiator-controlled**. See [Approval workflows](/docs/review-outputs/approval-workflows).
+- **Product stages**: add, rename, recolor, or delete your workspace's own labels for where a product is.
+- **Support & diagnostics**: turn **Session replay for support** on or off. See [Contact Support](/docs/support#session-replay).
 
 The workspace is created during first-time setup. The admin who sets it up enters the workspace name, their full name, company name, and an optional logo and description.
 
 ## Members
 
-The **Users** tab lists everyone in the workspace, with their **User Type** (**Admin**, **User**, or **Approver**), a **Manager** badge for people with billing access, and their **Status**:
+The **Users** tab lists everyone in the workspace, with their **User Type**, if any (**Admin**, **User**, or **Approver**), a **Manager** badge for people with billing access, and their **Status**:
 
 | Status | Meaning |
 |--------|---------|
@@ -116,7 +117,7 @@ The **Users** tab lists everyone in the workspace, with their **User Type** (**A
 
 Use the filter and sort controls to find people by name, email, designation, location, status, or user type.
 
-Admins also see the **Admins** tab, which lists only workspace admins. On both tabs, admins can turn on **Show removed** to include removed members.
+Admins also see the **Admins** tab, which shows **Seat usage** (full and approver seats used, pending invitations, and the current billing month) and lists only workspace admins. On both tabs, admins can turn on **Show removed users** to include removed members.
 
 ## Member access
 
@@ -127,7 +128,7 @@ Admins also see the **Admins** tab, which lists only workspace admins. On both t
 | **Approver** | Views everything and acts only in workflows they're assigned to. | Approver seat |
 | **Manager** | Sees usage, billing, and invoices. Can be added to any of the above, or given on its own. | No seat fee. Someone who also has Admin, User or Approver access uses that seat. |
 
-A **Manager only** member sees billing and usage but has no access to Products or workflows.
+A **Manager only** member sees billing and usage, and can view Products and workflows. They can't create, edit, or export Products, or start or approve workflows.
 
 ## Invite members (admins)
 
@@ -193,14 +194,34 @@ The **Billing** tab shows:
 
 Click an invoice to see its line items and totals, and click **Download PDF** to save it. Click **Billing** in the header to go back. To change your plan, contact Uprevit support.
 
+## Advanced (admins)
+
+Only admins see the **Advanced** tab. It has the actions that affect the whole workspace:
+
+- **Export workspace**: download the workspace's reports, audit log and files. See [Workspace export](/docs/review-outputs/workspace-export).
+- **Pause workspace**, described below.
+- **Cancel subscription**, described below.
+
 ## Pause the workspace (admins)
 
-An admin can click **Pause workspace** on the **Usage** tab when the workspace isn't needed for a while.
+An admin can click **Pause workspace** on the **Advanced** tab when the workspace isn't needed for a while.
 
 - The pause starts at the end of the current billing month. Until then everything works, and you can click **Cancel pause**.
 - While paused, everyone can still open the workspace and view products and files, but nobody can make changes, upload, invite, download, or export. Your data is kept.
 - You pay only the platform fee, single sign-on if your workspace uses it, and stored files. Seats aren't charged, so seat discounts don't apply.
 - An admin can click **Resume workspace** on any day. Uprevit shows the amount first. Seats are charged for your current members, unused platform and single sign-on charges are credited, and your billing month restarts that day.
+
+## Cancel the subscription (admins)
+
+An admin can click **Cancel subscription** at the bottom of the **Advanced** tab. Managers who aren't admins see its status at the bottom of the **Billing** tab.
+
+- The subscription ends at the end of the current paid month. Uprevit shows the exact date and time before you confirm.
+- Everything works until then. Admins and Managers see a notice with the end date, and an admin can click **Keep subscription** to undo the cancellation. In the last minute before the end, it can no longer be undone.
+- If a pause was scheduled, it starts only if you keep the subscription.
+- After the end date, nobody can open the workspace. Unpaid invoices and usage from the last month are still due.
+- For 45 days after the end date, you can ask for an export of your data at contact@uprevit.com. All workspace data is deleted within 90 days of the end date.
+
+If Uprevit set the end date, for example for a free trial, contact Uprevit support to change it.
 
 ## Admin role
 

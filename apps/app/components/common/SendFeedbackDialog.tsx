@@ -144,7 +144,7 @@ function SendFeedbackDialogContent({ children }: { children: React.ReactNode }) 
   const [images, setImages] = useState<SupportImageDraft[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const { data: tickets, hasNextPage } = useSupportTickets(config, open);
 
@@ -228,7 +228,7 @@ function SendFeedbackDialogContent({ children }: { children: React.ReactNode }) 
         },
       },
       {
-        onSuccess: () => {
+        onSuccess: (ticketNumber) => {
           if (!isCurrent()) return;
           images.forEach((image) => revokePreview(image.previewUrl));
           setImages([]);
@@ -236,7 +236,7 @@ function SendFeedbackDialogContent({ children }: { children: React.ReactNode }) 
           setMessage("");
           setCategory("bug");
           setSubmitted(false);
-          setSent(true);
+          setSent(ticketNumber);
         },
         onError: (sendError) => {
           if (isCurrent()) setError(getErrorMessage(sendError, "Your message could not be sent. Please try again."));
@@ -257,7 +257,7 @@ function SendFeedbackDialogContent({ children }: { children: React.ReactNode }) 
         setOpen(next);
         if (!next) {
           setSelectedTicket(null);
-          setSent(false);
+          setSent(null);
         }
       }}
     >
@@ -300,7 +300,7 @@ function SendFeedbackDialogContent({ children }: { children: React.ReactNode }) 
               value={tab}
               onValueChange={(value) => {
                 setTab(value as DialogTab);
-                setSent(false);
+                setSent(null);
               }}
               className="shrink-0 gap-0 px-[22px] shadow-[inset_0_-1px_0_var(--color-separator)]"
             >
@@ -335,7 +335,7 @@ function SendFeedbackDialogContent({ children }: { children: React.ReactNode }) 
                     <Icon icon={CheckmarkCircle02Icon} size={22} strokeWidth={1.8} />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <p className="text-body-m font-semibold text-foreground">Message sent</p>
+                    <p className="text-body-m font-semibold text-foreground">Ticket {sent} submitted</p>
                     <p className="max-w-sm text-label leading-[18px] text-muted-foreground">
                       Thanks for reaching out. Replies from the Uprevit team will appear under Your conversations.
                     </p>
@@ -512,7 +512,7 @@ function SendFeedbackDialogContent({ children }: { children: React.ReactNode }) 
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => setSent(false)}
+                      onClick={() => setSent(null)}
                       className={FOOTER_BUTTON_CLASS}
                     >
                       Send another
@@ -520,7 +520,7 @@ function SendFeedbackDialogContent({ children }: { children: React.ReactNode }) 
                     <Button
                       type="button"
                       onClick={() => {
-                        setSent(false);
+                        setSent(null);
                         setTab("conversations");
                       }}
                       className={cn(FOOTER_BUTTON_CLASS, "border-transparent")}

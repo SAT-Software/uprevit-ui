@@ -18,6 +18,7 @@ import {
   AvatarImage,
 } from "@uprevit/ui/components/ui/avatar";
 import { Button } from "@uprevit/ui/components/ui/button";
+import { FileType } from "@uprevit/ui/components/ui/file-type";
 import { Calendar } from "@uprevit/ui/components/ui/calendar";
 import {
   Popover,
@@ -52,7 +53,6 @@ import {
   type SettingsDotTone,
   getInitials,
 } from "@/features/workspace/settings/SettingsPrimitives";
-import { SourceFileTypeIcon } from "@/features/workspace/source-files/SourceFilesPrimitives";
 import { useEnqueueAuditLogExport } from "@/hooks/audit-logs/useAuditLogExport";
 import { useWorkspaceAccess } from "@/hooks/user/useWorkspaceAccess";
 import { useConfirmWorkspaceNotPaused } from "@/hooks/billing/useWorkspacePause";
@@ -602,9 +602,9 @@ export function ActivityLogsPanel({ scopeType, scopeId }: ActivityLogsPanelProps
                       aria-label="Export CSV"
                       disabled={!canManageWorkspace || exportBusy}
                       onClick={handleExport}
-                      className={cn(TOOLBAR_ICON_BUTTON_CLASS, "[&_svg]:size-[26px]")}
+                      className={TOOLBAR_ICON_BUTTON_CLASS}
                     >
-                      <SourceFileTypeIcon fileName="audit-log.csv" size="sm" className="scale-[0.8]" />
+                      <FileType type="csv" size="mini" />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
