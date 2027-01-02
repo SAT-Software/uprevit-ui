@@ -3,7 +3,10 @@
 This guide provides instructions and conventions for agents operating in the uprevit-ui repository.
 
 - Use PNPM not npm or npx
-- Use git flow for branching strategis
+- Branch features and bug fixes from `develop` and open PRs back to `develop`.
+- Before opening or merging a PR to `main`, verify its source is `release/x.y.z` cut from the latest `develop` or an explicitly approved `hotfix/*` cut from `main`. Never push directly to `main`.
+- Follow the [README release steps](./README.md#release-process). Align versions and verify the backend before releasing the UI.
+- After production verification, fast-forward `demo` to the exact deployed `main` SHA, then merge `main` back into `develop` via PR. Never preview changes on `demo` or force-push it.
 - Never delete any branch (local or remote), including merged ones: merge with `gh pr merge <n> --merge --match-head-commit <sha>` and never pass `--delete-branch`.
 - While creating file and folders look at the similar exsisting ones on how we write thier name and where do we place them
 - Use shadcn/ui components
